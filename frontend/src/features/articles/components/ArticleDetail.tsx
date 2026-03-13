@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useArticleDetail } from '../hooks/useArticleDetail';
 import { CATEGORY_MAP, SENTIMENT_MAP } from '@/entities/article';
 import { Badge } from '@/components/ui/badge';
@@ -8,8 +9,10 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/shared/lib/dateUtils';
+import { contentToParagraphs } from '@/shared/lib/htmlUtils';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, TrendingUp, Clock, Tag } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Clock, Tag, ExternalLink } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 interface ArticleDetailProps {
@@ -19,6 +22,7 @@ interface ArticleDetailProps {
 export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
   const { data, isLoading, isError } = useArticleDetail(articleId);
   const article = data?.data;
+  const [imgError, setImgError] = useState(false);
 
   if (isLoading) {
     return <ArticleDetailSkeleton />;
@@ -41,6 +45,7 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
 
   const categoryInfo = CATEGORY_MAP[article.category];
   const sentimentInfo = SENTIMENT_MAP[article.sentiment];
+  const hasThumbnail = article.thumbnailUrl && !imgError;
 
   return (
     <article className="mx-auto max-w-3xl">
@@ -84,6 +89,23 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
 
       <Separator className="mb-6" />
 
+      {/* 히어로 이미지 */}
+      {hasThumbnail && (
+        <div className="relative mb-6 w-full overflow-hidden rounded-xl" style={{ maxHeight: '400px' }}>
+          <Image
+            src={article.thumbnailUrl!}
+            alt={article.title || '뉴스 이미지'}
+            width={768}
+            height={400}
+            className="h-auto w-full rounded-xl object-cover"
+            sizes="(max-width: 768px) 100vw, 768px"
+            onError={() => setImgError(true)}
+            unoptimized
+            priority
+          />
+        </div>
+      )}
+
       {/* AI 요약 */}
       <Card className="mb-6 border-primary/20 bg-primary/5">
         <CardContent className="p-5">
@@ -114,16 +136,35 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
       <Separator className="mb-6" />
 
       {/* 원본 내용 */}
-      <div className="mb-8">
+      <div className="mb-6">
         <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
           📝 원본 메시지
         </h3>
         <div className="rounded-lg border bg-muted/30 p-5">
-          <p className="whitespace-pre-wrap leading-relaxed text-foreground/90">
-            {article.originalContent}
-          </p>
+          <div className="space-y-3 leading-relaxed text-foreground/90">
+            {contentToParagraphs(article.originalContent).map((paragraph, idx) => (
+              <p key={idx} className="whitespace-pre-wrap">
+                {paragraph}
+              </p>
+            ))}
+          </div>
         </div>
       </div>
+
+      {/* 원문 보기 링크 */}
+      {article.originalUrl && (
+        <div className="mb-8">
+          <a
+            href={article.originalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
+          >
+            <ExternalLink className="h-4 w-4" />
+            원문 기사 보기
+          </a>
+        </div>
+      )}
 
       {/* 하단 네비 */}
       <div className="flex justify-center pb-8">
@@ -149,6 +190,8 @@ const ArticleDetailSkeleton = () => (
     <Skeleton className="mb-4 h-10 w-3/4" />
     <Skeleton className="mb-6 h-4 w-48" />
     <Skeleton className="mb-6 h-px w-full" />
+    {/* 히어로 이미지 스켈레톤 */}
+    <Skeleton className="mb-6 h-64 w-full rounded-xl" />
     <Skeleton className="mb-6 h-32 w-full rounded-lg" />
     <Skeleton className="h-48 w-full rounded-lg" />
   </div>

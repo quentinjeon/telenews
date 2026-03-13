@@ -57,19 +57,26 @@ detail(id)→ ['articles', 'detail', id]
 
 | 컴포넌트 | Props | 렌더링 방식 | 설명 |
 |----------|-------|------------|------|
-| `ArticleCard` | `{ article: Article }` | Client | 뉴스 카드 (카테고리 배지 + 감성 + 중요도 + 제목 + 요약 + 키워드 태그) |
-| `ArticleCardSkeleton` | — | Client | 로딩 스켈레톤 |
+| `ArticleCard` | `{ article: Article }` | Client | 뉴스 카드 (**썸네일 이미지** + 카테고리 배지 + 감성 + 중요도 + 제목 + 요약 + 키워드 태그) |
+| `ArticleCardSkeleton` | — | Client | 로딩 스켈레톤 (**이미지 스켈레톤 포함**) |
 | `ArticleList` | — | Client | 무한 스크롤 목록 (useIntersectionObserver) |
-| `ArticleDetail` | `{ id: number }` | Client | 상세 뷰 (요약 + 원문 + 키워드 + 메타데이터) |
+| `ArticleDetail` | `{ id: number }` | Client | 상세 뷰 (**히어로 이미지** + 요약 + 원문 + 키워드 + **원문 보기 링크** + 메타데이터) |
 | `ArticleSearch` | — | Client | 카테고리 탭 + 키워드 검색 (디바운스) |
 
 **ArticleCard 표시 정보:**
+- **썸네일 이미지** (`next/image`, h-48, 없으면 카테고리 이모지 그라데이션 플레이스홀더, `onError` fallback)
 - 카테고리 배지 (`CATEGORY_MAP[cat].emoji + label`)
 - 감성 배지 (`SENTIMENT_MAP[sent].label` + 색상)
 - 중요도 ≥ 0.7 → "🔥 중요" 배지
-- 제목 (2줄 제한), 요약 (3줄 제한)
-- 키워드 태그 (최대 5개, `#keyword`)
+- 제목 (2줄 제한), 요약 (2줄 제한)
+- 키워드 태그 (최대 4개, `#keyword`)
 - 발행 시간 (`timeAgo`), 중요도 퍼센트
+
+**ArticleDetail 표시 정보:**
+- **히어로 이미지** (`next/image`, max-h-400px, 없으면 숨김, `onError` fallback)
+- AI 요약 카드, 핵심 키워드
+- 원본 메시지 (단락 분리 렌더링)
+- **원문 보기 링크** (`originalUrl` 존재 시 외부 링크 버튼)
 
 ---
 

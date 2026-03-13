@@ -1,12 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import type { Article } from '@/entities/article';
-import { CATEGORY_MAP, SENTIMENT_MAP } from '@/entities/article';
+import { CATEGORY_MAP, CATEGORY_GRADIENT_MAP, SENTIMENT_MAP } from '@/entities/article';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { timeAgo } from '@/shared/lib/dateUtils';
 import { cn } from '@/lib/utils';
-import { TrendingUp, Clock } from 'lucide-react';
+import { TrendingUp, Clock, ImageOff } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 interface ArticleCardProps {
@@ -16,13 +18,41 @@ interface ArticleCardProps {
 export const ArticleCard = ({ article }: ArticleCardProps) => {
   const categoryInfo = CATEGORY_MAP[article.category];
   const sentimentInfo = SENTIMENT_MAP[article.sentiment];
+  const gradient = CATEGORY_GRADIENT_MAP[article.category];
+  const [imgError, setImgError] = useState(false);
+
+  const hasThumbnail = article.thumbnailUrl && !imgError;
 
   return (
     <Link href={`/articles/${article.id}`}>
-      <Card className="group cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5">
-        <CardContent className="p-5">
+      <Card className="group cursor-pointer overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5">
+        {/* 썸네일 이미지 영역 */}
+        <div className="relative h-48 w-full overflow-hidden">
+          {hasThumbnail ? (
+            <Image
+              src={article.thumbnailUrl!}
+              alt={article.title || '뉴스 썸네일'}
+              fill
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              onError={() => setImgError(true)}
+              unoptimized
+            />
+          ) : (
+            <div
+              className={cn(
+                'flex h-full w-full items-center justify-center bg-gradient-to-br',
+                gradient,
+              )}
+            >
+              <span className="text-4xl opacity-60">{categoryInfo.emoji}</span>
+            </div>
+          )}
+        </div>
+
+        <CardContent className="p-4">
           {/* 상단: 카테고리 + 감성 + 중요도 */}
-          <div className="mb-3 flex items-center gap-2 flex-wrap">
+          <div className="mb-2 flex items-center gap-2 flex-wrap">
             <Badge variant="secondary" className="text-xs">
               {categoryInfo.emoji} {categoryInfo.label}
             </Badge>
@@ -41,19 +71,19 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
           </div>
 
           {/* 제목 */}
-          <h3 className="mb-2 line-clamp-2 text-base font-bold leading-snug text-card-foreground group-hover:text-primary transition-colors">
+          <h3 className="mb-1.5 line-clamp-2 text-base font-bold leading-snug text-card-foreground group-hover:text-primary transition-colors">
             {article.title}
           </h3>
 
           {/* 요약 */}
-          <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
             {article.summary}
           </p>
 
           {/* 키워드 태그 */}
           {article.keywords.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1">
-              {article.keywords.slice(0, 5).map((kw) => (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {article.keywords.slice(0, 4).map((kw) => (
                 <span
                   key={kw}
                   className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
@@ -65,7 +95,7 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
           )}
         </CardContent>
 
-        <CardFooter className="flex items-center justify-between px-5 pb-4 pt-0 text-xs text-muted-foreground">
+        <CardFooter className="flex items-center justify-between px-4 pb-3 pt-0 text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
             <time dateTime={article.publishedAt ?? undefined}>

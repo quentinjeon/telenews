@@ -183,6 +183,22 @@ export interface ArticleSearchQuery {
 }
 
 /**
+ * 카테고리별 플레이스홀더 색상 (이미지 없을 때 배경)
+ */
+export const CATEGORY_GRADIENT_MAP: Record<ArticleCategory, string> = {
+  ECONOMY: 'from-amber-100 to-amber-50',
+  STOCK: 'from-green-100 to-green-50',
+  CRYPTO: 'from-orange-100 to-orange-50',
+  FOREX: 'from-blue-100 to-blue-50',
+  REAL_ESTATE: 'from-cyan-100 to-cyan-50',
+  TECH: 'from-violet-100 to-violet-50',
+  STARTUP: 'from-pink-100 to-pink-50',
+  POLITICS: 'from-slate-200 to-slate-100',
+  GLOBAL: 'from-teal-100 to-teal-50',
+  OTHERS: 'from-gray-100 to-gray-50',
+};
+
+/**
  * 전체 카테고리 목록 (필터 UI용)
  */
 export const ALL_CATEGORIES: ArticleCategory[] = [

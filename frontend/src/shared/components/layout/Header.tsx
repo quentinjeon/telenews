@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useArticleFilterStore } from '@/features/articles/stores/articleFilterStore';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { Sidebar } from './Sidebar';
+import Link from 'next/link';
 
 export const Header = () => {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -35,10 +36,10 @@ export const Header = () => {
         </Sheet>
 
         {/* 로고 */}
-        <a href="/" className="flex items-center gap-2 font-bold text-lg">
+        <Link href="/" className="flex items-center gap-2 font-bold text-lg">
           <span className="text-primary">📡</span>
           <span className="hidden sm:inline">TeleNews</span>
-        </a>
+        </Link>
 
         {/* 검색바 */}
         <div className="flex flex-1 items-center justify-end gap-2">

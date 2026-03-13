@@ -154,14 +154,20 @@ class CollectRssFeedsUseCase(
 
     private fun parseRssItem(node: org.w3c.dom.Node): RssItem? {
         if (node !is org.w3c.dom.Element) return null
+        // content:encoded에 기사 전문이 들어있고, description은 짧은 요약문
+        val contentEncoded = getChildText(node, "content:encoded")
         val description = getChildText(node, "description")
+        // 전문 우선, 없으면 description 사용
+        val fullContent = contentEncoded ?: description
+        // 썸네일 추출은 원본 HTML에서 (태그 제거 전)
+        val htmlForThumbnail = contentEncoded ?: description
         return RssItem(
             title = getChildText(node, "title") ?: return null,
             link = getChildText(node, "link"),
-            description = description,
+            description = fullContent?.let { stripHtmlToText(it) },
             author = getChildText(node, "dc:creator") ?: getChildText(node, "author"),
             pubDate = getChildText(node, "pubDate"),
-            thumbnailUrl = extractThumbnailFromRssItem(node, description),
+            thumbnailUrl = extractThumbnailFromRssItem(node, htmlForThumbnail),
         )
     }
 
@@ -175,14 +181,16 @@ class CollectRssFeedsUseCase(
                 null
             }
         }
-        val content = getChildText(node, "summary") ?: getChildText(node, "content")
+        // content에 기사 전문이 들어있고, summary는 짧은 요약문 → 전문 우선
+        val fullContent = getChildText(node, "content") ?: getChildText(node, "summary")
+        val htmlForThumbnail = fullContent
         return RssItem(
             title = getChildText(node, "title") ?: return null,
             link = link,
-            description = content,
+            description = fullContent?.let { stripHtmlToText(it) },
             author = getChildText(node, "name"),
             pubDate = getChildText(node, "published") ?: getChildText(node, "updated"),
-            thumbnailUrl = extractThumbnailFromAtomEntry(node, content),
+            thumbnailUrl = extractThumbnailFromAtomEntry(node, htmlForThumbnail),
         )
     }
 
@@ -274,6 +282,44 @@ class CollectRssFeedsUseCase(
         if (html.isNullOrBlank()) return null
         val imgPattern = Regex("""<img[^>]+src\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
         return imgPattern.find(html)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * HTML 태그를 제거하고 읽기 좋은 텍스트로 변환
+     * - <br>, </p>, </div> → 줄바꿈으로 변환
+     * - HTML 엔티티 디코딩 (&amp; → &, &nbsp; → 공백 등)
+     * - 연속 빈 줄 정리
+     */
+    private fun stripHtmlToText(html: String): String {
+        return html
+            // 블록 태그 닫힘 → 줄바꿈
+            .replace(Regex("</p>\\s*<p[^>]*>", RegexOption.IGNORE_CASE), "\n\n")
+            .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
+            .replace(Regex("</p>", RegexOption.IGNORE_CASE), "\n\n")
+            .replace(Regex("</div>", RegexOption.IGNORE_CASE), "\n")
+            .replace(Regex("</li>", RegexOption.IGNORE_CASE), "\n")
+            .replace(Regex("</h[1-6]>", RegexOption.IGNORE_CASE), "\n\n")
+            .replace(Regex("</blockquote>", RegexOption.IGNORE_CASE), "\n\n")
+            // 나머지 HTML 태그 모두 제거
+            .replace(Regex("<[^>]+>"), "")
+            // HTML 엔티티 디코딩
+            .replace("&nbsp;", " ")
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace("&#x27;", "'")
+            .replace("&apos;", "'")
+            .replace(Regex("&#(\\d+);")) { chr ->
+                val code = chr.groupValues[1].toIntOrNull()
+                if (code != null && code in 32..126) code.toChar().toString() else ""
+            }
+            // 연속 빈 줄 정리 (3개 이상 → 2개)
+            .replace(Regex("\\n{3,}"), "\n\n")
+            // 각 줄 앞뒤 공백 제거
+            .lines().joinToString("\n") { it.trim() }
+            .trim()
     }
 
     private fun getChildText(node: org.w3c.dom.Element, tagName: String): String? {
