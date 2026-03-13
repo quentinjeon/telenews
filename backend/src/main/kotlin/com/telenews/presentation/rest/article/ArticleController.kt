@@ -26,8 +26,13 @@ class ArticleController(
     fun getArticles(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
+        @RequestParam(required = false) category: String?,
     ): ResponseEntity<ApiResponse<ArticleListResponse>> {
-        val result = getArticlesUseCase.getPublishedArticles(page, size)
+        val result = if (category != null) {
+            getArticlesUseCase.getPublishedArticles(page, size, ArticleCategory.fromString(category))
+        } else {
+            getArticlesUseCase.getPublishedArticles(page, size)
+        }
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 

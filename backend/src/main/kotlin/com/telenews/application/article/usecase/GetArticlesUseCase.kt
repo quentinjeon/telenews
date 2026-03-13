@@ -3,6 +3,7 @@ package com.telenews.application.article.usecase
 import com.telenews.application.article.dto.ArticleListResponse
 import com.telenews.application.article.dto.ArticleResponse
 import com.telenews.application.article.dto.ArticleSearchQuery
+import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.common.DomainException
 import org.springframework.data.domain.PageRequest
@@ -25,6 +26,21 @@ class GetArticlesUseCase(
     fun getPublishedArticles(page: Int, size: Int): ArticleListResponse {
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"))
         val result = articleRepository.findAllPublished(pageable)
+        return ArticleListResponse(
+            articles = result.content.map { ArticleResponse.from(it) },
+            totalElements = result.totalElements,
+            totalPages = result.totalPages,
+            currentPage = result.number,
+            size = result.size,
+        )
+    }
+
+    /**
+     * 카테고리별 발행된 아티클 목록 조회 (페이지네이션)
+     */
+    fun getPublishedArticles(page: Int, size: Int, category: ArticleCategory): ArticleListResponse {
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"))
+        val result = articleRepository.findByCategory(category, pageable)
         return ArticleListResponse(
             articles = result.content.map { ArticleResponse.from(it) },
             totalElements = result.totalElements,

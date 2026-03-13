@@ -54,7 +54,8 @@ frontend/src/
 │   ├── components/layout/               ✅ Header, Sidebar, Footer
 │   ├── components/common/               ✅ LoadingSpinner, EmptyState
 │   ├── hooks/                           ✅ useDebounce, useIntersectionObserver
-│   └── lib/dateUtils.ts                 ✅ timeAgo, formatDate, formatShortDate
+│   ├── lib/dateUtils.ts                 ✅ timeAgo, formatDate, formatShortDate
+│   └── lib/htmlUtils.ts                 ✅ isHtmlContent, stripHtmlToText, contentToParagraphs
 │
 ├── entities/                            # 도메인 타입 정의
 │   ├── article.ts                       ✅ Article, ArticleCategory, CATEGORY_MAP 등
@@ -109,6 +110,10 @@ frontend/src/
 - [x] Next.js 프로젝트 초기화 + shadcn/ui + 핵심 패키지
 - [x] 뉴스 피드 메인 (무한 스크롤, 카테고리 탭, 키워드 검색)
 - [x] 뉴스 상세 페이지 (AI 요약 + 원본 + 키워드)
+- [x] 뉴스 카드/상세 이미지 표시 (썸네일 + 히어로 이미지)
+- [x] HTML/텍스트 콘텐츠 안전 렌더링 (htmlUtils.ts)
+- [x] 무한 스크롤 중복 기사 제거 (id 기반 dedup)
+- [x] TanStack Query staleTime 최적화 (30초 + refetchOnWindowFocus)
 - [x] 관리자 로그인 + JWT 인증 상태 관리 (Zustand persist)
 - [x] API 클라이언트 JWT 토큰 자동 주입 + 401 갱신 인터셉터
 - [x] 관리자 대시보드 (통계 카드, 채널 목록, 시스템 상태)
@@ -121,6 +126,7 @@ frontend/src/
 - [x] 큐레이션 수동 수집 버튼 ("📥 수집하기")
 - [x] 큐레이션 아티클 카드에 소스명 배지 표시
 - [x] 공통 레이아웃 (Header + Sidebar + Footer) + 반응형
+- [x] SPA 라우팅 수정 (Sidebar/Header Link 컴포넌트화)
 - [x] 로딩/에러 페이지
 
 ### 예정 📋

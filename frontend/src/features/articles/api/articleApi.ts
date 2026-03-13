@@ -6,11 +6,11 @@ import type { Article, ArticleListResponse, ArticleSearchQuery } from '@/entitie
  * 뉴스 아티클 API 함수
  */
 export const articleApi = {
-  /** 발행된 뉴스 목록 조회 (페이지네이션) */
-  getList: (page = 0, size = 20) =>
+  /** 발행된 뉴스 목록 조회 (페이지네이션 + 카테고리 필터) */
+  getList: (page = 0, size = 20, category?: string) =>
     apiClient
       .get<ApiResponse<ArticleListResponse>>('/api/v1/articles', {
-        params: { page, size },
+        params: { page, size, ...(category && { category }) },
       })
       .then((res) => res.data),
 

@@ -12,10 +12,10 @@ services:
     container_name: telenews-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root_password
-      MYSQL_DATABASE: telenews
-      MYSQL_USER: telenews_user
-      MYSQL_PASSWORD: telenews_password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-telenews}
+      MYSQL_USER: ${MYSQL_USER:-telenews_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-telenews_password}
       TZ: Asia/Seoul
     ports:
       - "3306:3306"

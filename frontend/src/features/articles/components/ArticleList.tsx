@@ -13,12 +13,14 @@ import type { Article } from '@/entities/article';
 
 export const ArticleList = () => {
   const { category, keyword } = useArticleFilterStore();
-  const isSearchMode = !!(keyword || category);
 
-  // 일반 무한 스크롤 모드
-  const infiniteQuery = useArticleInfiniteList(20);
+  // 키워드 검색만 별도 모드
+  const isKeywordSearchMode = !!keyword;
 
-  // 검색/필터 모드
+  // 무한 스크롤 모드 (전체 뉴스 + 카테고리 필터 모두 지원)
+  const infiniteQuery = useArticleInfiniteList(20, category);
+
+  // 키워드 검색 모드
   const searchQuery = useArticleSearch({
     keyword: keyword || undefined,
     category: category || undefined,
@@ -30,16 +32,16 @@ export const ArticleList = () => {
   useEffect(() => {
     if (
       isIntersecting &&
-      !isSearchMode &&
+      !isKeywordSearchMode &&
       infiniteQuery.hasNextPage &&
       !infiniteQuery.isFetchingNextPage
     ) {
       infiniteQuery.fetchNextPage();
     }
-  }, [isIntersecting, isSearchMode, infiniteQuery]);
+  }, [isIntersecting, isKeywordSearchMode, infiniteQuery]);
 
-  // 검색 모드일 때
-  if (isSearchMode) {
+  // 키워드 검색 모드일 때
+  if (isKeywordSearchMode) {
     const isLoading = searchQuery.isLoading;
     const articles = searchQuery.data?.data?.articles ?? [];
 
@@ -57,7 +59,7 @@ export const ArticleList = () => {
       return (
         <EmptyState
           title="검색 결과가 없습니다"
-          description={`"${keyword || category}" 에 해당하는 뉴스가 없습니다.`}
+          description={`"${keyword}" 에 해당하는 뉴스가 없습니다.`}
         />
       );
     }
@@ -71,10 +73,19 @@ export const ArticleList = () => {
     );
   }
 
-  // 무한 스크롤 모드
+  // 무한 스크롤 모드 (전체 뉴스 + 카테고리 필터)
   const isLoading = infiniteQuery.isLoading;
-  const articles =
-    infiniteQuery.data?.pages.flatMap((page) => page.data?.articles ?? []) ?? [];
+  // 페이지 간 중복 기사 제거 (새 기사가 추가되면 기존 페이지에 같은 id가 포함될 수 있음)
+  const articles = (() => {
+    const all =
+      infiniteQuery.data?.pages.flatMap((page) => page.data?.articles ?? []) ?? [];
+    const seen = new Set<number>();
+    return all.filter((article) => {
+      if (seen.has(article.id)) return false;
+      seen.add(article.id);
+      return true;
+    });
+  })();
 
   if (isLoading) {
     return (
@@ -87,7 +98,12 @@ export const ArticleList = () => {
   }
 
   if (articles.length === 0) {
-    return <EmptyState />;
+    return (
+      <EmptyState
+        title={category ? '해당 카테고리에 뉴스가 없습니다' : undefined}
+        description={category ? '다른 카테고리를 선택해보세요.' : undefined}
+      />
+    );
   }
 
   return (

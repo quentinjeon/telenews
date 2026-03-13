@@ -5,6 +5,7 @@ import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.SourceType
+import org.jsoup.Jsoup
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -136,10 +137,29 @@ class CollectRssFeedsUseCase(
                 continue
             }
 
+            // ── 기사 본문 추출: RSS 요약이 짧으면 실제 기사 페이지에서 전문 스크래핑 ──
+            val rssContent = item.description ?: ""
+            val fullContent = if (rssContent.length < MIN_CONTENT_LENGTH_FOR_SCRAPE && item.link != null) {
+                try {
+                    val extracted = extractArticleContent(item.link)
+                    if (extracted != null) {
+                        log.debug("기사 본문 추출 성공: ${item.title} (${extracted.length}자)")
+                        extracted
+                    } else {
+                        rssContent
+                    }
+                } catch (e: Exception) {
+                    log.warn("기사 본문 추출 실패: ${item.link} — ${e.message}")
+                    rssContent
+                }
+            } else {
+                rssContent
+            }
+
             val article = Article.createFromRss(
                 channelId = source.id!!,
                 title = item.title,
-                content = item.description ?: item.title,
+                content = fullContent.ifBlank { item.title },
                 originalUrl = item.link,
                 author = item.author,
                 thumbnailUrl = item.thumbnailUrl,
@@ -322,12 +342,118 @@ class CollectRssFeedsUseCase(
             .trim()
     }
 
+    // ──────────────────────────────────────────────────────────
+    //  기사 본문 추출 (실제 기사 URL → HTML → 텍스트)
+    // ──────────────────────────────────────────────────────────
+
+    /**
+     * 기사 URL에서 본문 텍스트를 추출한다.
+     * - 불필요 요소(광고, 메뉴, 사이드바 등) 제거
+     * - <article>, [itemprop=articleBody], 본문 클래스 순으로 시도
+     * - 최후 수단: 가장 긴 <p> 집합
+     *
+     * @return 추출된 본문 텍스트 (100자 미만이면 null)
+     */
+    private fun extractArticleContent(url: String): String? {
+        val doc = Jsoup.connect(url)
+            .userAgent("Mozilla/5.0 (compatible; TeleNews Bot/1.0)")
+            .timeout(SCRAPE_TIMEOUT_MS)
+            .followRedirects(true)
+            .maxBodySize(MAX_BODY_SIZE)
+            .get()
+
+        // 불필요 요소 제거
+        doc.select(NOISE_SELECTORS).remove()
+
+        // 1순위: <article> 태그
+        extractTextFromElement(doc.selectFirst("article"))?.let { return it }
+
+        // 2순위: itemprop="articleBody"
+        extractTextFromElement(doc.selectFirst("[itemprop=articleBody]"))?.let { return it }
+
+        // 3순위: 본문 CSS 클래스/ID 패턴
+        for (selector in BODY_SELECTORS) {
+            extractTextFromElement(doc.selectFirst(selector))?.let { return it }
+        }
+
+        // 4순위: 가장 긴 <p> 태그 집합 (본문 후보)
+        val paragraphs = doc.select("p")
+            .filter { it.text().length > 30 }
+            .joinToString("\n\n") { it.text() }
+
+        return if (paragraphs.length >= MIN_EXTRACTED_LENGTH) paragraphs.trim() else null
+    }
+
+    /**
+     * 특정 DOM 요소 내 <p> 태그를 수집하여 텍스트로 변환
+     */
+    private fun extractTextFromElement(el: org.jsoup.nodes.Element?): String? {
+        if (el == null) return null
+        val text = el.select("p").joinToString("\n\n") { it.text() }
+        return if (text.length >= MIN_EXTRACTED_LENGTH) text.trim() else null
+    }
+
+    // ──────────────────────────────────────────────────────────
+
     private fun getChildText(node: org.w3c.dom.Element, tagName: String): String? {
         val elements = node.getElementsByTagName(tagName)
         if (elements.length > 0) {
             return elements.item(0)?.textContent?.trim()?.takeIf { it.isNotBlank() }
         }
         return null
+    }
+
+    companion object {
+        /** RSS 요약이 이 길이보다 짧으면 기사 페이지에서 본문 추출 시도 */
+        private const val MIN_CONTENT_LENGTH_FOR_SCRAPE = 200
+
+        /** 추출된 본문이 이 길이 이상이어야 유효 */
+        private const val MIN_EXTRACTED_LENGTH = 100
+
+        /** 기사 페이지 스크래핑 타임아웃 (ms) */
+        private const val SCRAPE_TIMEOUT_MS = 15_000
+
+        /** 최대 수신 HTML 크기 (2MB) */
+        private const val MAX_BODY_SIZE = 2 * 1024 * 1024
+
+        /** 제거할 노이즈 셀렉터 */
+        private const val NOISE_SELECTORS =
+            "script, style, noscript, iframe, " +
+                "nav, header, footer, aside, " +
+                ".ad, .ads, .advertisement, .adsbygoogle, " +
+                ".social-share, .sns-share, .share-btn, " +
+                ".related-articles, .related-news, .related_news, " +
+                ".comments, #comments, .comment-area, " +
+                ".sidebar, #sidebar, .side-bar, " +
+                ".breadcrumb, .pagination, .paging, " +
+                ".copyright, .footer-area, " +
+                ".pop-layer, .modal, .popup"
+
+        /** 본문 영역으로 자주 쓰이는 CSS 셀렉터 (한국 언론사 + 해외) */
+        private val BODY_SELECTORS = listOf(
+            // 한국 언론사 공통
+            ".article-body", ".article_body", ".article-content", ".article_content",
+            ".article-text", ".article_text", "#article-body", "#article_body",
+            "#articleBody", "#articleBodyContents", "#articeBody",
+            ".news-body", ".news_body", ".news-content", ".news_content",
+            ".newstext", ".news_text", "#newsEndContents", ".news_end",
+            "#newsViewArea", ".newsViewArea", "#newsct",
+            // 한국 주요 언론사 고유
+            "#dic_area",                       // 네이버 뉴스
+            ".article_view",                   // 한국경제
+            "#article_body",                   // 조선일보
+            "#news_body_area",                 // 동아일보
+            ".article-body-content",           // 매일경제
+            ".view_article",                   // SBS 뉴스
+            "#textBody",                       // KBS 뉴스
+            ".article-body-view",              // YTN
+            // 해외 언론사
+            ".story-body", ".story_body", ".story-content",
+            ".post-content", ".entry-content", ".content-body",
+            ".field--name-body",               // Drupal 기반
+            ".StoryBodyCompanionColumn",       // NYT
+            "[data-component=text-block]",     // BBC
+        )
     }
 }
 

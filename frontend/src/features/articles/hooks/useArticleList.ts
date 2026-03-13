@@ -9,20 +9,24 @@ import type { ArticleSearchQuery } from '@/entities/article';
  */
 export const articleKeys = {
   all: ['articles'] as const,
-  lists: () => [...articleKeys.all, 'list'] as const,
-  list: (page: number, size: number) => [...articleKeys.lists(), { page, size }] as const,
+  lists: (category?: string | null) =>
+    category
+      ? ([...articleKeys.all, 'list', { category }] as const)
+      : ([...articleKeys.all, 'list'] as const),
+  list: (page: number, size: number) => [...articleKeys.all, 'list', { page, size }] as const,
   search: (query: ArticleSearchQuery) => [...articleKeys.all, 'search', query] as const,
   details: () => [...articleKeys.all, 'detail'] as const,
   detail: (id: number) => [...articleKeys.details(), id] as const,
 };
 
 /**
- * 뉴스 목록 무한 스크롤 hook
+ * 뉴스 목록 무한 스크롤 hook (카테고리 필터 지원)
  */
-export const useArticleInfiniteList = (size = 20) => {
+export const useArticleInfiniteList = (size = 20, category?: string | null) => {
   return useInfiniteQuery({
-    queryKey: articleKeys.lists(),
-    queryFn: ({ pageParam = 0 }) => articleApi.getList(pageParam, size),
+    queryKey: articleKeys.lists(category),
+    queryFn: ({ pageParam = 0 }) =>
+      articleApi.getList(pageParam, size, category ?? undefined),
     getNextPageParam: (lastPage) => {
       const data = lastPage.data;
       if (!data) return undefined;
@@ -31,7 +35,8 @@ export const useArticleInfiniteList = (size = 20) => {
         : undefined;
     },
     initialPageParam: 0,
-    staleTime: 1000 * 60 * 2, // 2분
+    staleTime: 1000 * 30,        // 30초 — 새 기사 빠르게 반영
+    refetchOnWindowFocus: true,   // 탭 전환 시 자동 갱신
   });
 };
 
@@ -42,7 +47,8 @@ export const useArticleList = (page = 0, size = 20) => {
   return useQuery({
     queryKey: articleKeys.list(page, size),
     queryFn: () => articleApi.getList(page, size),
-    staleTime: 1000 * 60 * 2,
+    staleTime: 1000 * 30,        // 30초
+    refetchOnWindowFocus: true,
   });
 };
 

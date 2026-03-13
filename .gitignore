@@ -1,10 +1,28 @@
 # ===== 환경 변수 (절대 커밋 금지) =====
 .env
+.env.*
+!.env.example
 .env.local
 .env.*.local
 backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
 frontend/.env.local
 frontend/.env.*.local
+frontend/.env.production
+frontend/.env.production.local
+
+# ===== Spring Boot 민감 설정 (로컬/프로덕션 프로파일) =====
+**/application-local.yml
+**/application-local.yaml
+**/application-prod.yml
+**/application-prod.yaml
+**/application-production.yml
+**/application-staging.yml
+**/application-dev.yml
+**/bootstrap-local.yml
+**/bootstrap-prod.yml
 
 # ===== Java / Kotlin / Spring Boot =====
 HELP.md
@@ -12,6 +30,11 @@ target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+
+# Kotlin 컴파일러 세션 / 빌드 캐시
+.kotlin/
+**/.kotlin/
+*.salive
 
 # Gradle
 .gradle
@@ -56,12 +79,17 @@ Thumbs.db
 .Spotlight-V100
 .Trashes
 
-# ===== 인증서 / 키 =====
+# ===== 인증서 / 키 / 시크릿 =====
 *.pem
 *.p12
 *.key
 *.jks
 *.keystore
+*.crt
+*.cert
+*.pfx
+**/secrets/
+**/credentials/
 
 # ===== 로그 =====
 *.log
@@ -69,3 +97,12 @@ logs/
 
 # ===== Docker =====
 .docker/
+docker-compose.override.yml
+docker-compose.local.yml
+
+# ===== 임시 / 디버그 =====
+*.tmp
+*.bak
+*.orig
+tmp/
+temp/
