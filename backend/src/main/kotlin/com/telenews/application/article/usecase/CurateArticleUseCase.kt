@@ -24,6 +24,7 @@ class CurateArticleUseCase(
      */
     fun getCurationQueue(pageable: Pageable): Page<Article> {
         val statuses = listOf(
+            ArticleStatus.DRAFT,
             ArticleStatus.SUMMARIZED,
             ArticleStatus.REVIEW_PENDING,
             ArticleStatus.IN_REVIEW,

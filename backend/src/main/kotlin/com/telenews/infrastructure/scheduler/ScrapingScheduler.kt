@@ -37,9 +37,9 @@ class ScrapingScheduler(
     }
 
     /**
-     * 10분마다 RSS 피드 수집 실행
+     * 12시간마다 RSS 피드 수집 실행
      */
-    @Scheduled(fixedDelayString = "\${rss.collection.interval-ms:600000}", initialDelay = 20000)
+    @Scheduled(fixedDelayString = "\${rss.collection.interval-ms:43200000}", initialDelay = 20000)
     fun scheduleRssCollection() {
         log.info("===== RSS 피드 수집 스케줄러 실행 =====")
         try {

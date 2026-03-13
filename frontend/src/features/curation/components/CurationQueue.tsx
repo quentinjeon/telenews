@@ -25,6 +25,7 @@ import { useMemo } from 'react';
 
 const STATUS_TABS = [
   { value: 'all', label: '전체 대기' },
+  { value: 'DRAFT', label: '수집됨' },
   { value: 'REVIEW_PENDING', label: '검토 대기' },
   { value: 'IN_REVIEW', label: '검토 중' },
   { value: 'ON_HOLD', label: '보류' },
