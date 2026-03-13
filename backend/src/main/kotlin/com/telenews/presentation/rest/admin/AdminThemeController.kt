@@ -88,8 +88,8 @@ class AdminThemeController(
     fun assignThemesToSource(
         @PathVariable sourceId: Long,
         @RequestBody command: AssignThemeCommand,
-    ): ResponseEntity<ApiResponse<Nothing>> {
+    ): ResponseEntity<ApiResponse<Unit>> {
         manageThemeUseCase.assignThemesToSource(sourceId, command)
-        return ResponseEntity.ok(ApiResponse.success(null))
+        return ResponseEntity.ok(ApiResponse.success(Unit))
     }
 }

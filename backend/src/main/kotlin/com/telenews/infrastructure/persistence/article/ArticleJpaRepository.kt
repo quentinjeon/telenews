@@ -38,6 +38,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
 
     fun existsByRawMessageId(rawMessageId: Long): Boolean
 
+    fun existsByOriginalUrl(originalUrl: String): Boolean
+
     fun countByStatus(status: ArticleStatus): Long
 
     @Query("""

@@ -68,6 +68,9 @@ class ArticleRepositoryImpl(
     override fun existsByRawMessageId(rawMessageId: Long): Boolean =
         jpaRepository.existsByRawMessageId(rawMessageId)
 
+    override fun existsByOriginalUrl(originalUrl: String): Boolean =
+        jpaRepository.existsByOriginalUrl(originalUrl)
+
     override fun countByStatus(status: ArticleStatus): Long =
         jpaRepository.countByStatus(status)
 }

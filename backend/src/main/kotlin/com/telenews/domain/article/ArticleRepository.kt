@@ -21,5 +21,6 @@ interface ArticleRepository {
     fun saveAll(articles: List<Article>): List<Article>
     fun deleteById(id: Long)
     fun existsByRawMessageId(rawMessageId: Long): Boolean
+    fun existsByOriginalUrl(originalUrl: String): Boolean
     fun countByStatus(status: ArticleStatus): Long
 }
