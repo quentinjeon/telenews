@@ -1,13 +1,22 @@
 package com.telenews.presentation.config
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.telenews.infrastructure.security.JwtAuthenticationFilter
+import com.telenews.presentation.common.ApiResponse
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.MediaType
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.core.AuthenticationException
+import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.AccessDeniedHandler
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.stereotype.Component
 
 /**
  * Spring Security 설정
@@ -18,6 +27,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
+    private val jwtAuthenticationEntryPoint: JwtAuthenticationEntryPoint,
+    private val jwtAccessDeniedHandler: JwtAccessDeniedHandler,
 ) {
 
     @Bean
@@ -25,6 +36,12 @@ class SecurityConfig(
         http
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .exceptionHandling { exceptions ->
+                // 인증되지 않은 요청 → 401 Unauthorized
+                exceptions.authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                // 인증은 되었지만 권한 부족 → 403 Forbidden
+                exceptions.accessDeniedHandler(jwtAccessDeniedHandler)
+            }
             .authorizeHttpRequests { auth ->
                 auth
                     // Swagger/OpenAPI 허용
@@ -69,5 +86,47 @@ class SecurityConfig(
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 
         return http.build()
+    }
+}
+
+/**
+ * 인증되지 않은 요청에 대해 401 Unauthorized를 반환
+ * - 기본 Spring Security는 403을 반환하여 프론트엔드 토큰 갱신이 작동하지 않음
+ * - 401을 반환하면 프론트엔드 인터셉터가 토큰 갱신 또는 /login 리다이렉트 수행
+ */
+@Component
+class JwtAuthenticationEntryPoint(
+    private val objectMapper: ObjectMapper,
+) : AuthenticationEntryPoint {
+    override fun commence(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        authException: AuthenticationException,
+    ) {
+        response.status = HttpServletResponse.SC_UNAUTHORIZED
+        response.contentType = MediaType.APPLICATION_JSON_VALUE
+        response.characterEncoding = "UTF-8"
+        val body = ApiResponse.error<Unit>("UNAUTHORIZED", "인증이 필요합니다. 로그인해주세요.")
+        response.writer.write(objectMapper.writeValueAsString(body))
+    }
+}
+
+/**
+ * 인증은 되었지만 권한이 부족한 경우 403 Forbidden 반환
+ */
+@Component
+class JwtAccessDeniedHandler(
+    private val objectMapper: ObjectMapper,
+) : AccessDeniedHandler {
+    override fun handle(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        accessDeniedException: org.springframework.security.access.AccessDeniedException,
+    ) {
+        response.status = HttpServletResponse.SC_FORBIDDEN
+        response.contentType = MediaType.APPLICATION_JSON_VALUE
+        response.characterEncoding = "UTF-8"
+        val body = ApiResponse.error<Unit>("ACCESS_DENIED", "접근 권한이 없습니다.")
+        response.writer.write(objectMapper.writeValueAsString(body))
     }
 }

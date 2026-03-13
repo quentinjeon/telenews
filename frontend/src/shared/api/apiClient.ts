@@ -50,9 +50,10 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const status = error.response?.status;
 
     // 401 Unauthorized → 리프레시 토큰으로 재시도
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
       const { refreshToken } = getAuthFromStorage();
@@ -88,6 +89,20 @@ apiClient.interceptors.response.use(
             window.location.href = '/login';
           }
         }
+      } else {
+        // refreshToken 없음 → 로그인 페이지로 이동
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
+      }
+    }
+
+    // 403 Forbidden → 권한 없음 (로그인 안 됐거나 권한 부족)
+    if (status === 403) {
+      const { accessToken } = getAuthFromStorage();
+      if (!accessToken && typeof window !== 'undefined' && window.location.pathname !== '/login') {
+        // 토큰 없이 admin API 호출한 경우 → 로그인 페이지로 이동
+        window.location.href = '/login';
       }
     }
 
