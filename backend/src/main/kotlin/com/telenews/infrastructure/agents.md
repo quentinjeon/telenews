@@ -1,0 +1,220 @@
+# 🟢 Infrastructure Layer — agents.md
+
+**레이어**: 인프라스트럭처 (외부 시스템 연결)  
+**의존성**: Domain, Application 레이어 의존  
+**최종 업데이트**: 2026-03-13
+
+---
+
+## 설계 원칙
+
+- Application 레이어의 **Port 인터페이스를 구현**하는 어댑터
+- JPA Entity ↔ Domain Entity 변환은 `toDomain()` / `fromDomain()` 메서드
+- 외부 API 호출은 **WebClient** (비동기) 또는 **RestTemplate** 사용
+- 설정은 `@ConfigurationProperties`로 타입 세이프하게 관리
+
+---
+
+## persistence/ — JPA 영속성 어댑터
+
+### persistence/article/ ✅
+
+| 파일 | 역할 |
+|------|------|
+| `ArticleEntity.kt` | JPA `@Entity` (DB 테이블 매핑) |
+| `ArticleJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `ArticleRepositoryImpl.kt` | `ArticleRepository` 포트 구현체 |
+
+**ArticleEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `rawMessageId` | `raw_message_id` | `BIGINT` |
+| `channelId` | `channel_id` | `BIGINT` |
+| `title` | `title` | `VARCHAR(500)` |
+| `summary` | `summary` | `TEXT` |
+| `originalContent` | `original_content` | `TEXT` |
+| `keywords` | `keywords` | `JSON` (쉼표 구분 문자열) |
+| `category` | `category` | `VARCHAR(50)` ENUM |
+| `importanceScore` | `importance_score` | `DOUBLE` |
+| `sentiment` | `sentiment` | `VARCHAR(20)` ENUM |
+| `status` | `status` | `VARCHAR(20)` ENUM |
+| `publishedAt` | `published_at` | `TIMESTAMP` |
+
+**변환 메서드:** `toDomain(): Article`, `companion object.fromDomain(article): ArticleEntity`
+
+### persistence/channel/ ✅
+
+| 파일 | 역할 |
+|------|------|
+| `ChannelEntity.kt` | JPA `@Entity` |
+| `ChannelJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `ChannelRepositoryImpl.kt` | `ChannelRepository` 포트 구현체 |
+
+**ChannelEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `telegramId` | `telegram_id` | `VARCHAR(100)` UNIQUE |
+| `name` | `name` | `VARCHAR(200)` |
+| `username` | `username` | `VARCHAR(100)` |
+| `description` | `description` | `TEXT` |
+| `status` | `status` | `VARCHAR(20)` ENUM |
+| `scrapeIntervalSeconds` | `scrape_interval_seconds` | `INT` (기본 300) |
+| `lastScrapedAt` | `last_scraped_at` | `TIMESTAMP` |
+
+### persistence/message/ ✅
+
+| 파일 | 역할 |
+|------|------|
+| `RawMessageEntity.kt` | JPA `@Entity` |
+| `RawMessageJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `RawMessageRepositoryImpl.kt` | `RawMessageRepository` 포트 구현체 |
+
+**RawMessageEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `channelId` | `channel_id` | `BIGINT` FK |
+| `telegramMessageId` | `telegram_message_id` | `BIGINT` |
+| `content` | `content` | `LONGTEXT` |
+| `mediaUrl` | `media_url` | `VARCHAR(500)` |
+| `sentAt` | `sent_at` | `TIMESTAMP` |
+| `processed` | `processed` | `BOOLEAN` (기본 false) |
+
+**유니크 제약:** `(channel_id, telegram_message_id)` — 중복 메시지 방지
+
+---
+
+## telegram/ — 텔레그램 Bot API 어댑터
+
+### TelegramBotAdapter.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **구현 포트** | `TelegramScraperPort` |
+| **외부 API** | Telegram Bot API (`https://api.telegram.org/bot{token}/...`) |
+| **HTTP 클라이언트** | `RestTemplate` |
+| **인증** | `TELEGRAM_BOT_TOKEN` 환경변수 |
+
+| 메서드 | API 호출 | 설명 |
+|--------|---------|------|
+| `scrapeChannel(...)` | `getUpdates` / `getHistory` | 채널 메시지 수집 |
+| `isConnected()` | `getMe` | 봇 연결 확인 |
+
+### TelegramConfig.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | `RestTemplate` Bean + 텔레그램 설정 프로퍼티 |
+| **설정** | `telegram.bot-token` |
+
+---
+
+## ai/ — OpenAI AI 요약 어댑터
+
+### OpenAiSummarizerAdapter.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **구현 포트** | `AiSummarizerPort` |
+| **외부 API** | OpenAI Chat Completions (`https://api.openai.com/v1/chat/completions`) |
+| **HTTP 클라이언트** | `WebClient` (비동기) |
+| **모델** | `gpt-4o-mini` (환경변수로 변경 가능) |
+| **인증** | `OPENAI_API_KEY` 환경변수 |
+
+| 메서드 | 설명 |
+|--------|------|
+| `summarize(content)` | 프롬프트 + content → GPT 호출 → JSON 파싱 → `SummarizationResult` |
+| `isAvailable()` | API 키 설정 여부 확인 |
+
+**AI 프롬프트 구조:**
+```
+1. System: "금융 뉴스 요약 전문가" 역할 부여
+2. User: 원본 메시지 제공
+3. 응답 형식: JSON (title, summary, keywords, category, importanceScore, sentiment)
+```
+
+---
+
+## scheduler/ — 스케줄러
+
+### ScrapingScheduler.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 주기적 스크래핑 + AI 처리 실행 |
+| **의존성** | `ScrapeChannelsUseCase`, `ProcessArticleUseCase` |
+| **어노테이션** | `@Component`, `@Scheduled` |
+
+| 스케줄 | 주기 | 실행 내용 |
+|--------|------|----------|
+| `scrapeChannels()` | 5분 (`scraping.interval-ms`) | 모든 활성 채널 스크래핑 |
+| `processMessages()` | 2분 (`processing.interval-ms`) | 미처리 메시지 AI 요약 |
+
+---
+
+## security/ — JWT 인증 인프라
+
+### JwtProperties.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | JWT 설정 프로퍼티 |
+| **어노테이션** | `@ConfigurationProperties(prefix = "telenews.jwt")` |
+
+| 프로퍼티 | 기본값 | 환경변수 |
+|----------|--------|----------|
+| `secret` | 개발용 기본 키 | `JWT_SECRET` |
+| `accessTokenExpiryMs` | 900,000 (15분) | `JWT_ACCESS_TOKEN_EXPIRY_MS` |
+| `refreshTokenExpiryMs` | 604,800,000 (7일) | `JWT_REFRESH_TOKEN_EXPIRY_MS` |
+
+### JwtTokenProvider.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | JWT 토큰 생성, 검증, Claims 추출 |
+| **알고리즘** | HMAC-SHA256 |
+| **테스트** | `test/infrastructure/JwtTokenProviderTest.kt` — 10개 |
+
+| 메서드 | 설명 |
+|--------|------|
+| `generateAccessToken(username, role)` | Access Token 생성 (type=access) |
+| `generateRefreshToken(username)` | Refresh Token 생성 (type=refresh) |
+| `getClaims(token)` | Claims 추출 (만료/유효하지 않으면 null) |
+| `getUsername(token)` | subject에서 사용자명 추출 |
+| `getRole(token)` | role claim 추출 |
+| `isValid(token)` | 토큰 유효성 검증 |
+| `getTokenType(token)` | access / refresh 구분 |
+
+### JwtAuthenticationFilter.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | HTTP 요청에서 JWT 토큰 추출 → SecurityContext 인증 설정 |
+| **상속** | `OncePerRequestFilter` |
+| **동작** | `Authorization: Bearer {token}` 헤더 파싱 → access 토큰만 인증 처리 |
+
+### AdminProperties.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | MVP 관리자 인증 정보 (Phase 2에서 DB User 전환 예정) |
+| **프로퍼티** | `username` (기본: admin), `password` (기본: admin1234!) |
+| **환경변수** | `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
+
+---
+
+## kafka/ — 메시지 큐 (📋 예정)
+
+| 폴더 | 상태 | 설명 |
+|------|------|------|
+| `producer/` | 📋 예정 | 스크래핑 결과 → `raw-messages` 토픽 발행 |
+| `consumer/` | 📋 예정 | `raw-messages` → AI 요약 처리 |
+
+## cache/ — Redis 캐시 (📋 예정)
+
+| 항목 | 상태 | 설명 |
+|------|------|------|
+| 아티클 목록 캐시 | 📋 예정 | TTL 120초 |
+| 아티클 상세 캐시 | 📋 예정 | TTL 300초 |

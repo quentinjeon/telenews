@@ -1,0 +1,71 @@
+# ===== 환경 변수 (절대 커밋 금지) =====
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# ===== Java / Kotlin / Spring Boot =====
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Gradle
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# IntelliJ IDEA
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+# Eclipse
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# ===== Node.js / Next.js =====
+node_modules/
+.next/
+.cache/
+.parcel-cache/
+dist/
+out/
+coverage/
+.nyc_output/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.Spotlight-V100
+.Trashes
+
+# ===== 인증서 / 키 =====
+*.pem
+*.p12
+*.key
+*.jks
+*.keystore
+
+# ===== 로그 =====
+*.log
+logs/
+
+# ===== Docker =====
+.docker/

@@ -1,0 +1,540 @@
+---
+description: Next.js 15.2 + TypeScript 5.8 프론트엔드 개발 규칙
+globs: ["frontend/**/*"]
+alwaysApply: true
+---
+
+# 🌐 FRONTEND.MDC — Next.js 프론트엔드 개발 규칙
+
+## 기술 스택 (2026년 3월 확정)
+
+| 기술 | 버전 |
+|------|------|
+| Node.js | 22.14.0 LTS |
+| Next.js | 15.2.x (App Router) |
+| React | 19.0.0 |
+| TypeScript | 5.8.x (strict mode) |
+| TanStack Query | 5.70.x |
+| Zustand | 5.0.x |
+| Axios | 1.8.x |
+| React Hook Form | 7.54.x |
+| Zod | 3.24.x |
+| Tailwind CSS | 4.0.9 |
+| shadcn/ui | latest (Radix UI 기반) |
+| Sonner | latest (Toast 알림) |
+| Vitest | 3.0.x |
+| Testing Library | 16.0.x |
+| Playwright | 1.51.x |
+| ESLint | 9.x |
+| Prettier | 3.4.x |
+
+---
+
+## 클린 아키텍처 폴더 구조 (Feature-Sliced Design)
+
+```
+frontend/
+├── src/
+│   ├── app/                           # Next.js App Router
+│   │   ├── (public)/                  # 공개 라우트 그룹
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx               # 메인 뉴스 피드
+│   │   │   ├── loading.tsx
+│   │   │   ├── error.tsx
+│   │   │   └── articles/
+│   │   │       └── [id]/
+│   │   │           └── page.tsx       # 뉴스 상세
+│   │   ├── (admin)/                   # 관리자 라우트 그룹
+│   │   │   ├── layout.tsx
+│   │   │   └── dashboard/
+│   │   │       ├── page.tsx
+│   │   │       └── channels/
+│   │   │           └── page.tsx
+│   │   ├── api/                       # Next.js API Routes (BFF)
+│   │   │   └── health/
+│   │   │       └── route.ts
+│   │   ├── layout.tsx                 # 루트 레이아웃
+│   │   ├── globals.css
+│   │   └── providers.tsx              # 전역 Provider 래퍼
+│   │
+│   ├── features/                      # 기능별 모듈 (Feature-Sliced)
+│   │   ├── articles/
+│   │   │   ├── api/
+│   │   │   │   └── articleApi.ts      # API 호출 함수
+│   │   │   ├── components/
+│   │   │   │   ├── ArticleCard.tsx
+│   │   │   │   ├── ArticleList.tsx
+│   │   │   │   ├── ArticleDetail.tsx
+│   │   │   │   └── ArticleSearch.tsx
+│   │   │   ├── hooks/
+│   │   │   │   ├── useArticleList.ts
+│   │   │   │   └── useArticleDetail.ts
+│   │   │   ├── stores/
+│   │   │   │   └── articleFilterStore.ts
+│   │   │   └── types/
+│   │   │       └── article.types.ts
+│   │   ├── channels/
+│   │   │   ├── api/
+│   │   │   ├── components/
+│   │   │   ├── hooks/
+│   │   │   └── types/
+│   │   └── auth/
+│   │       ├── api/
+│   │       ├── components/
+│   │       ├── hooks/
+│   │       └── stores/
+│   │           └── authStore.ts
+│   │
+│   ├── shared/                        # 공통 모듈
+│   │   ├── api/
+│   │   │   ├── apiClient.ts           # Axios 인스턴스 설정
+│   │   │   └── apiTypes.ts            # 공통 API 타입
+│   │   ├── components/
+│   │   │   ├── ui/                    # shadcn/ui 컴포넌트
+│   │   │   ├── layout/
+│   │   │   │   ├── Header.tsx
+│   │   │   │   ├── Footer.tsx
+│   │   │   │   └── Sidebar.tsx
+│   │   │   └── common/
+│   │   │       ├── LoadingSpinner.tsx
+│   │   │       ├── ErrorBoundary.tsx
+│   │   │       └── EmptyState.tsx
+│   │   ├── hooks/
+│   │   │   ├── useDebounce.ts
+│   │   │   └── useIntersectionObserver.ts
+│   │   └── lib/
+│   │       ├── utils.ts               # 공통 유틸리티
+│   │       ├── dateUtils.ts
+│   │       └── validators.ts
+│   │
+│   └── entities/                      # 도메인 엔티티 타입
+│       ├── article.ts
+│       ├── channel.ts
+│       └── common.ts
+│
+├── public/
+├── tests/
+│   ├── unit/
+│   └── e2e/
+├── .env.local                         # 로컬 환경 변수 (Git 제외)
+├── .env.example                       # 환경 변수 예시
+├── package.json
+├── tsconfig.json
+├── tailwind.config.ts
+├── next.config.ts
+├── vitest.config.ts
+└── playwright.config.ts
+```
+
+---
+
+## TypeScript 코딩 규칙
+
+### strict mode 필수 설정
+
+```json
+// tsconfig.json
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true
+  }
+}
+```
+
+### 타입 정의 규칙
+
+```typescript
+// ✅ 도메인 엔티티 타입 정의
+// src/entities/article.ts
+export interface Article {
+  id: string;
+  title: string;
+  summary: string;
+  keywords: string[];
+  category: ArticleCategory;
+  importanceScore: number;
+  sourceChannel: Channel;
+  status: ArticleStatus;
+  publishedAt: string | null;
+  createdAt: string;
+}
+
+export type ArticleCategory =
+  | 'ECONOMY'
+  | 'TECH'
+  | 'POLITICS'
+  | 'CRYPTO'
+  | 'STARTUP'
+  | 'OTHERS';
+
+export type ArticleStatus = 'DRAFT' | 'SUMMARIZED' | 'PUBLISHED';
+
+// ✅ API 응답 공통 타입
+export interface ApiResponse<T> {
+  success: boolean;
+  data: T | null;
+  message: string | null;
+  errorCode: string | null;
+  timestamp: string;
+}
+
+export interface PaginatedResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  page: number;
+  size: number;
+}
+
+// ❌ 금지: any 사용
+const data: any = response; // 금지!
+const data: unknown = response; // ✅ unknown 사용 후 타입 가드
+```
+
+---
+
+## 컴포넌트 작성 규칙
+
+### 컴포넌트 구조
+
+```typescript
+// ✅ 올바른 컴포넌트 작성
+// src/features/articles/components/ArticleCard.tsx
+
+import { type FC } from 'react';
+import { formatDistanceToNow } from 'date-fns';
+import { ko } from 'date-fns/locale';
+import type { Article } from '@/entities/article';
+
+interface ArticleCardProps {
+  article: Article;
+  onBookmark?: (id: string) => void;
+}
+
+export const ArticleCard: FC<ArticleCardProps> = ({ article, onBookmark }) => {
+  const handleBookmark = () => {
+    onBookmark?.(article.id);
+  };
+
+  return (
+    <article className="rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <h2 className="truncate text-lg font-bold text-card-foreground">
+            {article.title}
+          </h2>
+          <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
+            {article.summary}
+          </p>
+        </div>
+      </div>
+      <footer className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
+        <span>{article.sourceChannel.name}</span>
+        <time dateTime={article.publishedAt ?? undefined}>
+          {article.publishedAt
+            ? formatDistanceToNow(new Date(article.publishedAt), {
+                addSuffix: true,
+                locale: ko,
+              })
+            : '발행 예정'}
+        </time>
+      </footer>
+    </article>
+  );
+};
+```
+
+### 금지 패턴
+
+```typescript
+// ❌ 금지: default export (named export 사용)
+export default function ArticleCard() {}  // 금지
+export const ArticleCard = () => {}       // ✅
+
+// ❌ 금지: prop drilling 3단계 이상 → Zustand 또는 Context 사용
+// ❌ 금지: 컴포넌트 내 직접 API 호출 → hooks/api 레이어 사용
+// ❌ 금지: inline style → Tailwind CSS 클래스 사용
+```
+
+---
+
+## 상태 관리 규칙
+
+### 서버 상태: TanStack Query
+
+```typescript
+// src/features/articles/hooks/useArticleList.ts
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { articleApi } from '../api/articleApi';
+import type { ArticleListQuery } from '@/entities/article';
+
+export const articleKeys = {
+  all: ['articles'] as const,
+  lists: () => [...articleKeys.all, 'list'] as const,
+  list: (filters: ArticleListQuery) => [...articleKeys.lists(), filters] as const,
+  details: () => [...articleKeys.all, 'detail'] as const,
+  detail: (id: string) => [...articleKeys.details(), id] as const,
+};
+
+export const useArticleList = (query: ArticleListQuery) => {
+  return useInfiniteQuery({
+    queryKey: articleKeys.list(query),
+    queryFn: ({ pageParam = 0 }) =>
+      articleApi.getList({ ...query, page: pageParam }),
+    getNextPageParam: (lastPage) =>
+      lastPage.data?.totalPages > lastPage.data?.page + 1
+        ? lastPage.data.page + 1
+        : undefined,
+    initialPageParam: 0,
+    staleTime: 1000 * 60 * 2,  // 2분
+  });
+};
+```
+
+### 클라이언트 상태: Zustand
+
+```typescript
+// src/features/articles/stores/articleFilterStore.ts
+import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
+import type { ArticleCategory } from '@/entities/article';
+
+interface ArticleFilterState {
+  category: ArticleCategory | null;
+  keyword: string;
+  setCategory: (category: ArticleCategory | null) => void;
+  setKeyword: (keyword: string) => void;
+  reset: () => void;
+}
+
+export const useArticleFilterStore = create<ArticleFilterState>()(
+  devtools(
+    (set) => ({
+      category: null,
+      keyword: '',
+      setCategory: (category) => set({ category }),
+      setKeyword: (keyword) => set({ keyword }),
+      reset: () => set({ category: null, keyword: '' }),
+    }),
+    { name: 'article-filter' },
+  ),
+);
+```
+
+---
+
+## API 클라이언트 규칙
+
+```typescript
+// src/shared/api/apiClient.ts
+import axios from 'axios';
+
+export const apiClient = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+  timeout: 10_000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// 요청 인터셉터 — 인증 토큰 자동 주입
+apiClient.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// 응답 인터셉터 — 에러 처리
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    if (error.response?.status === 401) {
+      await refreshAccessToken();
+      return apiClient.request(error.config);
+    }
+    return Promise.reject(error);
+  },
+);
+
+// src/features/articles/api/articleApi.ts
+export const articleApi = {
+  getList: (params: ArticleListQuery) =>
+    apiClient.get<ApiResponse<PaginatedResponse<Article>>>('/api/v1/articles', { params }),
+
+  getById: (id: string) =>
+    apiClient.get<ApiResponse<Article>>(`/api/v1/articles/${id}`),
+
+  search: (body: ArticleSearchRequest) =>
+    apiClient.post<ApiResponse<PaginatedResponse<Article>>>('/api/v1/articles/search', body),
+};
+```
+
+---
+
+## Next.js 렌더링 전략
+
+| 페이지 | 전략 | 이유 |
+|--------|------|------|
+| 메인 뉴스 피드 | ISR (60초) | 자주 업데이트, SEO 필요 |
+| 뉴스 상세 | ISR (300초) | 고정 콘텐츠, SEO 필요 |
+| 관리자 대시보드 | CSR | 인증 필요, 실시간 데이터 |
+| 검색 결과 | SSR | 동적 쿼리 파라미터 |
+
+---
+
+## 에러 처리 규칙
+
+```typescript
+// ✅ Error Boundary 컴포넌트 사용
+// src/app/error.tsx
+'use client';
+
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+      <h2 className="text-xl font-bold">오류가 발생했습니다</h2>
+      <p className="text-muted-foreground">{error.message}</p>
+      <button onClick={reset} className="btn-primary">다시 시도</button>
+    </div>
+  );
+}
+
+// ✅ Toast 알림 (Sonner)
+import { toast } from 'sonner';
+
+toast.success('채널이 추가되었습니다');
+toast.error('오류가 발생했습니다', { description: error.message });
+```
+
+---
+
+## 폼 처리 규칙
+
+```typescript
+// ✅ React Hook Form + Zod 조합
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+
+const addChannelSchema = z.object({
+  telegramUrl: z
+    .string()
+    .min(1, '채널 URL을 입력해주세요')
+    .regex(/^https:\/\/t\.me\//, '올바른 텔레그램 URL 형식이 아닙니다'),
+  name: z.string().min(1, '채널명을 입력해주세요').max(100),
+});
+
+type AddChannelForm = z.infer<typeof addChannelSchema>;
+
+const { register, handleSubmit, formState: { errors } } = useForm<AddChannelForm>({
+  resolver: zodResolver(addChannelSchema),
+});
+```
+
+---
+
+## 성능 최적화 규칙
+
+```typescript
+// ✅ 이미지 최적화 — next/image 필수
+import Image from 'next/image';
+
+<Image
+  src={article.thumbnailUrl}
+  alt={article.title}
+  width={400}
+  height={225}
+  priority={isAboveFold}
+/>
+
+// ✅ 동적 임포트 — 코드 스플리팅
+const ArticleDetail = dynamic(
+  () => import('@/features/articles/components/ArticleDetail'),
+  { loading: () => <Skeleton />, ssr: false }
+);
+
+// ✅ useMemo/useCallback — 불필요한 재렌더링 방지
+const filteredArticles = useMemo(
+  () => articles.filter((a) => a.category === selectedCategory),
+  [articles, selectedCategory]
+);
+```
+
+---
+
+## 환경 변수 (.env.local)
+
+```bash
+# API
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
+NEXT_PUBLIC_APP_NAME=TeleNews
+
+# 분석 (선택)
+NEXT_PUBLIC_GA_ID=
+
+# 내부 (클라이언트 노출 금지)
+NEXTAUTH_SECRET=
+NEXTAUTH_URL=http://localhost:3000
+```
+
+---
+
+## 테스트 규칙
+
+### 단위 테스트 (Vitest + Testing Library)
+
+```typescript
+// tests/unit/ArticleCard.test.tsx
+import { render, screen } from '@testing-library/react';
+import { ArticleCard } from '@/features/articles/components/ArticleCard';
+
+describe('ArticleCard', () => {
+  it('제목과 요약을 렌더링한다', () => {
+    render(<ArticleCard article={mockArticle()} />);
+
+    expect(screen.getByRole('heading')).toHaveTextContent(mockArticle().title);
+    expect(screen.getByText(mockArticle().summary)).toBeInTheDocument();
+  });
+});
+```
+
+### E2E 테스트 (Playwright)
+
+```typescript
+// tests/e2e/newsFeed.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('메인 뉴스 피드 로드', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByTestId('article-list')).toBeVisible();
+});
+```
+
+---
+
+## ESLint 규칙
+
+```json
+// eslint.config.mjs 핵심 규칙
+{
+  "rules": {
+    "no-console": "warn",
+    "no-unused-vars": "error",
+    "@typescript-eslint/no-explicit-any": "error",
+    "@typescript-eslint/consistent-type-imports": "error",
+    "import/order": ["error", { "groups": ["builtin", "external", "internal"] }]
+  }
+}
+```

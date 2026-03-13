@@ -1,0 +1,206 @@
+---
+description: 텔레그램 뉴스 애그리게이터 — 전체 프로젝트 규칙 (2026.03 기준)
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# 📌 PROJECT.MDC — 전체 프로젝트 규칙
+
+## 프로젝트 개요
+- **이름**: Telegram News Aggregator (TeleNews)
+- **목적**: 텔레그램 채널/그룹 데이터를 스크래핑 → DB 저장 → AI 요약 → 뉴스 형태로 제공
+- **최초 작성**: 2026년 3월 13일
+- **기술 검증 날짜**: 2026년 3월 13일
+
+---
+
+## 기술 스택 (2026년 3월 확정 버전)
+
+### 백엔드
+| 기술 | 버전 | 비고 |
+|------|------|------|
+| Spring Boot | 3.4.3 | 최신 GA |
+| Kotlin | 2.1.20 | 최신 Stable |
+| Java (JVM) | 21 LTS | GraalVM 21 권장 |
+| Gradle | 8.13 | Kotlin DSL |
+| Hibernate | 6.6.x | Spring Boot 내장 |
+| Spring Security | 6.4.x | Spring Boot 내장 |
+| Spring Kafka | 3.3.x | Spring Boot 내장 |
+| SpringDoc OpenAPI | 2.8.x | Swagger UI |
+| JJWT | 0.12.6 | JWT 처리 |
+| MockK | 1.13.16 | 단위 테스트 |
+| Kotest | 5.9.x | Kotlin 네이티브 테스트 |
+| Testcontainers | 1.20.x | 통합 테스트 |
+| Flyway | 10.x | DB 마이그레이션 |
+
+### 프론트엔드
+| 기술 | 버전 | 비고 |
+|------|------|------|
+| Node.js | 22.14.0 LTS | 최신 LTS |
+| Next.js | 15.2.x | App Router |
+| React | 19.0.0 | 최신 Stable |
+| TypeScript | 5.8.x | strict mode |
+| TanStack Query | 5.70.x | 서버 상태 관리 |
+| Zustand | 5.0.x | 클라이언트 상태 |
+| Axios | 1.8.x | HTTP 클라이언트 |
+| React Hook Form | 7.54.x | 폼 관리 |
+| Zod | 3.24.x | 스키마 검증 |
+| Tailwind CSS | 4.0.9 | 스타일링 |
+| shadcn/ui | latest | UI 컴포넌트 |
+| Vitest | 3.0.x | 단위 테스트 |
+| Playwright | 1.51.x | E2E 테스트 |
+| ESLint | 9.x | 린트 |
+| Prettier | 3.4.x | 포맷팅 |
+
+### 인프라 / 데이터베이스
+| 기술 | 버전 | 비고 |
+|------|------|------|
+| MySQL | 8.4.4 LTS | AWS RDS |
+| Redis | 7.4.x | AWS ElastiCache |
+| Apache Kafka | 3.9.0 | 메시지 큐 |
+| Docker | latest | 컨테이너 |
+| Docker Compose | 2.x | 로컬 개발 |
+
+### AWS 인프라
+| 서비스 | 용도 |
+|--------|------|
+| ECS Fargate | 백엔드/프론트엔드 컨테이너 실행 |
+| RDS MySQL 8.4 | 메인 데이터베이스 |
+| ElastiCache Redis 7.4 | 캐싱, 세션 |
+| S3 | 파일 스토리지, 이미지 |
+| CloudFront | CDN, 프론트엔드 정적 파일 |
+| ECR | Docker 이미지 레지스트리 |
+| Secrets Manager | 환경 변수 / 시크릿 관리 |
+| CloudWatch | 모니터링, 로그 |
+| ALB | 로드 밸런서 |
+
+---
+
+## 아키텍처 원칙
+
+### 1. 클린 아키텍처 (Clean Architecture)
+Uncle Bob의 클린 아키텍처 원칙을 따른다.
+```
+[Presentation Layer]  ← Controller, DTO, View
+        ↓
+[Application Layer]   ← UseCase, Service, Port
+        ↓
+[Domain Layer]        ← Entity, Repository Interface, Domain Service
+        ↓
+[Infrastructure Layer] ← JPA, API Client, Kafka, Redis
+```
+- **의존성 방향**: 바깥 레이어 → 안쪽 레이어 (단방향)
+- **도메인 레이어**: 외부 의존성(JPA, Spring 등) 없음
+- **Repository**: 도메인에서 인터페이스 정의, 인프라에서 구현
+
+### 2. 클린 코드 (Clean Code)
+- 의미 있는 이름 사용 (축약어 최소화)
+- 함수는 하나의 일만 수행 (단일 책임)
+- DRY (Don't Repeat Yourself) 원칙
+- 주석보다 자명한 코드 작성
+- 함수/메서드 길이: 20줄 이하 권장
+
+### 3. SOLID 원칙
+- **S**: 단일 책임 원칙 (SRP)
+- **O**: 개방-폐쇄 원칙 (OCP)
+- **L**: 리스코프 치환 원칙 (LSP)
+- **I**: 인터페이스 분리 원칙 (ISP)
+- **D**: 의존성 역전 원칙 (DIP)
+
+### 4. 이벤트 기반 아키텍처
+```
+[텔레그램] → [Scraper] → [Kafka: raw-messages] → [Summarizer] → [Kafka: articles] → [Publisher] → [MySQL]
+```
+
+---
+
+## 폴더/파일 규칙
+
+### agents.md 동기화 규칙
+- 모든 기능 폴더에 `agents.md` 파일 필수 생성
+- 코드 변경 시 `agents.md`도 함께 업데이트
+- `agents.md`에는 현재 구현 상태, 구조, 주요 결정사항 기록
+
+### PRD 관리
+- 신규 기능 PRD는 반드시 `Docs/prd/` 폴더에 작성
+- PRD 파일명 규칙: `{feature-name}-prd.md`
+- PRD 버전 관리: v1.0.0 형식
+
+### 환경 변수
+- 환경 변수는 반드시 `.env` 또는 AWS Secrets Manager 사용
+- `.env` 파일은 절대 Git에 커밋 금지 (`.gitignore` 등록 필수)
+- 환경 변수 예시는 `.env.example` 파일로 관리
+
+---
+
+## 코드 품질 기준
+
+| 항목 | 기준 |
+|------|------|
+| 테스트 커버리지 (백엔드) | 80% 이상 |
+| 테스트 커버리지 (프론트엔드) | 70% 이상 |
+| PR 리뷰 | 최소 1명 승인 필수 |
+| 린트 통과 | 필수 (CI에서 검증) |
+| 빌드 성공 | PR 머지 전 필수 |
+
+---
+
+## 네이밍 컨벤션
+
+| 항목 | 규칙 | 예시 |
+|------|------|------|
+| Kotlin 클래스 | PascalCase | `ArticleService` |
+| Kotlin 함수/변수 | camelCase | `getArticleById` |
+| Kotlin 상수 | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT` |
+| DB 테이블 | snake_case | `raw_messages` |
+| DB 컬럼 | snake_case | `created_at` |
+| TypeScript 컴포넌트 | PascalCase | `ArticleCard` |
+| TypeScript 함수/변수 | camelCase | `fetchArticles` |
+| TypeScript 타입/인터페이스 | PascalCase | `ArticleResponse` |
+| API 엔드포인트 | kebab-case | `/api/v1/raw-messages` |
+| 환경 변수 | UPPER_SNAKE_CASE | `DB_PASSWORD` |
+| Kafka Topic | kebab-case | `raw-messages` |
+
+---
+
+## 보안 원칙
+
+1. **시크릿 관리**: 모든 민감 정보는 AWS Secrets Manager 또는 `.env` (로컬만)
+2. **SQL Injection 방지**: JPA PreparedStatement 사용, 동적 쿼리는 QueryDSL
+3. **XSS 방지**: 입력값 검증(Zod), 이스케이프 처리
+4. **HTTPS 강제**: 모든 통신 TLS 1.3
+5. **CORS 설정**: 허용 도메인 명시적 설정
+6. **Rate Limiting**: Spring Boot Bucket4j 또는 AWS WAF
+7. **JWT 보안**: RS256 알고리즘, 짧은 만료 시간 (15분 Access, 7일 Refresh)
+
+---
+
+## 커밋 메시지 규칙 (Conventional Commits)
+
+```
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer]
+```
+
+| Type | 용도 |
+|------|------|
+| `feat` | 새 기능 |
+| `fix` | 버그 수정 |
+| `docs` | 문서 변경 |
+| `refactor` | 리팩터링 |
+| `test` | 테스트 추가/수정 |
+| `chore` | 빌드, 설정 변경 |
+| `perf` | 성능 개선 |
+
+예시: `feat(article): 텔레그램 메시지 스크래핑 기능 추가`
+
+---
+
+## 버전 정보
+
+- **기술 스택 최종 검증**: 2026년 3월 13일
+- **다음 검증 예정**: 2026년 6월
+- **문서 버전**: v1.0.0

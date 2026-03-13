@@ -1,0 +1,45 @@
+package com.telenews.domain.common
+
+/**
+ * 도메인 예외 계층 — sealed class로 모든 도메인 에러를 타입 안전하게 관리
+ */
+sealed class DomainException(
+    override val message: String,
+    val errorCode: String,
+) : RuntimeException(message) {
+
+    // Article 관련 예외
+    class ArticleNotFound(id: Long) :
+        DomainException("아티클을 찾을 수 없습니다: $id", "ARTICLE_NOT_FOUND")
+
+    class ArticleAlreadyPublished(id: Long) :
+        DomainException("이미 발행된 아티클입니다: $id", "ARTICLE_ALREADY_PUBLISHED")
+
+    // Channel 관련 예외
+    class ChannelNotFound(id: Long) :
+        DomainException("채널을 찾을 수 없습니다: $id", "CHANNEL_NOT_FOUND")
+
+    class ChannelAlreadyExists(telegramId: String) :
+        DomainException("이미 등록된 채널입니다: $telegramId", "CHANNEL_ALREADY_EXISTS")
+
+    class InvalidChannelUrl(url: String) :
+        DomainException("유효하지 않은 텔레그램 URL입니다: $url", "INVALID_CHANNEL_URL")
+
+    // RawMessage 관련 예외
+    class MessageNotFound(id: Long) :
+        DomainException("메시지를 찾을 수 없습니다: $id", "MESSAGE_NOT_FOUND")
+
+    class MessageAlreadyProcessed(id: Long) :
+        DomainException("이미 처리된 메시지입니다: $id", "MESSAGE_ALREADY_PROCESSED")
+
+    // AI 요약 관련 예외
+    class SummarizationFailed(reason: String) :
+        DomainException("AI 요약 실패: $reason", "SUMMARIZATION_FAILED")
+
+    // 인증 관련 예외
+    class Unauthorized(reason: String = "인증이 필요합니다") :
+        DomainException(reason, "UNAUTHORIZED")
+
+    class AccessDenied(reason: String = "접근 권한이 없습니다") :
+        DomainException(reason, "ACCESS_DENIED")
+}
