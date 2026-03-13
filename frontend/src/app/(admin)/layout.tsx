@@ -10,11 +10,12 @@ import {
   ArrowLeft,
   Settings,
   LogOut,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { useLogout } from '@/features/auth/hooks/useAuth';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
@@ -31,13 +32,31 @@ export default function AdminLayout({
   const router = useRouter();
   const { isAuthenticated, username } = useAuthStore();
   const logout = useLogout();
+  const [isHydrated, setIsHydrated] = useState(false);
 
-  // 미인증 시 로그인 페이지로 리다이렉트
+  // Zustand persist 스토어 하이드레이션 대기
   useEffect(() => {
-    if (!isAuthenticated) {
+    setIsHydrated(true);
+  }, []);
+
+  // 하이드레이션 완료 후 미인증 시 로그인 페이지로 리다이렉트
+  useEffect(() => {
+    if (isHydrated && !isAuthenticated) {
       router.replace('/login');
     }
-  }, [isAuthenticated, router]);
+  }, [isHydrated, isAuthenticated, router]);
+
+  // 하이드레이션 전이거나 미인증 상태면 로딩 표시 (자식 렌더링 방지)
+  if (!isHydrated || !isAuthenticated) {
+    return (
+      <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">인증 확인 중...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-3.5rem)]">
