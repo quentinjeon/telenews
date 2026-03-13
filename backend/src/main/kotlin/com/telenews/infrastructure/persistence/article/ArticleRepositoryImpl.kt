@@ -4,6 +4,7 @@ import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ArticleStatus
+import com.telenews.domain.channel.SourceType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
@@ -36,6 +37,18 @@ class ArticleRepositoryImpl(
         jpaRepository.findAllByChannelIdAndStatus(channelId, ArticleStatus.PUBLISHED, pageable)
             .map { it.toDomain() }
 
+    override fun findBySourceType(sourceType: SourceType, pageable: Pageable): Page<Article> =
+        jpaRepository.findAllBySourceType(sourceType, pageable)
+            .map { it.toDomain() }
+
+    override fun findByStatus(status: ArticleStatus, pageable: Pageable): Page<Article> =
+        jpaRepository.findAllByStatus(status, pageable)
+            .map { it.toDomain() }
+
+    override fun findByStatusIn(statuses: List<ArticleStatus>, pageable: Pageable): Page<Article> =
+        jpaRepository.findAllByStatusIn(statuses, pageable)
+            .map { it.toDomain() }
+
     override fun findDrafts(): List<Article> =
         jpaRepository.findAllByStatus(ArticleStatus.DRAFT)
             .map { it.toDomain() }
@@ -45,9 +58,16 @@ class ArticleRepositoryImpl(
         return jpaRepository.save(entity).toDomain()
     }
 
+    override fun saveAll(articles: List<Article>): List<Article> =
+        jpaRepository.saveAll(articles.map { ArticleEntity.fromDomain(it) })
+            .map { it.toDomain() }
+
     override fun deleteById(id: Long) =
         jpaRepository.deleteById(id)
 
     override fun existsByRawMessageId(rawMessageId: Long): Boolean =
         jpaRepository.existsByRawMessageId(rawMessageId)
+
+    override fun countByStatus(status: ArticleStatus): Long =
+        jpaRepository.countByStatus(status)
 }

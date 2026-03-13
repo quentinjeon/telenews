@@ -3,6 +3,7 @@ package com.telenews.infrastructure.persistence.channel
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.ChannelStatus
+import com.telenews.domain.channel.SourceType
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 
@@ -27,6 +28,12 @@ class ChannelRepositoryImpl(
     override fun findAllActive(): List<Channel> =
         jpaRepository.findAllByStatus(ChannelStatus.ACTIVE).map { it.toDomain() }
 
+    override fun findBySourceType(sourceType: SourceType): List<Channel> =
+        jpaRepository.findAllBySourceType(sourceType).map { it.toDomain() }
+
+    override fun findActiveBySourceType(sourceType: SourceType): List<Channel> =
+        jpaRepository.findAllByStatusAndSourceType(ChannelStatus.ACTIVE, sourceType).map { it.toDomain() }
+
     override fun findChannelsNeedingScraping(): List<Channel> =
         jpaRepository.findChannelsNeedingScraping().map { it.toDomain() }
 
@@ -40,4 +47,7 @@ class ChannelRepositoryImpl(
 
     override fun existsByTelegramId(telegramId: String): Boolean =
         jpaRepository.existsByTelegramId(telegramId)
+
+    override fun existsByRssUrl(rssUrl: String): Boolean =
+        jpaRepository.existsByRssUrl(rssUrl)
 }

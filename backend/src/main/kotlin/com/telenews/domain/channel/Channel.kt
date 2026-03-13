@@ -3,17 +3,22 @@ package com.telenews.domain.channel
 import java.time.Instant
 
 /**
- * 도메인 엔티티: 텔레그램 채널
+ * 도메인 엔티티: 뉴스 소스 (텔레그램 채널 + 신문사)
  * - JPA 의존성 없는 순수 도메인 모델
  * - 불변 data class + 상태 변경은 copy()로 수행
  */
 data class Channel(
     val id: Long? = null,
-    val telegramId: String,
+    val telegramId: String? = null,
     val name: String,
     val username: String?,
     val description: String?,
     val status: ChannelStatus,
+    val sourceType: SourceType = SourceType.TELEGRAM,
+    val rssUrl: String? = null,
+    val websiteUrl: String? = null,
+    val logoUrl: String? = null,
+    val reliabilityScore: Double = 0.5,
     val scrapeIntervalSeconds: Int = 300,
     val lastScrapedAt: Instant? = null,
     val createdAt: Instant = Instant.now(),
@@ -52,6 +57,16 @@ data class Channel(
         return Instant.now().epochSecond - lastScraped.epochSecond >= scrapeIntervalSeconds
     }
 
+    /**
+     * 텔레그램 소스인지 확인
+     */
+    fun isTelegram(): Boolean = sourceType == SourceType.TELEGRAM
+
+    /**
+     * 신문사 소스인지 확인
+     */
+    fun isNewsOutlet(): Boolean = sourceType == SourceType.NEWS_OUTLET
+
     companion object {
         /**
          * 텔레그램 URL로 채널 생성 팩토리 메서드
@@ -64,8 +79,30 @@ data class Channel(
                 username = username,
                 description = null,
                 status = ChannelStatus.ACTIVE,
+                sourceType = SourceType.TELEGRAM,
             )
         }
+
+        /**
+         * RSS 신문사 소스 생성 팩토리 메서드
+         */
+        fun createNewsOutlet(
+            name: String,
+            rssUrl: String,
+            websiteUrl: String? = null,
+            description: String? = null,
+            logoUrl: String? = null,
+        ): Channel = Channel(
+            telegramId = null,
+            name = name,
+            username = null,
+            description = description,
+            status = ChannelStatus.ACTIVE,
+            sourceType = SourceType.NEWS_OUTLET,
+            rssUrl = rssUrl,
+            websiteUrl = websiteUrl,
+            logoUrl = logoUrl,
+        )
 
         private fun extractUsername(url: String): String {
             val regex = Regex("(?:https?://)?(?:t\\.me|telegram\\.me)/([a-zA-Z0-9_]+)")

@@ -21,13 +21,18 @@ class GlobalExceptionHandler {
         val status = when (e) {
             is DomainException.ArticleNotFound,
             is DomainException.ChannelNotFound,
-            is DomainException.MessageNotFound -> HttpStatus.NOT_FOUND
+            is DomainException.MessageNotFound,
+            is DomainException.StockNotFound -> HttpStatus.NOT_FOUND
 
             is DomainException.ArticleAlreadyPublished,
             is DomainException.ChannelAlreadyExists,
-            is DomainException.MessageAlreadyProcessed -> HttpStatus.CONFLICT
+            is DomainException.MessageAlreadyProcessed,
+            is DomainException.NewsOutletAlreadyExists,
+            is DomainException.StockAlreadyExists -> HttpStatus.CONFLICT
 
-            is DomainException.InvalidChannelUrl -> HttpStatus.BAD_REQUEST
+            is DomainException.InvalidChannelUrl,
+            is DomainException.InvalidArticleTransition -> HttpStatus.BAD_REQUEST
+
             is DomainException.SummarizationFailed -> HttpStatus.INTERNAL_SERVER_ERROR
             is DomainException.Unauthorized -> HttpStatus.UNAUTHORIZED
             is DomainException.AccessDenied -> HttpStatus.FORBIDDEN

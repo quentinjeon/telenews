@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
   Radio,
+  FileSearch,
   ArrowLeft,
   Settings,
   LogOut,
@@ -18,6 +19,7 @@ import { useEffect } from 'react';
 const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
   { href: '/dashboard/channels', label: '채널 관리', icon: Radio },
+  { href: '/dashboard/curation', label: '뉴스 큐레이션', icon: FileSearch },
 ];
 
 export default function AdminLayout({

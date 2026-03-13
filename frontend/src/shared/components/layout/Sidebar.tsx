@@ -3,7 +3,7 @@
 import { useArticleFilterStore } from '@/features/articles/stores/articleFilterStore';
 import { ALL_CATEGORIES, CATEGORY_MAP, type ArticleCategory } from '@/entities/article';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Rss } from 'lucide-react';
+import { LayoutDashboard, Rss, FileSearch } from 'lucide-react';
 
 export const Sidebar = () => {
   const { category: selectedCategory, setCategory } = useArticleFilterStore();
@@ -70,6 +70,13 @@ export const Sidebar = () => {
         >
           <Rss className="h-4 w-4" />
           채널 관리
+        </a>
+        <a
+          href="/dashboard/curation"
+          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          <FileSearch className="h-4 w-4" />
+          뉴스 큐레이션
         </a>
       </div>
     </aside>

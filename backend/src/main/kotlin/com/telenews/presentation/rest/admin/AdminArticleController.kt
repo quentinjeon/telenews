@@ -1,0 +1,195 @@
+package com.telenews.presentation.rest.admin
+
+import com.telenews.application.article.usecase.CurateArticleUseCase
+import com.telenews.application.article.usecase.CurationStats
+import com.telenews.domain.article.Article
+import com.telenews.domain.article.ArticleStatus
+import com.telenews.presentation.common.ApiResponse
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.*
+import java.time.Instant
+
+@Tag(name = "Admin - Articles", description = "어드민 아티클 큐레이션 API")
+@RestController
+@RequestMapping("/api/v1/admin/articles")
+class AdminArticleController(
+    private val curateArticleUseCase: CurateArticleUseCase,
+) {
+
+    @Operation(summary = "큐레이션 대기 아티클 목록")
+    @GetMapping("/curation")
+    fun getCurationQueue(
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+    ): ResponseEntity<ApiResponse<CurationQueueResponse>> {
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
+        val articles = curateArticleUseCase.getCurationQueue(pageable)
+        return ResponseEntity.ok(ApiResponse.success(CurationQueueResponse.from(articles, page)))
+    }
+
+    @Operation(summary = "상태별 아티클 목록")
+    @GetMapping("/by-status")
+    fun getByStatus(
+        @RequestParam status: String,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+    ): ResponseEntity<ApiResponse<CurationQueueResponse>> {
+        val articleStatus = ArticleStatus.valueOf(status.uppercase())
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
+        val articles = curateArticleUseCase.getByStatus(articleStatus, pageable)
+        return ResponseEntity.ok(ApiResponse.success(CurationQueueResponse.from(articles, page)))
+    }
+
+    @Operation(summary = "큐레이션 통계")
+    @GetMapping("/stats")
+    fun getCurationStats(): ResponseEntity<ApiResponse<CurationStats>> {
+        val stats = curateArticleUseCase.getCurationStats()
+        return ResponseEntity.ok(ApiResponse.success(stats))
+    }
+
+    @Operation(summary = "검토 시작")
+    @PatchMapping("/{id}/review")
+    fun startReview(
+        @PathVariable id: Long,
+        @RequestBody request: ReviewRequest,
+    ): ResponseEntity<ApiResponse<AdminArticleResponse>> {
+        val article = curateArticleUseCase.startReview(id, request.reviewer)
+        return ResponseEntity.ok(ApiResponse.success(AdminArticleResponse.from(article)))
+    }
+
+    @Operation(summary = "아티클 발행")
+    @PatchMapping("/{id}/publish")
+    fun publish(@PathVariable id: Long): ResponseEntity<ApiResponse<AdminArticleResponse>> {
+        val article = curateArticleUseCase.publish(id)
+        return ResponseEntity.ok(ApiResponse.success(AdminArticleResponse.from(article)))
+    }
+
+    @Operation(summary = "일괄 발행")
+    @PostMapping("/batch-publish")
+    fun batchPublish(@RequestBody request: BatchPublishRequest): ResponseEntity<ApiResponse<List<AdminArticleResponse>>> {
+        val articles = curateArticleUseCase.batchPublish(request.articleIds)
+        return ResponseEntity.ok(ApiResponse.success(articles.map { AdminArticleResponse.from(it) }))
+    }
+
+    @Operation(summary = "반려")
+    @PatchMapping("/{id}/reject")
+    fun reject(
+        @PathVariable id: Long,
+        @RequestBody request: RejectRequest,
+    ): ResponseEntity<ApiResponse<AdminArticleResponse>> {
+        val article = curateArticleUseCase.reject(id, request.reason, request.reviewer)
+        return ResponseEntity.ok(ApiResponse.success(AdminArticleResponse.from(article)))
+    }
+
+    @Operation(summary = "보류")
+    @PatchMapping("/{id}/hold")
+    fun putOnHold(
+        @PathVariable id: Long,
+        @RequestBody request: HoldRequest,
+    ): ResponseEntity<ApiResponse<AdminArticleResponse>> {
+        val article = curateArticleUseCase.putOnHold(id, request.note)
+        return ResponseEntity.ok(ApiResponse.success(AdminArticleResponse.from(article)))
+    }
+
+    @Operation(summary = "아티클 편집")
+    @PatchMapping("/{id}/edit")
+    fun editArticle(
+        @PathVariable id: Long,
+        @RequestBody request: EditArticleRequest,
+    ): ResponseEntity<ApiResponse<AdminArticleResponse>> {
+        val article = curateArticleUseCase.editArticle(id, request.title, request.summary, request.category)
+        return ResponseEntity.ok(ApiResponse.success(AdminArticleResponse.from(article)))
+    }
+
+    @Operation(summary = "편집자 노트 수정")
+    @PatchMapping("/{id}/note")
+    fun updateEditorNote(
+        @PathVariable id: Long,
+        @RequestBody request: EditorNoteRequest,
+    ): ResponseEntity<ApiResponse<AdminArticleResponse>> {
+        val article = curateArticleUseCase.updateEditorNote(id, request.note)
+        return ResponseEntity.ok(ApiResponse.success(AdminArticleResponse.from(article)))
+    }
+}
+
+// ─── Request/Response DTOs ────────────────────────────────
+
+data class ReviewRequest(val reviewer: String)
+data class RejectRequest(val reason: String, val reviewer: String)
+data class HoldRequest(val note: String? = null)
+data class BatchPublishRequest(val articleIds: List<Long>)
+data class EditArticleRequest(val title: String? = null, val summary: String? = null, val category: String? = null)
+data class EditorNoteRequest(val note: String)
+
+data class AdminArticleResponse(
+    val id: Long,
+    val title: String,
+    val summary: String,
+    val originalContent: String,
+    val originalUrl: String?,
+    val author: String?,
+    val thumbnailUrl: String?,
+    val keywords: List<String>,
+    val category: String,
+    val importanceScore: Double,
+    val sentiment: String,
+    val sourceType: String,
+    val status: String,
+    val reviewedBy: String?,
+    val reviewedAt: Instant?,
+    val rejectReason: String?,
+    val editorNote: String?,
+    val publishedAt: Instant?,
+    val channelId: Long,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+) {
+    companion object {
+        fun from(article: Article): AdminArticleResponse = AdminArticleResponse(
+            id = article.id ?: 0,
+            title = article.title,
+            summary = article.summary,
+            originalContent = article.originalContent,
+            originalUrl = article.originalUrl,
+            author = article.author,
+            thumbnailUrl = article.thumbnailUrl,
+            keywords = article.keywords,
+            category = article.category.name,
+            importanceScore = article.importanceScore,
+            sentiment = article.sentiment.name,
+            sourceType = article.sourceType.name,
+            status = article.status.name,
+            reviewedBy = article.reviewedBy,
+            reviewedAt = article.reviewedAt,
+            rejectReason = article.rejectReason,
+            editorNote = article.editorNote,
+            publishedAt = article.publishedAt,
+            channelId = article.channelId,
+            createdAt = article.createdAt,
+            updatedAt = article.updatedAt,
+        )
+    }
+}
+
+data class CurationQueueResponse(
+    val articles: List<AdminArticleResponse>,
+    val totalElements: Long,
+    val totalPages: Int,
+    val currentPage: Int,
+    val size: Int,
+) {
+    companion object {
+        fun from(page: Page<Article>, currentPage: Int): CurationQueueResponse = CurationQueueResponse(
+            articles = page.content.map { AdminArticleResponse.from(it) },
+            totalElements = page.totalElements,
+            totalPages = page.totalPages,
+            currentPage = currentPage,
+            size = page.size,
+        )
+    }
+}

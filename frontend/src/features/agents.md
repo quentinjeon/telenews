@@ -167,6 +167,66 @@ detail(id) → ['channels', 'detail', id]
 
 ---
 
+## curation/ — 뉴스 큐레이션 기능 ✅
+
+### api/curationApi.ts ✅
+
+| 메서드 | HTTP | 경로 | 설명 |
+|--------|------|------|------|
+| `getCurationQueue(page, size)` | GET | `/api/v1/admin/articles/curation` | 큐레이션 대기 아티클 목록 |
+| `getByStatus(status, page, size)` | GET | `/api/v1/admin/articles/by-status` | 상태별 아티클 목록 |
+| `getCurationStats()` | GET | `/api/v1/admin/articles/stats` | 큐레이션 통계 |
+| `startReview(id, data)` | PATCH | `/api/v1/admin/articles/{id}/review` | 검토 시작 |
+| `publish(id)` | PATCH | `/api/v1/admin/articles/{id}/publish` | 발행 |
+| `batchPublish(data)` | POST | `/api/v1/admin/articles/batch-publish` | 일괄 발행 |
+| `reject(id, data)` | PATCH | `/api/v1/admin/articles/{id}/reject` | 반려 |
+| `putOnHold(id, data)` | PATCH | `/api/v1/admin/articles/{id}/hold` | 보류 |
+| `editArticle(id, data)` | PATCH | `/api/v1/admin/articles/{id}/edit` | 아티클 편집 |
+| `updateEditorNote(id, data)` | PATCH | `/api/v1/admin/articles/{id}/note` | 편집자 노트 수정 |
+
+### hooks/useCuration.ts ✅
+
+| Hook | 타입 | 성공 시 동작 | 설명 |
+|------|------|------------|------|
+| `useCurationQueue(page, size)` | `useQuery` | — | 큐레이션 대기 목록 (staleTime: 30초) |
+| `useCurationByStatus(status, page, size)` | `useQuery` | — | 상태별 목록 (enabled: status 존재) |
+| `useCurationStats()` | `useQuery` | — | 큐레이션 통계 (staleTime: 15초) |
+| `useStartReview()` | `useMutation` | invalidate + toast | 검토 시작 |
+| `usePublishArticle()` | `useMutation` | invalidate + toast | 발행 |
+| `useBatchPublish()` | `useMutation` | invalidate + toast | 일괄 발행 |
+| `useRejectArticle()` | `useMutation` | invalidate + toast | 반려 |
+| `useHoldArticle()` | `useMutation` | invalidate + toast | 보류 |
+| `useEditArticle()` | `useMutation` | invalidate + toast | 편집 |
+| `useUpdateEditorNote()` | `useMutation` | invalidate + toast | 편집자 노트 수정 |
+
+**Query Key 팩토리 — `curationKeys`:**
+```
+all            → ['curation']
+queue(p, s)    → ['curation', 'queue', {page, size}]
+byStatus(st,p) → ['curation', 'by-status', status, {page, size}]
+stats()        → ['curation', 'stats']
+```
+
+### components/ ✅
+
+| 컴포넌트 | Props | 설명 |
+|----------|-------|------|
+| `CurationQueue` | — | 큐레이션 메인 컨테이너 (통계 카드 + 탭 필터 + 아티클 카드 목록 + 일괄 작업 바 + 페이지네이션) |
+| `CurationStatsCards` | `{ stats, isLoading }` | 7개 통계 카드 (초안/요약완료/검토대기/검토중/발행/반려/보류) |
+| `CurationArticleCard` | `{ article, onStartReview, onPublish, onReject, onHold, isSelected?, onSelect? }` | 아티클 카드 (상태 배지 + 제목 + 요약 + 키워드 + 메타 + 액션 버튼) |
+
+**CurationQueue 탭:**
+| value | label |
+|-------|-------|
+| `all` | 전체 대기 |
+| `REVIEW_PENDING` | 검토 대기 |
+| `IN_REVIEW` | 검토 중 |
+| `ON_HOLD` | 보류 |
+| `PUBLISHED` | 발행됨 |
+| `REJECTED` | 반려됨 |
+
+---
+
 ## 📋 예정 기능
 
 | 기능 | 폴더 | 설명 |

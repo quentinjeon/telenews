@@ -7,16 +7,65 @@ export interface Article {
   title: string;
   summary: string;
   originalContent: string;
+  originalUrl: string | null;
+  author: string | null;
+  thumbnailUrl: string | null;
   keywords: string[];
   category: ArticleCategory;
   categoryDisplayName: string;
   importanceScore: number;
   sentiment: Sentiment;
   sentimentDisplayName: string;
+  sourceType: SourceType;
   channelId: number;
   publishedAt: string | null;
   createdAt: string;
 }
+
+/**
+ * 어드민 큐레이션용 아티클 (추가 필드 포함)
+ */
+export interface AdminArticle {
+  id: number;
+  title: string;
+  summary: string;
+  originalContent: string;
+  originalUrl: string | null;
+  author: string | null;
+  thumbnailUrl: string | null;
+  keywords: string[];
+  category: string;
+  importanceScore: number;
+  sentiment: string;
+  sourceType: string;
+  status: ArticleStatus;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  rejectReason: string | null;
+  editorNote: string | null;
+  publishedAt: string | null;
+  channelId: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * 뉴스 소스 유형
+ */
+export type SourceType = 'TELEGRAM' | 'NEWS_OUTLET';
+
+/**
+ * 아티클 상태 — 7단계 큐레이션 워크플로우
+ */
+export type ArticleStatus =
+  | 'DRAFT'
+  | 'SUMMARIZED'
+  | 'REVIEW_PENDING'
+  | 'IN_REVIEW'
+  | 'PUBLISHED'
+  | 'REJECTED'
+  | 'ON_HOLD'
+  | 'ARCHIVED';
 
 /**
  * 뉴스 카테고리 — 금융 중심 (백엔드 ArticleCategory enum과 동일)
@@ -64,6 +113,28 @@ export const SENTIMENT_MAP: Record<Sentiment, { label: string; color: string }> 
 };
 
 /**
+ * 아티클 상태 표시 정보
+ */
+export const STATUS_MAP: Record<ArticleStatus, { label: string; color: string; bgColor: string }> = {
+  DRAFT: { label: '초안', color: 'text-gray-600', bgColor: 'bg-gray-100' },
+  SUMMARIZED: { label: 'AI 요약 완료', color: 'text-blue-600', bgColor: 'bg-blue-100' },
+  REVIEW_PENDING: { label: '검토 대기', color: 'text-amber-600', bgColor: 'bg-amber-100' },
+  IN_REVIEW: { label: '검토 중', color: 'text-purple-600', bgColor: 'bg-purple-100' },
+  PUBLISHED: { label: '발행됨', color: 'text-green-600', bgColor: 'bg-green-100' },
+  REJECTED: { label: '반려됨', color: 'text-red-600', bgColor: 'bg-red-100' },
+  ON_HOLD: { label: '보류', color: 'text-orange-600', bgColor: 'bg-orange-100' },
+  ARCHIVED: { label: '보관됨', color: 'text-gray-500', bgColor: 'bg-gray-100' },
+};
+
+/**
+ * 소스 타입 표시 정보
+ */
+export const SOURCE_TYPE_MAP: Record<SourceType, { label: string; emoji: string }> = {
+  TELEGRAM: { label: '텔레그램', emoji: '📡' },
+  NEWS_OUTLET: { label: '신문사', emoji: '📰' },
+};
+
+/**
  * 아티클 목록 응답 (백엔드 ArticleListResponse와 동일)
  */
 export interface ArticleListResponse {
@@ -72,6 +143,32 @@ export interface ArticleListResponse {
   totalPages: number;
   currentPage: number;
   size: number;
+}
+
+/**
+ * 어드민 큐레이션 큐 응답
+ */
+export interface CurationQueueResponse {
+  articles: AdminArticle[];
+  totalElements: number;
+  totalPages: number;
+  currentPage: number;
+  size: number;
+}
+
+/**
+ * 큐레이션 통계
+ */
+export interface CurationStats {
+  draftCount: number;
+  summarizedCount: number;
+  reviewPendingCount: number;
+  inReviewCount: number;
+  publishedCount: number;
+  rejectedCount: number;
+  onHoldCount: number;
+  totalPending: number;
+  totalProcessed: number;
 }
 
 /**

@@ -15,6 +15,7 @@
 /login                          → login/page.tsx    (관리자 로그인)
 /(admin)/dashboard              → (admin)/dashboard/page.tsx  (대시보드)
 /(admin)/dashboard/channels     → (admin)/dashboard/channels/page.tsx  (채널 관리)
+/(admin)/dashboard/curation    → (admin)/dashboard/curation/page.tsx  (뉴스 큐레이션)
 ```
 
 ---
@@ -101,6 +102,7 @@
 |------|-------|------|
 | `/dashboard` | 대시보드 | LayoutDashboard |
 | `/dashboard/channels` | 채널 관리 | Radio |
+| `/dashboard/curation` | 뉴스 큐레이션 | FileSearch |
 
 ### dashboard/page.tsx ✅
 
@@ -136,6 +138,15 @@
 | **역할** | 채널 CRUD 관리 |
 | **구성** | 페이지 헤더 + `AddChannelDialog` + `ChannelTable` |
 | **기능** | 채널 등록 / 활성화·비활성화 / 삭제 (확인 단계) |
+
+### dashboard/curation/page.tsx ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 뉴스 큐레이션 (AI 수집 뉴스 검토 → 발행/반려/보류) |
+| **구성** | 페이지 헤더 + `CurationQueue` (통계 카드 + 탭 필터 + 아티클 카드 목록) |
+| **기능** | 검토 시작, 발행, 반려(사유 입력), 보류(노트 입력), 일괄 발행, 상태별 필터링, 페이지네이션 |
+| **의존성** | `CurationQueue`, `CurationStatsCards`, `CurationArticleCard`, `useCuration` hooks |
 
 ---
 

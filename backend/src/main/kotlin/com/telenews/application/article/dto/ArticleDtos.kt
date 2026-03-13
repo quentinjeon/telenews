@@ -2,7 +2,6 @@ package com.telenews.application.article.dto
 
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
-import com.telenews.domain.article.Sentiment
 import java.time.Instant
 
 /**
@@ -13,12 +12,16 @@ data class ArticleResponse(
     val title: String,
     val summary: String,
     val originalContent: String,
+    val originalUrl: String?,
+    val author: String?,
+    val thumbnailUrl: String?,
     val keywords: List<String>,
     val category: String,
     val categoryDisplayName: String,
     val importanceScore: Double,
     val sentiment: String,
     val sentimentDisplayName: String,
+    val sourceType: String,
     val channelId: Long,
     val publishedAt: Instant?,
     val createdAt: Instant,
@@ -29,12 +32,16 @@ data class ArticleResponse(
             title = article.title,
             summary = article.summary,
             originalContent = article.originalContent,
+            originalUrl = article.originalUrl,
+            author = article.author,
+            thumbnailUrl = article.thumbnailUrl,
             keywords = article.keywords,
             category = article.category.name,
             categoryDisplayName = article.category.displayName,
             importanceScore = article.importanceScore,
             sentiment = article.sentiment.name,
             sentimentDisplayName = article.sentiment.displayName,
+            sourceType = article.sourceType.name,
             channelId = article.channelId,
             publishedAt = article.publishedAt,
             createdAt = article.createdAt,

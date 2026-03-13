@@ -15,6 +15,9 @@ sealed class DomainException(
     class ArticleAlreadyPublished(id: Long) :
         DomainException("이미 발행된 아티클입니다: $id", "ARTICLE_ALREADY_PUBLISHED")
 
+    class InvalidArticleTransition(id: Long, from: String, to: String) :
+        DomainException("아티클 상태 전환 불가: $id ($from → $to)", "INVALID_ARTICLE_TRANSITION")
+
     // Channel 관련 예외
     class ChannelNotFound(id: Long) :
         DomainException("채널을 찾을 수 없습니다: $id", "CHANNEL_NOT_FOUND")
@@ -24,6 +27,9 @@ sealed class DomainException(
 
     class InvalidChannelUrl(url: String) :
         DomainException("유효하지 않은 텔레그램 URL입니다: $url", "INVALID_CHANNEL_URL")
+
+    class NewsOutletAlreadyExists(rssUrl: String) :
+        DomainException("이미 등록된 신문사입니다: $rssUrl", "NEWS_OUTLET_ALREADY_EXISTS")
 
     // RawMessage 관련 예외
     class MessageNotFound(id: Long) :
@@ -35,6 +41,13 @@ sealed class DomainException(
     // AI 요약 관련 예외
     class SummarizationFailed(reason: String) :
         DomainException("AI 요약 실패: $reason", "SUMMARIZATION_FAILED")
+
+    // Stock 관련 예외
+    class StockNotFound(id: Long) :
+        DomainException("종목을 찾을 수 없습니다: $id", "STOCK_NOT_FOUND")
+
+    class StockAlreadyExists(code: String) :
+        DomainException("이미 등록된 종목입니다: $code", "STOCK_ALREADY_EXISTS")
 
     // 인증 관련 예외
     class Unauthorized(reason: String = "인증이 필요합니다") :

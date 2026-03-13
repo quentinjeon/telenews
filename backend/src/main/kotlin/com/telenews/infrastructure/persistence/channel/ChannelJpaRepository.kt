@@ -1,6 +1,7 @@
 package com.telenews.infrastructure.persistence.channel
 
 import com.telenews.domain.channel.ChannelStatus
+import com.telenews.domain.channel.SourceType
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -12,7 +13,10 @@ import org.springframework.stereotype.Repository
 interface ChannelJpaRepository : JpaRepository<ChannelEntity, Long> {
     fun findByTelegramId(telegramId: String): ChannelEntity?
     fun findAllByStatus(status: ChannelStatus): List<ChannelEntity>
+    fun findAllBySourceType(sourceType: SourceType): List<ChannelEntity>
+    fun findAllByStatusAndSourceType(status: ChannelStatus, sourceType: SourceType): List<ChannelEntity>
     fun existsByTelegramId(telegramId: String): Boolean
+    fun existsByRssUrl(rssUrl: String): Boolean
 
     @Query("""
         SELECT c FROM ChannelEntity c 
