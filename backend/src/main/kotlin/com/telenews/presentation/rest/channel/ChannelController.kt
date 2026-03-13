@@ -5,6 +5,8 @@ import com.telenews.application.channel.dto.CreateChannelCommand
 import com.telenews.application.channel.dto.CreateNewsOutletCommand
 import com.telenews.application.channel.dto.UpdateChannelCommand
 import com.telenews.application.channel.usecase.ManageChannelUseCase
+import com.telenews.application.theme.dto.RssValidationResult
+import com.telenews.application.theme.dto.RssSampleItem
 import com.telenews.domain.channel.SourceType
 import com.telenews.presentation.common.ApiResponse
 import io.swagger.v3.oas.annotations.Operation
@@ -59,6 +61,18 @@ class ChannelController(
     ): ResponseEntity<ApiResponse<ChannelResponse>> {
         val result = manageChannelUseCase.createNewsOutlet(command)
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(result))
+    }
+
+    @Operation(summary = "RSS URL 유효성 검증 + 미리보기")
+    @PostMapping("/validate-rss")
+    fun validateRssUrl(
+        @RequestBody request: Map<String, String>,
+    ): ResponseEntity<ApiResponse<RssValidationResult>> {
+        val url = request["url"] ?: return ResponseEntity.badRequest()
+            .body(ApiResponse.success(RssValidationResult(valid = false, url = "", errorMessage = "URL이 필요합니다")))
+
+        val result = manageChannelUseCase.validateRssUrl(url)
+        return ResponseEntity.ok(ApiResponse.success(result))
     }
 
     @Operation(summary = "채널/소스 정보 수정")

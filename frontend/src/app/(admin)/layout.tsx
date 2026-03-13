@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Radio,
   FileSearch,
+  Tag,
   ArrowLeft,
   Settings,
   LogOut,
@@ -18,7 +19,8 @@ import { useEffect } from 'react';
 
 const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
-  { href: '/dashboard/channels', label: '채널 관리', icon: Radio },
+  { href: '/dashboard/channels', label: '소스 관리', icon: Radio },
+  { href: '/dashboard/themes', label: '테마 관리', icon: Tag },
   { href: '/dashboard/curation', label: '뉴스 큐레이션', icon: FileSearch },
 ];
 

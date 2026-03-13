@@ -110,6 +110,35 @@ Uncle Bob의 클린 아키텍처 원칙을 따른다.
 ### 4. 이벤트 기반 아키텍처
 ```
 [텔레그램] → [Scraper] → [Kafka: raw-messages] → [Summarizer] → [Kafka: articles] → [Publisher] → [MySQL]
+[RSS 피드] → [RSS Collector] → [Kafka: raw-messages] → (동일 파이프라인)
+```
+
+### 5. 뉴스피드 구조 (고도화)
+
+#### 뉴스 소스 관리
+- **소스 유형**: 텔레그램 채널(`TELEGRAM`) + 신문사/RSS 피드(`NEWS_OUTLET`)
+- **RSS 연동**: RSS URL 등록 시 유효성 검증 → 피드 미리보기 → 등록
+- **관리자 UI**: 소스별 탭 분리 (전체 / 텔레그램 / RSS), 소스 활성/비활성 토글
+
+#### 테마(카테고리) 분류 체계
+- **테마 마스터**: 관리자가 커스텀 테마를 CRUD 관리 (예: 경제, IT/기술, 부동산, 정치, 에너지)
+- **소스-테마 매핑**: 각 뉴스 소스에 1개 이상 테마 할당 (N:M 관계)
+- **관리자 UI**: 테마 생성/수정/삭제/활성화 + 소스별 테마 할당 다이얼로그
+- **향후 계획**: 테마 기반 뉴스피드 필터링, 종목별 필터링 연동
+
+#### 큐레이션 워크플로우
+- **7단계 상태**: COLLECTED → SUMMARIZED → REVIEW_PENDING → IN_REVIEW → PUBLISHED / REJECTED / ON_HOLD → ARCHIVED
+- **관리자 큐레이션**: 수집된 뉴스 검토 → 발행/반려(사유)/보류(메모) 처리
+- **뉴스피드 발행**: PUBLISHED 상태 기사만 사용자 뉴스피드에 노출
+
+#### DB 스키마 핵심 테이블
+```
+news_sources (소스 마스터: 텔레그램/RSS)
+themes (테마 마스터)
+source_themes (소스-테마 매핑, N:M)
+articles (뉴스 기사, 큐레이션 상태 포함)
+stocks (종목 마스터, 향후)
+article_stock_tags (기사-종목 태그, 향후)
 ```
 
 ---
@@ -122,9 +151,12 @@ Uncle Bob의 클린 아키텍처 원칙을 따른다.
 - `agents.md`에는 현재 구현 상태, 구조, 주요 결정사항 기록
 
 ### PRD 관리
-- 신규 기능 PRD는 반드시 `Docs/prd/` 폴더에 작성
-- PRD 파일명 규칙: `{feature-name}-prd.md`
+- **새로운 제품(프로젝트)을 만들 때마다** `Docs/prd/` 폴더에 **새 PRD 문서를 생성**
+- 하나의 제품 = 하나의 PRD 파일 (제품별 독립 문서)
+- PRD 파일명 규칙: `{product-name}-prd.md` (예: `telegram-news-aggregator-prd.md`)
 - PRD 버전 관리: v1.0.0 형식
+- 기존 제품의 기능 추가/변경은 해당 PRD 문서 내에서 버전 업데이트
+- PRD에는 반드시 포함: 제품 개요, 문제 정의, 사용자 페르소나, 핵심 기능, 기술 아키텍처, API 명세, 마일스톤, 변경 이력
 
 ### 환경 변수
 - 환경 변수는 반드시 `.env` 또는 AWS Secrets Manager 사용

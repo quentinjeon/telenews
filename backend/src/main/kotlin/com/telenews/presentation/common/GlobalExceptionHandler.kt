@@ -22,16 +22,20 @@ class GlobalExceptionHandler {
             is DomainException.ArticleNotFound,
             is DomainException.ChannelNotFound,
             is DomainException.MessageNotFound,
-            is DomainException.StockNotFound -> HttpStatus.NOT_FOUND
+            is DomainException.StockNotFound,
+            is DomainException.ThemeNotFound -> HttpStatus.NOT_FOUND
 
             is DomainException.ArticleAlreadyPublished,
             is DomainException.ChannelAlreadyExists,
             is DomainException.MessageAlreadyProcessed,
             is DomainException.NewsOutletAlreadyExists,
-            is DomainException.StockAlreadyExists -> HttpStatus.CONFLICT
+            is DomainException.StockAlreadyExists,
+            is DomainException.ThemeAlreadyExists,
+            is DomainException.ThemeSlugAlreadyExists -> HttpStatus.CONFLICT
 
             is DomainException.InvalidChannelUrl,
-            is DomainException.InvalidArticleTransition -> HttpStatus.BAD_REQUEST
+            is DomainException.InvalidArticleTransition,
+            is DomainException.InvalidRssUrl -> HttpStatus.BAD_REQUEST
 
             is DomainException.SummarizationFailed -> HttpStatus.INTERNAL_SERVER_ERROR
             is DomainException.Unauthorized -> HttpStatus.UNAUTHORIZED

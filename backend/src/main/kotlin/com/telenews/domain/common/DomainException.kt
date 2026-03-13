@@ -49,6 +49,19 @@ sealed class DomainException(
     class StockAlreadyExists(code: String) :
         DomainException("이미 등록된 종목입니다: $code", "STOCK_ALREADY_EXISTS")
 
+    // Theme 관련 예외
+    class ThemeNotFound(id: Long) :
+        DomainException("테마를 찾을 수 없습니다: $id", "THEME_NOT_FOUND")
+
+    class ThemeAlreadyExists(name: String) :
+        DomainException("이미 등록된 테마입니다: $name", "THEME_ALREADY_EXISTS")
+
+    class ThemeSlugAlreadyExists(slug: String) :
+        DomainException("이미 사용 중인 슬러그입니다: $slug", "THEME_SLUG_ALREADY_EXISTS")
+
+    class InvalidRssUrl(url: String) :
+        DomainException("유효하지 않은 RSS URL입니다: $url", "INVALID_RSS_URL")
+
     // 인증 관련 예외
     class Unauthorized(reason: String = "인증이 필요합니다") :
         DomainException(reason, "UNAUTHORIZED")

@@ -4,6 +4,8 @@ import com.telenews.application.channel.dto.ChannelResponse
 import com.telenews.application.channel.dto.CreateChannelCommand
 import com.telenews.application.channel.dto.CreateNewsOutletCommand
 import com.telenews.application.channel.dto.UpdateChannelCommand
+import com.telenews.application.theme.dto.RssSampleItem
+import com.telenews.application.theme.dto.RssValidationResult
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.SourceType
@@ -11,6 +13,11 @@ import com.telenews.domain.common.DomainException
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * 채널/뉴스소스 관리 UseCase
@@ -144,5 +151,129 @@ class ManageChannelUseCase(
         }
         channelRepository.deleteById(id)
         log.info("채널 삭제 완료: id=$id")
+    }
+
+    /**
+     * RSS URL 유효성 검증 + 미리보기
+     */
+    fun validateRssUrl(url: String): RssValidationResult {
+        return try {
+            val client = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build()
+
+            val request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("User-Agent", "TeleNews RSS Validator/1.0")
+                .GET()
+                .build()
+
+            val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+
+            if (response.statusCode() != 200) {
+                return RssValidationResult(
+                    valid = false,
+                    url = url,
+                    errorMessage = "HTTP ${response.statusCode()} 응답"
+                )
+            }
+
+            val body = response.body()
+            val factory = DocumentBuilderFactory.newInstance()
+            factory.isNamespaceAware = false
+            val builder = factory.newDocumentBuilder()
+            val doc = builder.parse(body.byteInputStream())
+            doc.documentElement.normalize()
+
+            val rootTag = doc.documentElement.tagName
+
+            // RSS 2.0 또는 Atom 형식 확인
+            if (rootTag != "rss" && rootTag != "feed") {
+                return RssValidationResult(
+                    valid = false,
+                    url = url,
+                    errorMessage = "RSS/Atom 형식이 아닙니다 (root: $rootTag)"
+                )
+            }
+
+            val title: String?
+            val description: String?
+            val sampleItems: List<RssSampleItem>
+
+            if (rootTag == "rss") {
+                // RSS 2.0
+                val channel = doc.getElementsByTagName("channel").item(0)
+                title = getChildText(channel, "title")
+                description = getChildText(channel, "description")
+
+                val items = doc.getElementsByTagName("item")
+                sampleItems = (0 until minOf(items.length, 3)).map { i ->
+                    val item = items.item(i)
+                    RssSampleItem(
+                        title = getChildText(item, "title") ?: "(제목 없음)",
+                        link = getChildText(item, "link"),
+                        publishedAt = getChildText(item, "pubDate"),
+                    )
+                }
+            } else {
+                // Atom
+                title = getChildText(doc.documentElement, "title")
+                description = getChildText(doc.documentElement, "subtitle")
+
+                val entries = doc.getElementsByTagName("entry")
+                sampleItems = (0 until minOf(entries.length, 3)).map { i ->
+                    val entry = entries.item(i)
+                    RssSampleItem(
+                        title = getChildText(entry, "title") ?: "(제목 없음)",
+                        link = getChildAttribute(entry, "link", "href"),
+                        publishedAt = getChildText(entry, "published")
+                            ?: getChildText(entry, "updated"),
+                    )
+                }
+            }
+
+            val itemCount = if (rootTag == "rss") {
+                doc.getElementsByTagName("item").length
+            } else {
+                doc.getElementsByTagName("entry").length
+            }
+
+            RssValidationResult(
+                valid = true,
+                url = url,
+                title = title,
+                description = description,
+                itemCount = itemCount,
+                sampleItems = sampleItems,
+            )
+        } catch (e: Exception) {
+            log.warn("RSS URL 검증 실패: $url", e)
+            RssValidationResult(
+                valid = false,
+                url = url,
+                errorMessage = "RSS 파싱 실패: ${e.message}"
+            )
+        }
+    }
+
+    private fun getChildText(node: org.w3c.dom.Node, tagName: String): String? {
+        if (node is org.w3c.dom.Element) {
+            val elements = node.getElementsByTagName(tagName)
+            if (elements.length > 0) {
+                return elements.item(0)?.textContent?.trim()
+            }
+        }
+        return null
+    }
+
+    private fun getChildAttribute(node: org.w3c.dom.Node, tagName: String, attrName: String): String? {
+        if (node is org.w3c.dom.Element) {
+            val elements = node.getElementsByTagName(tagName)
+            if (elements.length > 0) {
+                val element = elements.item(0) as? org.w3c.dom.Element
+                return element?.getAttribute(attrName)?.takeIf { it.isNotBlank() }
+            }
+        }
+        return null
     }
 }
