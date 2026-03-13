@@ -55,10 +55,10 @@ data class Article(
     )
 
     /**
-     * 검토 대기로 전환 (AI 요약 후 자동 전환)
+     * 검토 대기로 전환 (AI 요약 후 자동 전환, DRAFT에서도 가능)
      */
     fun submitForReview(): Article {
-        if (status != ArticleStatus.SUMMARIZED) {
+        if (status != ArticleStatus.SUMMARIZED && status != ArticleStatus.DRAFT) {
             throw DomainException.InvalidArticleTransition(
                 id ?: 0, status.name, ArticleStatus.REVIEW_PENDING.name
             )

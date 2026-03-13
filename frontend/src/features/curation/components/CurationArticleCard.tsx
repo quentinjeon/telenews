@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,6 +12,7 @@ import {
   Eye,
   ExternalLink,
   Building2,
+  ImageOff,
 } from 'lucide-react';
 import type { AdminArticle } from '@/entities/article';
 import { STATUS_MAP, CATEGORY_MAP, SOURCE_TYPE_MAP } from '@/entities/article';
@@ -38,20 +41,35 @@ export function CurationArticleCard({
   isSelected,
   onSelect,
 }: CurationArticleCardProps) {
+  const [imgError, setImgError] = useState(false);
+
   const statusInfo = STATUS_MAP[article.status] ?? STATUS_MAP.DRAFT;
   const categoryInfo = CATEGORY_MAP[article.category as ArticleCategory];
   const sourceInfo = SOURCE_TYPE_MAP[article.sourceType as SourceType];
 
+  // DRAFT 포함: 모든 대기 상태에서 다음 단계로 전환 가능
   const canStartReview =
-    article.status === 'SUMMARIZED' || article.status === 'REVIEW_PENDING';
+    article.status === 'DRAFT' ||
+    article.status === 'SUMMARIZED' ||
+    article.status === 'REVIEW_PENDING' ||
+    article.status === 'ON_HOLD';
   const canPublish =
+    article.status === 'DRAFT' ||
     article.status === 'SUMMARIZED' ||
     article.status === 'IN_REVIEW' ||
     article.status === 'ON_HOLD';
   const canReject =
-    article.status === 'IN_REVIEW' || article.status === 'REVIEW_PENDING';
+    article.status === 'DRAFT' ||
+    article.status === 'SUMMARIZED' ||
+    article.status === 'IN_REVIEW' ||
+    article.status === 'REVIEW_PENDING';
   const canHold =
-    article.status === 'IN_REVIEW' || article.status === 'REVIEW_PENDING';
+    article.status === 'DRAFT' ||
+    article.status === 'SUMMARIZED' ||
+    article.status === 'IN_REVIEW' ||
+    article.status === 'REVIEW_PENDING';
+
+  const hasThumbnail = article.thumbnailUrl && !imgError;
 
   return (
     <Card
@@ -107,17 +125,38 @@ export function CurationArticleCard({
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        {/* 제목 */}
-        <h3 className="line-clamp-2 text-base font-semibold leading-tight">
-          {article.title || '(제목 없음)'}
-        </h3>
-
-        {/* 요약 */}
-        {article.summary && (
-          <p className="line-clamp-3 text-sm text-muted-foreground">
-            {article.summary}
-          </p>
-        )}
+        {/* 썸네일 + 제목/요약 영역 */}
+        <div className="flex gap-3">
+          {/* 썸네일 이미지 */}
+          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
+            {hasThumbnail ? (
+              <Image
+                src={article.thumbnailUrl!}
+                alt={article.title || '뉴스 썸네일'}
+                fill
+                className="object-cover"
+                sizes="80px"
+                onError={() => setImgError(true)}
+                unoptimized
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                <ImageOff className="h-6 w-6" />
+              </div>
+            )}
+          </div>
+          {/* 제목 + 요약 */}
+          <div className="min-w-0 flex-1">
+            <h3 className="line-clamp-2 text-base font-semibold leading-tight">
+              {article.title || '(제목 없음)'}
+            </h3>
+            {article.summary && (
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                {article.summary}
+              </p>
+            )}
+          </div>
+        </div>
 
         {/* 키워드 */}
         {article.keywords.length > 0 && (
@@ -134,7 +173,7 @@ export function CurationArticleCard({
         )}
 
         {/* 메타 정보 */}
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span>수집: {timeAgo(article.createdAt)}</span>
           {article.author && <span>작성자: {article.author}</span>}
           {article.reviewedBy && (

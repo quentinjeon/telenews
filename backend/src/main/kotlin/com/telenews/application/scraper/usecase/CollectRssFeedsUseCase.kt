@@ -142,6 +142,7 @@ class CollectRssFeedsUseCase(
                 content = item.description ?: item.title,
                 originalUrl = item.link,
                 author = item.author,
+                thumbnailUrl = item.thumbnailUrl,
             )
 
             articleRepository.save(article)
@@ -153,12 +154,14 @@ class CollectRssFeedsUseCase(
 
     private fun parseRssItem(node: org.w3c.dom.Node): RssItem? {
         if (node !is org.w3c.dom.Element) return null
+        val description = getChildText(node, "description")
         return RssItem(
             title = getChildText(node, "title") ?: return null,
             link = getChildText(node, "link"),
-            description = getChildText(node, "description"),
+            description = description,
             author = getChildText(node, "dc:creator") ?: getChildText(node, "author"),
             pubDate = getChildText(node, "pubDate"),
+            thumbnailUrl = extractThumbnailFromRssItem(node, description),
         )
     }
 
@@ -168,15 +171,109 @@ class CollectRssFeedsUseCase(
             if (links.length > 0) {
                 val linkEl = links.item(0) as? org.w3c.dom.Element
                 linkEl?.getAttribute("href")?.takeIf { it.isNotBlank() }
-            } else null
+            } else {
+                null
+            }
         }
+        val content = getChildText(node, "summary") ?: getChildText(node, "content")
         return RssItem(
             title = getChildText(node, "title") ?: return null,
             link = link,
-            description = getChildText(node, "summary") ?: getChildText(node, "content"),
+            description = content,
             author = getChildText(node, "name"),
             pubDate = getChildText(node, "published") ?: getChildText(node, "updated"),
+            thumbnailUrl = extractThumbnailFromAtomEntry(node, content),
         )
+    }
+
+    /**
+     * RSS 2.0 아이템에서 썸네일 이미지 URL 추출
+     * 우선순위: media:thumbnail > media:content(image) > enclosure(image) > description 내 <img>
+     */
+    private fun extractThumbnailFromRssItem(
+        node: org.w3c.dom.Element,
+        description: String?,
+    ): String? {
+        // 1. media:thumbnail
+        getAttributeFromTag(node, "media:thumbnail", "url")?.let { return it }
+
+        // 2. media:content (medium="image" 또는 type="image/...")
+        val mediaContents = node.getElementsByTagName("media:content")
+        for (i in 0 until mediaContents.length) {
+            val el = mediaContents.item(i) as? org.w3c.dom.Element ?: continue
+            val medium = el.getAttribute("medium")
+            val type = el.getAttribute("type")
+            val url = el.getAttribute("url")?.takeIf { it.isNotBlank() } ?: continue
+            if (medium == "image" || type?.startsWith("image/") == true) {
+                return url
+            }
+        }
+
+        // 3. enclosure (type="image/...")
+        val enclosures = node.getElementsByTagName("enclosure")
+        for (i in 0 until enclosures.length) {
+            val el = enclosures.item(i) as? org.w3c.dom.Element ?: continue
+            val type = el.getAttribute("type")
+            val url = el.getAttribute("url")?.takeIf { it.isNotBlank() } ?: continue
+            if (type?.startsWith("image/") == true) {
+                return url
+            }
+        }
+
+        // 4. description 내 첫 <img src="...">
+        return extractFirstImageFromHtml(description)
+    }
+
+    /**
+     * Atom 엔트리에서 썸네일 이미지 URL 추출
+     * 우선순위: media:thumbnail > media:content > content 내 <img>
+     */
+    private fun extractThumbnailFromAtomEntry(
+        node: org.w3c.dom.Element,
+        content: String?,
+    ): String? {
+        // 1. media:thumbnail
+        getAttributeFromTag(node, "media:thumbnail", "url")?.let { return it }
+
+        // 2. media:content
+        val mediaContents = node.getElementsByTagName("media:content")
+        for (i in 0 until mediaContents.length) {
+            val el = mediaContents.item(i) as? org.w3c.dom.Element ?: continue
+            val url = el.getAttribute("url")?.takeIf { it.isNotBlank() } ?: continue
+            val medium = el.getAttribute("medium")
+            val type = el.getAttribute("type")
+            if (medium == "image" || type?.startsWith("image/") == true || medium.isNullOrBlank()) {
+                return url
+            }
+        }
+
+        // 3. content 내 첫 <img src="...">
+        return extractFirstImageFromHtml(content)
+    }
+
+    /**
+     * XML 요소에서 특정 태그의 속성값 추출
+     */
+    private fun getAttributeFromTag(
+        node: org.w3c.dom.Element,
+        tagName: String,
+        attrName: String,
+    ): String? {
+        val elements = node.getElementsByTagName(tagName)
+        if (elements.length > 0) {
+            val el = elements.item(0) as? org.w3c.dom.Element
+            return el?.getAttribute(attrName)?.takeIf { it.isNotBlank() }
+        }
+        return null
+    }
+
+    /**
+     * HTML 문자열에서 첫 번째 <img src="..."> URL 추출 (정규식)
+     */
+    private fun extractFirstImageFromHtml(html: String?): String? {
+        if (html.isNullOrBlank()) return null
+        val imgPattern = Regex("""<img[^>]+src\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        return imgPattern.find(html)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
     }
 
     private fun getChildText(node: org.w3c.dom.Element, tagName: String): String? {
@@ -197,6 +294,7 @@ private data class RssItem(
     val description: String?,
     val author: String?,
     val pubDate: String?,
+    val thumbnailUrl: String? = null,
 )
 
 /**
