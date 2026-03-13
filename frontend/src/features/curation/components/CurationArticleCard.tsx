@@ -9,6 +9,7 @@ import {
   Pause,
   Eye,
   ExternalLink,
+  Building2,
 } from 'lucide-react';
 import type { AdminArticle } from '@/entities/article';
 import { STATUS_MAP, CATEGORY_MAP, SOURCE_TYPE_MAP } from '@/entities/article';
@@ -17,6 +18,8 @@ import { timeAgo } from '@/shared/lib/dateUtils';
 
 interface CurationArticleCardProps {
   article: AdminArticle;
+  /** 소스(채널) 이름 — CurationQueue에서 매핑하여 전달 */
+  channelName?: string;
   onStartReview: (id: number) => void;
   onPublish: (id: number) => void;
   onReject: (id: number) => void;
@@ -27,6 +30,7 @@ interface CurationArticleCardProps {
 
 export function CurationArticleCard({
   article,
+  channelName,
   onStartReview,
   onPublish,
   onReject,
@@ -65,6 +69,13 @@ export function CurationArticleCard({
             >
               {statusInfo.label}
             </Badge>
+            {/* 소스명 (채널/언론사) */}
+            {channelName && (
+              <Badge variant="outline" className="gap-1 text-xs font-medium">
+                <Building2 className="h-3 w-3" />
+                {channelName}
+              </Badge>
+            )}
             {/* 소스 타입 */}
             {sourceInfo && (
               <Badge variant="outline" className="text-xs">

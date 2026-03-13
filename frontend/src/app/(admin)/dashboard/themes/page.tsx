@@ -1,42 +1,22 @@
 'use client';
 
-import { ThemeManager } from '@/features/themes/components/ThemeManager';
-import { SourceThemeOverview } from '@/features/themes/components/SourceThemeOverview';
-import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Tag, LayoutList } from 'lucide-react';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
-export default function ThemesPage() {
+/**
+ * 테마 관리 → 소스·테마 관리 페이지로 리다이렉트
+ * (테마 관리가 소스 관리 페이지에 통합됨)
+ */
+export default function ThemesRedirect() {
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace('/dashboard/channels');
+  }, [router]);
+
   return (
-    <div className="space-y-6">
-      {/* 페이지 헤더 */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">테마/카테고리 관리</h1>
-        <p className="mt-1 text-muted-foreground">
-          뉴스를 분류할 테마를 생성하고 소스에 할당하여 뉴스피드를 커스터마이징합니다.
-        </p>
-      </div>
-
-      <Tabs defaultValue="themes">
-        <TabsList>
-          <TabsTrigger value="themes" className="gap-2">
-            <Tag className="h-4 w-4" />
-            테마 관리
-          </TabsTrigger>
-          <TabsTrigger value="mappings" className="gap-2">
-            <LayoutList className="h-4 w-4" />
-            소스-테마 매핑
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="themes" className="mt-4">
-          <ThemeManager />
-        </TabsContent>
-
-        <TabsContent value="mappings" className="mt-4">
-          <SourceThemeOverview />
-        </TabsContent>
-      </Tabs>
+    <div className="flex items-center justify-center py-20 text-muted-foreground">
+      소스·테마 관리 페이지로 이동 중...
     </div>
   );
 }

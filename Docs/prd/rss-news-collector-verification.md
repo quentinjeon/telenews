@@ -1,9 +1,11 @@
 # RSS 뉴스 수집기 — 검증 문서 (QA 체크리스트)
 
-**문서 버전**: v1.0.0  
+**문서 버전**: v1.1.0  
 **작성일**: 2026-03-13  
-**대상 PRD**: `rss-news-collector-prd.md`  
-**빌드 상태**: ✅ 백엔드 컴파일 성공 / ✅ 프론트엔드 빌드 성공
+**최종 수정일**: 2026-03-13  
+**대상 PRD**: `rss-news-collector-prd.md` (v1.1.0)  
+**빌드 상태**: ✅ 백엔드 컴파일 성공 / ✅ 프론트엔드 빌드 성공  
+**실제 수집 테스트**: ✅ 20개 소스 → 791건 수집 성공 (2026-03-13)
 
 ---
 
@@ -13,9 +15,9 @@
 |---|----------|--------|-----------|------|
 | B-01 | 백엔드 컴파일 | `./gradlew compileKotlin -x detekt -x ktlintCheck` | BUILD SUCCESSFUL | ✅ |
 | B-02 | 프론트엔드 빌드 | `npx next build` | ✓ Compiled successfully | ✅ |
-| B-03 | Flyway 마이그레이션 | 서버 기동 시 자동 실행 | V1 ~ V4 모두 성공 | 🔲 |
-| B-04 | 시드 데이터 확인 | `SELECT COUNT(*) FROM channels WHERE source_type='NEWS_OUTLET'` | 20건 | 🔲 |
-| B-05 | 테마 시드 확인 | `SELECT COUNT(*) FROM themes` | 12건 (V3에서 생성) | 🔲 |
+| B-03 | Flyway 마이그레이션 | 서버 기동 시 자동 실행 | V1 ~ V4 모두 성공 | ✅ |
+| B-04 | 시드 데이터 확인 | `SELECT COUNT(*) FROM channels WHERE source_type='NEWS_OUTLET'` | 20건 | ✅ |
+| B-05 | 테마 시드 확인 | `SELECT COUNT(*) FROM themes` | 12건 (V3에서 생성) | ✅ |
 
 ---
 
@@ -67,9 +69,9 @@
 
 | # | 테스트 케이스 | HTTP 요청 | 기대 결과 | 결과 |
 |---|-------------|-----------|-----------|------|
-| A-23 | 수동 RSS 전체 수집 | `POST /api/v1/admin/rss/collect` | `totalCollected ≥ 0`, `errors` 배열 | 🔲 |
-| A-24 | 수집 후 아티클 생성 확인 | `GET /api/v1/admin/articles/by-status?status=DRAFT` | 수집된 아티클 존재 | 🔲 |
-| A-25 | 중복 URL 스킵 확인 | 동일 소스 재수집 | `totalSkipped > 0` (이전에 수집된 URL 스킵) | 🔲 |
+| A-23 | 수동 RSS 전체 수집 | `POST /api/v1/admin/rss/collect` | `totalCollected ≥ 0`, `errors` 배열 | ✅ 791건 수집 |
+| A-24 | 수집 후 아티클 생성 확인 | `GET /api/v1/admin/articles/by-status?status=DRAFT` | 수집된 아티클 존재 | ✅ draftCount=791 |
+| A-25 | 중복 URL 스킵 확인 | 동일 소스 재수집 | `totalSkipped > 0` (이전에 수집된 URL 스킵) | ✅ 24건 중복 스킵 |
 
 ### 2.6 큐레이션 워크플로우 API
 
@@ -94,10 +96,10 @@
 | # | 검증 항목 | URL | 기대 결과 | 결과 |
 |---|----------|-----|-----------|------|
 | F-01 | 대시보드 홈 | `/dashboard` | 대시보드 레이아웃 정상 표시 | 🔲 |
-| F-02 | 채널/소스 관리 | `/dashboard/channels` | 소스 목록 + 탭(전체/텔레그램/신문사) | 🔲 |
-| F-03 | 테마 관리 | `/dashboard/themes` | 테마 CRUD UI 표시 | 🔲 |
-| F-04 | 큐레이션 | `/dashboard/curation` | 큐레이션 대기열 표시 | 🔲 |
-| F-05 | Sidebar 네비게이션 | 사이드바 클릭 | 모든 메뉴 정상 이동 | 🔲 |
+| F-02 | 소스·테마 관리 (통합) | `/dashboard/channels` | 5개 탭(소스목록/텔레그램/RSS/테마관리/소스-테마매핑) | 🔲 |
+| F-03 | 테마 관리 리다이렉트 | `/dashboard/themes` | `/dashboard/channels`로 리다이렉트 | 🔲 |
+| F-04 | 큐레이션 | `/dashboard/curation` | 큐레이션 대기열 + 소스명 배지 표시 | 🔲 |
+| F-05 | Sidebar 네비게이션 | 사이드바 클릭 | "소스·테마 관리" + "뉴스 큐레이션" 2개 메뉴 | 🔲 |
 
 ### 3.2 RSS 소스 등록 UI
 
@@ -162,11 +164,11 @@
 
 | # | 검증 항목 | 방법 | 기대 결과 | 결과 |
 |---|----------|------|-----------|------|
-| S-01 | RSS 수집 스케줄러 기동 | 서버 로그 확인 | `scheduleRssCollection` 10분 간격 실행 로그 | 🔲 |
+| S-01 | RSS 수집 스케줄러 기동 | 서버 로그 확인 | `scheduleRssCollection` 10분 간격 실행 로그 | ✅ 서버 기동 20초 후 자동 실행 확인 |
 | S-02 | 텔레그램 스크래핑 스케줄러 | 서버 로그 확인 | `scheduleScraping` 5분 간격 실행 로그 | 🔲 |
 | S-03 | AI 처리 스케줄러 | 서버 로그 확인 | `scheduleProcessing` 2분 간격 실행 로그 | 🔲 |
-| S-04 | RSS 수집 후 아티클 저장 | RSS 수집 후 DB 확인 | `articles` 테이블에 `source_type='NEWS_OUTLET'` 기사 존재 | 🔲 |
-| S-05 | 중복 수집 방지 | 동일 피드 재수집 | `original_url` 기반 중복 스킵 확인 | 🔲 |
+| S-04 | RSS 수집 후 아티클 저장 | RSS 수집 후 DB 확인 | `articles` 테이블에 `source_type='NEWS_OUTLET'` 기사 존재 | ✅ 791건 저장 확인 |
+| S-05 | 중복 수집 방지 | 동일 피드 재수집 | `original_url` 기반 중복 스킵 확인 | ✅ 2차 수집 시 중복 스킵 정상 |
 | S-06 | needsScraping 로직 | 수집 간격 미만일 때 | 해당 소스 스킵 (수집하지 않음) | 🔲 |
 
 ---
@@ -179,7 +181,7 @@
 | E-02 | 존재하지 않는 테마 조회 | `GET /api/v1/admin/themes/99999` | 404 Not Found | 🔲 |
 | E-03 | 잘못된 상태 전이 | DRAFT → PUBLISH (요약 안된 아티클) | 400 Bad Request, 에러 메시지 | 🔲 |
 | E-04 | 이미 발행된 아티클 재발행 | PUBLISHED 아티클 publish | 에러 (ArticleAlreadyPublished) | 🔲 |
-| E-05 | RSS 소스 수집 실패 시 | 잘못된 URL 소스 수집 | 에러 로그 기록, 다른 소스 수집 계속 | 🔲 |
+| E-05 | RSS 소스 수집 실패 시 | 잘못된 URL 소스 수집 | 에러 로그 기록, 다른 소스 수집 계속 | ✅ 5개 실패해도 나머지 15개 정상 수집 |
 | E-06 | 테마 중복 생성 | 동일 이름 테마 생성 | ThemeAlreadyExists 에러 | 🔲 |
 
 ---
@@ -220,31 +222,31 @@
 
 | # | 언론사 | RSS URL | 유효? | 결과 |
 |---|--------|---------|-------|------|
-| R-01 | 연합뉴스 | `https://www.yna.co.kr/rss/news.xml` | 🔲 | |
-| R-02 | 연합뉴스 경제 | `https://www.yna.co.kr/rss/economy.xml` | 🔲 | |
-| R-03 | 한국경제 | `https://www.hankyung.com/feed/all-news` | 🔲 | |
-| R-04 | 매일경제 | `https://www.mk.co.kr/rss/30000001/` | 🔲 | |
-| R-05 | 조선일보 | `https://www.chosun.com/arc/outboundfeeds/rss/?outputType=xml` | 🔲 | |
-| R-06 | 중앙일보 | `https://rss.joins.com/joins_news_list.xml` | 🔲 | |
-| R-07 | 동아일보 | `https://rss.donga.com/total.xml` | 🔲 | |
-| R-08 | 경향신문 | `https://www.khan.co.kr/rss/rssdata/total_news.xml` | 🔲 | |
-| R-09 | 전자신문 | `https://rss.etnews.com/Section901.xml` | 🔲 | |
-| R-10 | 이데일리 | `https://www.edaily.co.kr/rss/all.xml` | 🔲 | |
-| R-11 | 서울경제 | `https://www.sedaily.com/RSS/CM.xml` | 🔲 | |
-| R-12 | SBS 뉴스 | `https://news.sbs.co.kr/news/SSection.do?plink=RSSREADER` | 🔲 | |
+| R-01 | 연합뉴스 | `https://www.yna.co.kr/rss/news.xml` | ✅ | 정상 수집 |
+| R-02 | 연합뉴스 경제 | `https://www.yna.co.kr/rss/economy.xml` | ✅ | 정상 수집 |
+| R-03 | 한국경제 | `https://www.hankyung.com/feed/all-news` | ✅ | 정상 수집 |
+| R-04 | 매일경제 | `https://www.mk.co.kr/rss/30000001/` | ✅ | 정상 수집 |
+| R-05 | 조선일보 | `https://www.chosun.com/arc/outboundfeeds/rss/?outputType=xml` | ✅ | 정상 수집 |
+| R-06 | 중앙일보 | `https://rss.joins.com/joins_news_list.xml` | ❌ | HTML 파싱 에러 (meta 태그 이슈) → 비활성화 |
+| R-07 | 동아일보 | `https://rss.donga.com/total.xml` | ✅ | 정상 수집 |
+| R-08 | 경향신문 | `https://www.khan.co.kr/rss/rssdata/total_news.xml` | ✅ | 정상 수집 |
+| R-09 | 전자신문 | `https://rss.etnews.com/Section901.xml` | ✅ | 정상 수집 |
+| R-10 | 이데일리 | `https://www.edaily.co.kr/rss/all.xml` | ❌ | HTML 파싱 에러 (async 속성 이슈) → 비활성화 |
+| R-11 | 서울경제 | `https://www.sedaily.com/RSS/CM.xml` | ❌ | HTTP 404 → 비활성화 |
+| R-12 | SBS 뉴스 | `https://news.sbs.co.kr/news/SSection.do?plink=RSSREADER` | ❌ | HTTP 404 → 비활성화 |
 
 ### 8.2 해외 언론사 RSS
 
 | # | 언론사 | RSS URL | 유효? | 결과 |
 |---|--------|---------|-------|------|
-| R-13 | CNBC | `https://www.cnbc.com/id/100003114/device/rss/rss.html` | 🔲 | |
-| R-14 | BBC News | `http://feeds.bbci.co.uk/news/rss.xml` | 🔲 | |
-| R-15 | BBC Business | `http://feeds.bbci.co.uk/news/business/rss.xml` | 🔲 | |
-| R-16 | CNN | `http://rss.cnn.com/rss/edition.rss` | 🔲 | |
-| R-17 | NYT Business | `https://rss.nytimes.com/services/xml/rss/nyt/Business.xml` | 🔲 | |
-| R-18 | TechCrunch | `https://techcrunch.com/feed/` | 🔲 | |
-| R-19 | The Verge | `https://www.theverge.com/rss/index.xml` | 🔲 | |
-| R-20 | Reuters Business | `https://www.reutersagency.com/feed/?best-topics=business-finance` | 🔲 | |
+| R-13 | CNBC | `https://www.cnbc.com/id/100003114/device/rss/rss.html` | ✅ | 정상 수집 |
+| R-14 | BBC News | `http://feeds.bbci.co.uk/news/rss.xml` | ✅ | 정상 수집 |
+| R-15 | BBC Business | `http://feeds.bbci.co.uk/news/business/rss.xml` | ✅ | 정상 수집 |
+| R-16 | CNN | `http://rss.cnn.com/rss/edition.rss` | ✅ | 정상 수집 |
+| R-17 | NYT Business | `https://rss.nytimes.com/services/xml/rss/nyt/Business.xml` | ✅ | 정상 수집 |
+| R-18 | TechCrunch | `https://techcrunch.com/feed/` | ✅ | 정상 수집 (Atom 형식) |
+| R-19 | The Verge | `https://www.theverge.com/rss/index.xml` | ✅ | 정상 수집 (Atom 형식, 10건) |
+| R-20 | Reuters Business | `https://www.reutersagency.com/feed/?best-topics=business-finance` | ❌ | HTTP 404 → 비활성화 |
 
 ---
 
@@ -321,3 +323,4 @@ open http://localhost:3000/dashboard/curation
 | 버전 | 날짜 | 변경 내용 |
 |------|------|-----------|
 | v1.0.0 | 2026-03-13 | 최초 작성: 빌드/API/UI/DB/스케줄러/에러/통합 시나리오 체크리스트 |
+| v1.1.0 | 2026-03-13 | 실제 수집 테스트 결과 반영 (791건), RSS 소스 유효성 검증 완료, UI 통합 메뉴 반영, 오류 소스 비활성화 |

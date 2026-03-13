@@ -17,8 +17,10 @@ import {
   useHoldArticle,
   useBatchPublish,
 } from '../hooks/useCuration';
+import { useChannelList } from '@/features/channels/hooks/useChannels';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { toast } from 'sonner';
+import { useMemo } from 'react';
 
 const STATUS_TABS = [
   { value: 'all', label: '전체 대기' },
@@ -35,6 +37,16 @@ export function CurationQueue() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   const username = useAuthStore((s) => s.username) ?? 'admin';
+
+  // 채널 목록 → channelId → channelName 매핑
+  const { data: channelListData } = useChannelList();
+  const channelNameMap = useMemo(() => {
+    const map: Record<number, string> = {};
+    for (const ch of channelListData?.data ?? []) {
+      map[ch.id] = ch.name;
+    }
+    return map;
+  }, [channelListData]);
 
   // API hooks
   const { data: queueData, isLoading: queueLoading, refetch: refetchQueue } = useCurationQueue(page);
@@ -188,6 +200,7 @@ export function CurationQueue() {
             <CurationArticleCard
               key={article.id}
               article={article}
+              channelName={channelNameMap[article.channelId]}
               onStartReview={handleStartReview}
               onPublish={handlePublish}
               onReject={handleReject}
