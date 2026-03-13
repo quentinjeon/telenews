@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle, RefreshCw } from 'lucide-react';
+import { CheckCircle, RefreshCw, Download, Loader2 } from 'lucide-react';
 import { CurationArticleCard } from './CurationArticleCard';
 import { CurationStatsCards } from './CurationStatsCards';
 import {
@@ -16,6 +16,7 @@ import {
   useRejectArticle,
   useHoldArticle,
   useBatchPublish,
+  useCollectRss,
 } from '../hooks/useCuration';
 import { useChannelList } from '@/features/channels/hooks/useChannels';
 import { useAuthStore } from '@/features/auth/stores/authStore';
@@ -62,6 +63,7 @@ export function CurationQueue() {
   const rejectArticle = useRejectArticle();
   const holdArticle = useHoldArticle();
   const batchPublish = useBatchPublish();
+  const collectRss = useCollectRss();
 
   const stats = statsData?.data ?? undefined;
   const currentData = activeTab === 'all' ? queueData : statusData;
@@ -163,15 +165,31 @@ export function CurationQueue() {
             ))}
           </TabsList>
         </Tabs>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetchQueue()}
-          className="gap-1"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          새로고침
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => collectRss.mutate()}
+            disabled={collectRss.isPending}
+            className="gap-1"
+          >
+            {collectRss.isPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            {collectRss.isPending ? '수집 중...' : '수집하기'}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetchQueue()}
+            className="gap-1"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            새로고침
+          </Button>
+        </div>
       </div>
 
       {/* 아티클 목록 */}

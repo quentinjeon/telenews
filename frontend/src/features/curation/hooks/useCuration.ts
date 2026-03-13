@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { curationApi } from '../api/curationApi';
-import type { ReviewRequest, RejectRequest, HoldRequest, EditArticleRequest, EditorNoteRequest } from '../api/curationApi';
+import type { ReviewRequest, RejectRequest, HoldRequest, EditArticleRequest, EditorNoteRequest, CollectionResult } from '../api/curationApi';
 import { toast } from 'sonner';
 
 /**
@@ -171,6 +171,30 @@ export function useUpdateEditorNote() {
     },
     onError: () => {
       toast.error('노트 수정에 실패했습니다.');
+    },
+  });
+}
+
+/**
+ * RSS 뉴스 수동 수집 Mutation
+ */
+export function useCollectRss() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => curationApi.collectRss(),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: curationKeys.all });
+      const data = result.data;
+      if (data) {
+        const msg = `${data.totalCollected}건 수집, ${data.totalSkipped}건 중복 스킵`;
+        const errorMsg = data.errors.length > 0 ? `, ${data.errors.length}건 오류` : '';
+        toast.success(`RSS 수집 완료: ${msg}${errorMsg}`);
+      } else {
+        toast.success('RSS 수집이 완료되었습니다.');
+      }
+    },
+    onError: () => {
+      toast.error('RSS 수집에 실패했습니다.');
     },
   });
 }

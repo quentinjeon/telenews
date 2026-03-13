@@ -143,14 +143,15 @@
 
 | 항목 | 설명 |
 |------|------|
-| **역할** | 주기적 스크래핑 + AI 처리 실행 |
-| **의존성** | `ScrapeChannelsUseCase`, `ProcessArticleUseCase` |
+| **역할** | 주기적 텔레그램 스크래핑 + RSS 수집 + AI 처리 실행 |
+| **의존성** | `ScrapeChannelsUseCase`, `ProcessArticleUseCase`, `CollectRssFeedsUseCase` |
 | **어노테이션** | `@Component`, `@Scheduled` |
 
-| 스케줄 | 주기 | 실행 내용 |
-|--------|------|----------|
-| `scrapeChannels()` | 5분 (`scraping.interval-ms`) | 모든 활성 채널 스크래핑 |
-| `processMessages()` | 2분 (`processing.interval-ms`) | 미처리 메시지 AI 요약 |
+| 스케줄 메서드 | 주기 | 환경변수 | 실행 내용 |
+|--------------|------|---------|----------|
+| `scheduleScraping()` | 5분 | `scraping.interval-ms` | 텔레그램 활성 채널 스크래핑 |
+| `scheduleRssCollection()` | 10분 | `rss.collection.interval-ms` | RSS 활성 소스 피드 수집 |
+| `scheduleProcessing()` | 2분 | `processing.interval-ms` | 미처리 메시지 AI 요약 |
 
 ---
 

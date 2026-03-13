@@ -2,7 +2,7 @@
 
 **레이어**: 애플리케이션 (유즈케이스)  
 **의존성**: Domain 레이어만 의존 (Infrastructure, Presentation 의존 금지)  
-**최종 업데이트**: 2026-03-13
+**최종 업데이트**: 2026-03-13 (Phase 2.5 — RSS + 큐레이션 + 테마)
 
 ---
 
@@ -17,6 +17,27 @@
 ---
 
 ## article/ — 아티클 유즈케이스
+
+### usecase/CurateArticleUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 관리자 큐레이션 워크플로우 (검토/발행/반려/보류/편집) |
+| **의존성** | `ArticleRepository`, `ChannelRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `getCurationQueue(page, size)` | 큐레이션 대기 아티클 목록 (SUMMARIZED, REVIEW_PENDING, IN_REVIEW, ON_HOLD) |
+| `getByStatus(status, page, size)` | 특정 상태 아티클 목록 |
+| `getCurationStats()` | 상태별 카운트 통계 |
+| `startReview(id, reviewer)` | 검토 시작 → IN_REVIEW |
+| `publish(id)` | 발행 → PUBLISHED |
+| `batchPublish(ids)` | 일괄 발행 |
+| `reject(id, reason, reviewer)` | 반려 → REJECTED |
+| `putOnHold(id, note)` | 보류 → ON_HOLD |
+| `editArticle(id, title, summary, category)` | 아티클 편집 |
+| `updateEditorNote(id, note)` | 편집자 노트 수정 |
 
 ### usecase/GetArticlesUseCase.kt ✅
 
@@ -120,6 +141,21 @@
 | `scrapeChannel(username, channelId, afterMessageId?)` | 채널 메시지 수집 | `TelegramBotAdapter` |
 | `isConnected()` | Bot API 연결 상태 확인 | `TelegramBotAdapter` |
 
+### usecase/CollectRssFeedsUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | RSS 피드 자동/수동 수집 — RSS 2.0 + Atom 지원 |
+| **의존성** | `ChannelRepository`, `ArticleRepository` |
+| **HTTP** | `HttpClient` (JDK 11+), 30초 타임아웃 |
+
+| 메서드 | 설명 |
+|--------|------|
+| `collectFromAllActiveSources()` | 모든 활성 RSS 소스에서 수집 → `CollectionResult` |
+| `collectFromSource(source)` | 단일 소스 수집 → `SourceCollectionResult` |
+
+**CollectionResult:** `sourcesProcessed`, `totalCollected`, `totalSkipped`, `errors`
+
 ### port/AiSummarizerPort.kt ✅ (인터페이스)
 
 | 메서드 | 설명 | 구현체 |
@@ -136,3 +172,26 @@
 | `category` | `ArticleCategory` | AI 분류 카테고리 |
 | `importanceScore` | `Double` | 중요도 (0.0~1.0) |
 | `sentiment` | `Sentiment` | 감성 (긍정/중립/부정) |
+
+---
+
+## theme/ — 테마 유즈케이스
+
+### usecase/ManageThemeUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 테마 CRUD + 소스-테마 N:M 매핑 관리 |
+| **의존성** | `ThemeRepository`, `ChannelRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `getAllThemes(activeOnly)` | 전체/활성 테마 목록 |
+| `createTheme(name, slug, description, color, icon)` | 테마 생성 (중복명 체크) |
+| `updateTheme(id, ...)` | 테마 수정 |
+| `toggleTheme(id)` | 활성/비활성 토글 |
+| `deleteTheme(id)` | 테마 삭제 (매핑도 함께 삭제) |
+| `getThemesBySource(sourceId)` | 소스에 매핑된 테마 목록 |
+| `assignThemesToSource(sourceId, themeIds)` | 소스-테마 매핑 교체 |
+| `getThemesByArticle(articleId)` | 아티클에 매핑된 테마 목록 |

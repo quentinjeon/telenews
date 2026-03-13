@@ -60,7 +60,7 @@
 | **역할** | 카테고리 필터 네비게이션 |
 | **전체 뉴스** | `setCategory(null)` — 필터 해제 |
 | **카테고리 버튼** | `ALL_CATEGORIES` (10개) — 이모지 + 라벨, 선택 시 highlight |
-| **하단 링크** | `/dashboard` (관리자 대시보드), `/dashboard/channels` (채널 관리) |
+| **하단 링크** | `/dashboard` (관리자 대시보드), `/dashboard/curation` (뉴스 큐레이션) |
 | **스타일** | 선택된 카테고리: `bg-primary text-primary-foreground` |
 | **의존성** | `useArticleFilterStore`, `CATEGORY_MAP` |
 

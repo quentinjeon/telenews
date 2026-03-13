@@ -9,7 +9,7 @@ export default function CurationPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">뉴스 큐레이션</h1>
         <p className="mt-1 text-muted-foreground">
-          AI가 수집·요약한 뉴스를 검토하고 발행 여부를 결정합니다.
+          RSS·텔레그램에서 자동 수집된 뉴스를 검토하고 발행 여부를 결정합니다. (자동 수집: 10분 주기)
         </p>
       </div>
 

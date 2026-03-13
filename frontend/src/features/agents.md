@@ -183,6 +183,7 @@ detail(id) → ['channels', 'detail', id]
 | `putOnHold(id, data)` | PATCH | `/api/v1/admin/articles/{id}/hold` | 보류 |
 | `editArticle(id, data)` | PATCH | `/api/v1/admin/articles/{id}/edit` | 아티클 편집 |
 | `updateEditorNote(id, data)` | PATCH | `/api/v1/admin/articles/{id}/note` | 편집자 노트 수정 |
+| `collectRss()` | POST | `/api/v1/admin/rss/collect` | 수동 RSS 피드 수집 실행 |
 
 ### hooks/useCuration.ts ✅
 
@@ -198,6 +199,7 @@ detail(id) → ['channels', 'detail', id]
 | `useHoldArticle()` | `useMutation` | invalidate + toast | 보류 |
 | `useEditArticle()` | `useMutation` | invalidate + toast | 편집 |
 | `useUpdateEditorNote()` | `useMutation` | invalidate + toast | 편집자 노트 수정 |
+| `useCollectRss()` | `useMutation` | invalidate + toast | 수동 RSS 피드 수집 |
 
 **Query Key 팩토리 — `curationKeys`:**
 ```
@@ -211,7 +213,7 @@ stats()        → ['curation', 'stats']
 
 | 컴포넌트 | Props | 설명 |
 |----------|-------|------|
-| `CurationQueue` | — | 큐레이션 메인 컨테이너 (통계 카드 + 탭 필터 + 아티클 카드 목록 + 일괄 작업 바 + 페이지네이션) |
+| `CurationQueue` | — | 큐레이션 메인 컨테이너 (통계 카드 + 수집하기 버튼 + 탭 필터 + 아티클 카드 목록 + 일괄 작업 바 + 페이지네이션) |
 | `CurationStatsCards` | `{ stats, isLoading }` | 7개 통계 카드 (초안/요약완료/검토대기/검토중/발행/반려/보류) |
 | `CurationArticleCard` | `{ article, onStartReview, onPublish, onReject, onHold, isSelected?, onSelect? }` | 아티클 카드 (상태 배지 + 제목 + 요약 + 키워드 + 메타 + 액션 버튼) |
 

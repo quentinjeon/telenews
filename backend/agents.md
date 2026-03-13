@@ -3,7 +3,7 @@
 **프로젝트**: TeleNews Backend  
 **기술 스택**: Spring Boot 3.4.3 + Kotlin 2.1.20 + Java 21  
 **최초 작성**: 2026-03-13  
-**최종 업데이트**: 2026-03-13 (Phase 2 완료)
+**최종 업데이트**: 2026-03-13 (Phase 2.5 — RSS + 큐레이션 완료)
 
 > 📌 이 문서는 **백엔드 인덱스**입니다.  
 > 각 레이어별 상세 `agents.md`를 참조하세요.
@@ -34,26 +34,28 @@ src/main/kotlin/com/telenews/
 ├── TeleNewsApplication.kt              ✅ @SpringBootApplication + @ConfigurationPropertiesScan
 ├── domain/                             🔴 순수 Kotlin (프레임워크 의존 금지)
 │   ├── article/                        ✅ Article, ArticleCategory, ArticleStatus, ArticleRepository
-│   ├── channel/                        ✅ Channel, ChannelStatus, ChannelRepository
+│   ├── channel/                        ✅ Channel, ChannelStatus, SourceType, ChannelRepository
+│   ├── theme/                          ✅ Theme, ThemeRepository
 │   ├── message/                        ✅ RawMessage, RawMessageRepository
 │   └── common/                         ✅ DomainException (sealed class)
 ├── application/                        🟡 UseCase + Port
-│   ├── article/usecase/                ✅ GetArticlesUseCase, ProcessArticleUseCase
-│   ├── channel/usecase/                ✅ ManageChannelUseCase
-│   └── scraper/                        ✅ ScrapeChannelsUseCase, Port 인터페이스
+│   ├── article/usecase/                ✅ GetArticlesUseCase, ProcessArticleUseCase, CurateArticleUseCase
+│   ├── channel/usecase/                ✅ ManageChannelUseCase (+ RSS 소스 등록/검증)
+│   ├── theme/usecase/                  ✅ ManageThemeUseCase (테마 CRUD + 소스-테마 매핑)
+│   └── scraper/                        ✅ ScrapeChannelsUseCase, CollectRssFeedsUseCase, Port 인터페이스
 ├── infrastructure/                     🟢 외부 시스템 연결
-│   ├── persistence/                    ✅ JPA Entity + Repository 구현체
+│   ├── persistence/                    ✅ JPA Entity + Repository 구현체 (article, channel, theme, message)
 │   ├── telegram/                       ✅ Bot API 어댑터
 │   ├── ai/                             ✅ OpenAI GPT-4o-mini 어댑터
-│   ├── scheduler/                      ✅ 스크래핑 + AI 처리 스케줄러
+│   ├── scheduler/                      ✅ 스크래핑(5분) + RSS수집(10분) + AI처리(2분) 스케줄러
 │   ├── security/                       ✅ JWT (Properties, Provider, Filter, Admin)
 │   ├── kafka/                          📋 예정 (producer/ + consumer/)
 │   └── cache/                          📋 예정 (Redis)
 └── presentation/                       🔵 REST API + 설정
-    ├── rest/article/                   ✅ ArticleController
-    ├── rest/channel/                   ✅ ChannelController
+    ├── rest/article/                   ✅ ArticleController (공개)
+    ├── rest/channel/                   ✅ ChannelController (소스 등록/조회 + RSS 검증)
     ├── rest/auth/                      ✅ AuthController (로그인/토큰갱신)
-    ├── rest/admin/                     📋 예정
+    ├── rest/admin/                     ✅ AdminArticleController, AdminRssController, AdminSourceController, AdminThemeController
     ├── config/                         ✅ SecurityConfig, OpenApiConfig, WebConfig
     └── common/                         ✅ ApiResponse, GlobalExceptionHandler
 ```
@@ -62,20 +64,51 @@ src/main/kotlin/com/telenews/
 
 ## API 엔드포인트 요약
 
-| Method | Path | 인증 | 설명 | 상세 |
-|--------|------|------|------|------|
-| GET | `/api/v1/articles` | 공개 | 뉴스 목록 (페이지네이션) | `presentation/agents.md` |
-| GET | `/api/v1/articles/search` | 공개 | 뉴스 검색 | `presentation/agents.md` |
-| GET | `/api/v1/articles/{id}` | 공개 | 뉴스 상세 | `presentation/agents.md` |
-| POST | `/api/v1/auth/login` | 공개 | 관리자 로그인 | `presentation/agents.md` |
-| POST | `/api/v1/auth/refresh` | 공개 | 토큰 갱신 | `presentation/agents.md` |
-| GET | `/api/v1/channels` | 공개 | 채널 목록 | `presentation/agents.md` |
-| GET | `/api/v1/channels/{id}` | 공개 | 채널 상세 | `presentation/agents.md` |
-| POST | `/api/v1/channels` | ADMIN | 채널 등록 | `presentation/agents.md` |
-| PUT | `/api/v1/channels/{id}` | ADMIN | 채널 수정 | `presentation/agents.md` |
-| PATCH | `/api/v1/channels/{id}/activate` | ADMIN | 채널 활성화 | `presentation/agents.md` |
-| PATCH | `/api/v1/channels/{id}/deactivate` | ADMIN | 채널 비활성화 | `presentation/agents.md` |
-| DELETE | `/api/v1/channels/{id}` | ADMIN | 채널 삭제 | `presentation/agents.md` |
+### 공개 API
+| Method | Path | 설명 |
+|--------|------|------|
+| GET | `/api/v1/articles` | 뉴스 목록 (페이지네이션) |
+| GET | `/api/v1/articles/search` | 뉴스 검색 |
+| GET | `/api/v1/articles/{id}` | 뉴스 상세 |
+| POST | `/api/v1/auth/login` | 관리자 로그인 |
+| POST | `/api/v1/auth/refresh` | 토큰 갱신 |
+| GET | `/api/v1/channels` | 채널/소스 목록 (?sourceType=NEWS_OUTLET) |
+| GET | `/api/v1/channels/{id}` | 채널 상세 |
+
+### 관리자 채널/소스 API (ADMIN)
+| Method | Path | 설명 |
+|--------|------|------|
+| POST | `/api/v1/channels` | 텔레그램 채널 등록 |
+| POST | `/api/v1/channels/news-outlets` | RSS 소스 등록 |
+| POST | `/api/v1/channels/validate-rss` | RSS URL 검증 + 미리보기 |
+| PUT | `/api/v1/channels/{id}` | 채널 수정 |
+| PATCH | `/api/v1/channels/{id}/activate` | 활성화 |
+| PATCH | `/api/v1/channels/{id}/deactivate` | 비활성화 |
+| DELETE | `/api/v1/channels/{id}` | 삭제 |
+
+### 관리자 테마 API (ADMIN)
+| Method | Path | 설명 |
+|--------|------|------|
+| GET | `/api/v1/admin/themes` | 테마 목록 |
+| POST | `/api/v1/admin/themes` | 테마 생성 |
+| PUT | `/api/v1/admin/themes/{id}` | 테마 수정 |
+| DELETE | `/api/v1/admin/themes/{id}` | 테마 삭제 |
+| PATCH | `/api/v1/admin/themes/{id}/toggle` | 활성/비활성 토글 |
+| GET | `/api/v1/admin/themes/source/{sourceId}` | 소스별 테마 조회 |
+| PUT | `/api/v1/admin/themes/source/{sourceId}` | 소스-테마 할당 |
+
+### 관리자 큐레이션 API (ADMIN)
+| Method | Path | 설명 |
+|--------|------|------|
+| GET | `/api/v1/admin/articles/curation` | 큐레이션 대기 목록 |
+| GET | `/api/v1/admin/articles/by-status` | 상태별 아티클 목록 |
+| GET | `/api/v1/admin/articles/stats` | 큐레이션 통계 |
+| PATCH | `/api/v1/admin/articles/{id}/review` | 검토 시작 |
+| PATCH | `/api/v1/admin/articles/{id}/publish` | 발행 |
+| PATCH | `/api/v1/admin/articles/{id}/reject` | 반려 |
+| PATCH | `/api/v1/admin/articles/{id}/hold` | 보류 |
+| POST | `/api/v1/admin/articles/batch-publish` | 일괄 발행 |
+| POST | `/api/v1/admin/rss/collect` | 수동 RSS 수집 트리거 |
 
 ---
 
@@ -96,19 +129,26 @@ src/main/kotlin/com/telenews/
 ## 개발 상태
 
 ### 완료 ✅
-- [x] 도메인 엔티티 3개 (Article, Channel, RawMessage) — 순수 Kotlin
-- [x] Repository 포트 3개 + JPA 구현체 3개
-- [x] UseCase 4개 (조회, 등록관리, 스크래핑, AI 처리)
-- [x] REST API Controller 3개 (Article, Channel, Auth)
+- [x] 도메인 엔티티 4개 (Article, Channel, Theme, RawMessage) — 순수 Kotlin
+- [x] Repository 포트 4개 + JPA 구현체 4개
+- [x] UseCase 7개 (조회, 등록관리, 스크래핑, AI 처리, RSS 수집, 큐레이션, 테마관리)
+- [x] REST API Controller 7개 (Article, Channel, Auth, AdminArticle, AdminRss, AdminSource, AdminTheme)
 - [x] JWT 인증 시스템 (생성/검증/필터/Spring Security)
 - [x] 텔레그램 Bot API 어댑터 + OpenAI GPT-4o-mini 어댑터
-- [x] 스케줄러 (5분 스크래핑 + 2분 AI 처리)
+- [x] 스케줄러 (5분 텔레그램 + 10분 RSS + 2분 AI 처리)
+- [x] RSS 피드 수집 (RSS 2.0 + Atom 지원, link 기반 중복 방지)
+- [x] 큐레이션 워크플로우 (DRAFT → PUBLISHED, 일괄 발행)
+- [x] 테마 CRUD + 소스-테마 N:M 매핑
+- [x] Flyway 마이그레이션 V1~V4 (스키마 + 시드 데이터)
+- [x] RSS 소스 20개 시드 (한국 12 + 해외 8), 테마 12개 시드
 - [x] 단위 테스트 44개 전체 통과
 
 ### 예정 📋
+- [ ] 자동 발행 규칙 엔진
+- [ ] 열람 히스토리 + 조회수
+- [ ] 테마별 뉴스피드 필터링
 - [ ] Kafka Producer/Consumer
 - [ ] Redis 캐시 어댑터
-- [ ] Admin API (수동 스크래핑, 통계)
 - [ ] 통합 테스트 (Testcontainers)
 - [ ] Dockerfile
 

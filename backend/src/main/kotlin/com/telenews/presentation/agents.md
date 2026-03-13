@@ -2,7 +2,7 @@
 
 **레이어**: 프레젠테이션 (외부 인터페이스)  
 **의존성**: Application 레이어의 UseCase 호출  
-**최종 업데이트**: 2026-03-13
+**최종 업데이트**: 2026-03-13 (Phase 2.5 — Admin API 완료)
 
 ---
 
@@ -94,12 +94,69 @@
 
 ---
 
-## rest/admin/ — 관리자 전용 API (📋 예정)
+## rest/admin/ — 관리자 전용 API ✅
 
-| Method | Path | 설명 | 상태 |
-|--------|------|------|------|
-| `POST` | `/api/v1/admin/scrape` | 수동 스크래핑 실행 | 📋 예정 |
-| `GET` | `/api/v1/admin/stats` | 시스템 통계 조회 | 📋 예정 |
+### AdminArticleController.kt ✅
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/admin/articles` |
+| **인증** | `ROLE_ADMIN` |
+| **의존성** | `CurateArticleUseCase` |
+
+| Method | Path | 설명 |
+|--------|------|------|
+| `GET` | `/api/v1/admin/articles/curation` | 큐레이션 대기 아티클 목록 |
+| `GET` | `/api/v1/admin/articles/by-status` | 상태별 아티클 목록 |
+| `GET` | `/api/v1/admin/articles/stats` | 큐레이션 통계 |
+| `PATCH` | `/api/v1/admin/articles/{id}/review` | 검토 시작 |
+| `PATCH` | `/api/v1/admin/articles/{id}/publish` | 발행 |
+| `PATCH` | `/api/v1/admin/articles/{id}/reject` | 반려 |
+| `PATCH` | `/api/v1/admin/articles/{id}/hold` | 보류 |
+| `POST` | `/api/v1/admin/articles/batch-publish` | 일괄 발행 |
+| `PATCH` | `/api/v1/admin/articles/{id}/edit` | 아티클 편집 |
+| `PATCH` | `/api/v1/admin/articles/{id}/note` | 편집자 노트 수정 |
+
+### AdminRssController.kt ✅
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/admin/rss` |
+| **인증** | `ROLE_ADMIN` |
+| **의존성** | `CollectRssFeedsUseCase` |
+
+| Method | Path | 설명 |
+|--------|------|------|
+| `POST` | `/api/v1/admin/rss/collect` | 수동 RSS 피드 수집 트리거 |
+
+### AdminThemeController.kt ✅
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/admin/themes` |
+| **인증** | `ROLE_ADMIN` |
+| **의존성** | `ManageThemeUseCase` |
+
+| Method | Path | 설명 |
+|--------|------|------|
+| `GET` | `/api/v1/admin/themes` | 테마 목록 |
+| `POST` | `/api/v1/admin/themes` | 테마 생성 |
+| `PUT` | `/api/v1/admin/themes/{id}` | 테마 수정 |
+| `DELETE` | `/api/v1/admin/themes/{id}` | 테마 삭제 |
+| `PATCH` | `/api/v1/admin/themes/{id}/toggle` | 활성/비활성 토글 |
+| `GET` | `/api/v1/admin/themes/source/{sourceId}` | 소스별 테마 조회 |
+| `PUT` | `/api/v1/admin/themes/source/{sourceId}` | 소스-테마 할당 |
+
+### AdminSourceController.kt ✅
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/admin/sources` |
+| **인증** | `ROLE_ADMIN` |
+
+| Method | Path | 설명 |
+|--------|------|------|
+| `GET` | `/api/v1/admin/sources` | 전체 소스 목록 |
+| `GET` | `/api/v1/admin/sources/by-type?type=` | 소스 타입별 목록 |
+| `GET` | `/api/v1/admin/sources/telegram` | 텔레그램 소스 |
+| `GET` | `/api/v1/admin/sources/news-outlets` | 신문사 소스 |
+| `POST` | `/api/v1/admin/sources/news-outlets` | 신문사 소스 등록 |
 
 ---
 

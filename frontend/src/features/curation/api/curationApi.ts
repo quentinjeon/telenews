@@ -3,6 +3,16 @@ import type { ApiResponse } from '@/entities/common';
 import type { AdminArticle, CurationQueueResponse, CurationStats } from '@/entities/article';
 
 /**
+ * RSS 수집 결과 타입
+ */
+export interface CollectionResult {
+  sourcesProcessed: number;
+  totalCollected: number;
+  totalSkipped: number;
+  errors: string[];
+}
+
+/**
  * 어드민 큐레이션 API 요청/응답 타입
  */
 export interface ReviewRequest {
@@ -98,5 +108,11 @@ export const curationApi = {
   updateEditorNote: (id: number, data: EditorNoteRequest) =>
     apiClient
       .patch<ApiResponse<AdminArticle>>(`/api/v1/admin/articles/${id}/note`, data)
+      .then((res) => res.data),
+
+  /** RSS 뉴스 수동 수집 트리거 */
+  collectRss: () =>
+    apiClient
+      .post<ApiResponse<CollectionResult>>('/api/v1/admin/rss/collect')
       .then((res) => res.data),
 };
