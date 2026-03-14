@@ -157,6 +157,15 @@ data class Article(
     )
 
     /**
+     * 분류 규칙 기반 카테고리 업데이트
+     * - 가장 높은 우선순위의 매칭된 테마 slug를 기반으로 결정
+     */
+    fun updateCategory(newCategory: ArticleCategory): Article = copy(
+        category = newCategory,
+        updatedAt = Instant.now(),
+    )
+
+    /**
      * 보관 처리
      */
     fun archive(): Article = copy(

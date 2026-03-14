@@ -36,6 +36,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
 
     fun findAllByStatus(status: ArticleStatus): List<ArticleEntity>
 
+    fun findAllByStatusIn(statuses: List<ArticleStatus>): List<ArticleEntity>
+
     fun existsByRawMessageId(rawMessageId: Long): Boolean
 
     fun existsByOriginalUrl(originalUrl: String): Boolean

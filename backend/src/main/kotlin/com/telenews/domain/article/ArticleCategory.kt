@@ -20,5 +20,26 @@ enum class ArticleCategory(val displayName: String) {
     companion object {
         fun fromString(value: String): ArticleCategory =
             entries.find { it.name.equals(value, ignoreCase = true) } ?: OTHERS
+
+        /**
+         * 테마 slug → ArticleCategory 매핑
+         * - 분류 규칙이 매칭된 테마의 slug를 기반으로 기사 카테고리 결정
+         * - 여러 테마가 매칭될 경우, 우선순위가 가장 높은 규칙의 테마가 적용됨
+         */
+        fun fromThemeSlug(slug: String): ArticleCategory = when (slug) {
+            "economy" -> ECONOMY
+            "stock" -> STOCK
+            "crypto" -> CRYPTO
+            "real-estate" -> REAL_ESTATE
+            "tech" -> TECH
+            "semiconductor" -> TECH
+            "ai" -> TECH
+            "startup" -> STARTUP
+            "energy" -> OTHERS
+            "bio-health" -> OTHERS
+            "politics" -> POLITICS
+            "global" -> GLOBAL
+            else -> OTHERS
+        }
     }
 }

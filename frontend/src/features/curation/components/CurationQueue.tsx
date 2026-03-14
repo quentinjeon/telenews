@@ -167,19 +167,51 @@ export function CurationQueue() {
           </TabsList>
         </Tabs>
         <div className="flex items-center gap-2">
+          {/* 수집 진행 상태 표시 */}
+          {collectRss.isCollecting && collectRss.job && (
+            <div className="flex items-center gap-2 rounded-md bg-blue-50 px-3 py-1.5 text-xs text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>
+                {collectRss.job.progress.currentSource
+                  ? `${collectRss.job.progress.currentSource} 수집 중`
+                  : '수집 준비 중'}
+                {collectRss.job.progress.totalSources > 0 && (
+                  <> ({collectRss.job.progress.processedSources}/{collectRss.job.progress.totalSources})</>
+                )}
+              </span>
+            </div>
+          )}
+          {/* 수집 완료 결과 배지 */}
+          {collectRss.job?.status === 'COMPLETED' && collectRss.job.result && (
+            <div className="flex items-center gap-2 rounded-md bg-green-50 px-3 py-1.5 text-xs text-green-700 dark:bg-green-950 dark:text-green-300">
+              <CheckCircle className="h-3.5 w-3.5" />
+              <span>
+                {collectRss.job.result.totalCollected}건 수집
+                {collectRss.job.result.errors.length > 0 && (
+                  <>, {collectRss.job.result.errors.length}건 오류</>
+                )}
+              </span>
+            </div>
+          )}
+          {/* 수집 실패 배지 */}
+          {collectRss.job?.status === 'FAILED' && (
+            <div className="flex items-center gap-2 rounded-md bg-red-50 px-3 py-1.5 text-xs text-red-700 dark:bg-red-950 dark:text-red-300">
+              <span>수집 실패</span>
+            </div>
+          )}
           <Button
             variant="default"
             size="sm"
             onClick={() => collectRss.mutate()}
-            disabled={collectRss.isPending}
+            disabled={collectRss.isPending || collectRss.isCollecting}
             className="gap-1"
           >
-            {collectRss.isPending ? (
+            {collectRss.isCollecting ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Download className="h-3.5 w-3.5" />
             )}
-            {collectRss.isPending ? '수집 중...' : '수집하기'}
+            {collectRss.isCollecting ? '수집 중...' : '수집하기'}
           </Button>
           <Button
             variant="outline"

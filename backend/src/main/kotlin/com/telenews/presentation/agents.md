@@ -2,7 +2,7 @@
 
 **레이어**: 프레젠테이션 (외부 인터페이스)  
 **의존성**: Application 레이어의 UseCase 호출  
-**최종 업데이트**: 2026-03-13 (Phase 2.5 — Admin API 완료)
+**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 forceCollect + 상세 결과 API)
 
 ---
 
@@ -121,11 +121,12 @@
 |------|------|
 | **기본 경로** | `/api/v1/admin/rss` |
 | **인증** | `ROLE_ADMIN` |
-| **의존성** | `CollectRssFeedsUseCase` |
+| **의존성** | `RssCollectionJobService` |
 
 | Method | Path | 설명 |
 |--------|------|------|
-| `POST` | `/api/v1/admin/rss/collect` | 수동 RSS 피드 수집 트리거 |
+| `POST` | `/api/v1/admin/rss/collect?force=true` | 비동기 RSS 수집 트리거 (202 Accepted, force=true: needsScraping 바이패스, 이미 실행 중이면 409) |
+| `GET` | `/api/v1/admin/rss/collect/status` | 수집 상태 조회 (IDLE/RUNNING/COMPLETED/FAILED + 진행률 + sourceDetails) |
 
 ### AdminThemeController.kt ✅
 | 항목 | 설명 |
@@ -157,6 +158,38 @@
 | `GET` | `/api/v1/admin/sources/telegram` | 텔레그램 소스 |
 | `GET` | `/api/v1/admin/sources/news-outlets` | 신문사 소스 |
 | `POST` | `/api/v1/admin/sources/news-outlets` | 신문사 소스 등록 |
+
+### AdminClassificationController.kt ✅
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/admin/classification` |
+| **인증** | `ROLE_ADMIN` |
+| **의존성** | `ManageCategoryRuleUseCase`, `ClassifyArticleUseCase` |
+
+| Method | Path | 설명 |
+|--------|------|------|
+| `GET` | `/api/v1/admin/classification/rules` | 분류 규칙 목록 (?themeId= 선택) |
+| `GET` | `/api/v1/admin/classification/rules/{id}` | 분류 규칙 상세 |
+| `POST` | `/api/v1/admin/classification/rules` | 분류 규칙 생성 |
+| `PUT` | `/api/v1/admin/classification/rules/{id}` | 분류 규칙 수정 |
+| `DELETE` | `/api/v1/admin/classification/rules/{id}` | 분류 규칙 삭제 |
+| `PATCH` | `/api/v1/admin/classification/rules/{id}/toggle` | 규칙 활성/비활성 토글 |
+| `POST` | `/api/v1/admin/classification/classify` | 미분류 기사 일괄 분류 |
+| `POST` | `/api/v1/admin/classification/classify/{articleId}` | 단일 기사 분류 |
+| `GET` | `/api/v1/admin/classification/stats` | 분류 통계 |
+
+**Request DTOs:**
+| DTO | 필드 |
+|-----|------|
+| `CreateRuleRequest` | name, description?, ruleType, themeId, priority(기본 100), config(Map) |
+| `UpdateRuleRequest` | name?, description?, priority?, isActive?, config? |
+
+**Response DTOs:**
+| DTO | 필드 |
+|-----|------|
+| `CategoryRuleResponse` | id, name, description, ruleType, themeId, priority, isActive, config(RuleConfigResponse), matchCount, createdAt, updatedAt |
+| `RuleConfigResponse` | type, keywords?, matchField?, matchMode?, sourceIds?, prompt?, threshold? |
+| `ArticleThemeResponse` | id, articleId, themeId, taggedBy, confidence, ruleId, createdAt |
 
 ---
 
@@ -226,8 +259,8 @@ data class ApiResponse<T>(
 
 | 예외 | HTTP 상태 |
 |------|----------|
-| `ArticleNotFound` / `ChannelNotFound` / `MessageNotFound` | **404** Not Found |
-| `ArticleAlreadyPublished` / `ChannelAlreadyExists` / `MessageAlreadyProcessed` | **409** Conflict |
+| `ArticleNotFound` / `ChannelNotFound` / `MessageNotFound` / `CategoryRuleNotFound` | **404** Not Found |
+| `ArticleAlreadyPublished` / `ChannelAlreadyExists` / `MessageAlreadyProcessed` / `CategoryRuleAlreadyExists` | **409** Conflict |
 | `InvalidChannelUrl` | **400** Bad Request |
 | `SummarizationFailed` | **500** Internal Server Error |
 | `Unauthorized` | **401** Unauthorized |

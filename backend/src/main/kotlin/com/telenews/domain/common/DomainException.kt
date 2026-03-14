@@ -62,6 +62,13 @@ sealed class DomainException(
     class InvalidRssUrl(url: String) :
         DomainException("유효하지 않은 RSS URL입니다: $url", "INVALID_RSS_URL")
 
+    // CategoryRule 관련 예외
+    class CategoryRuleNotFound(id: Long) :
+        DomainException("분류 규칙을 찾을 수 없습니다: $id", "CATEGORY_RULE_NOT_FOUND")
+
+    class CategoryRuleAlreadyExists(name: String) :
+        DomainException("이미 등록된 분류 규칙입니다: $name", "CATEGORY_RULE_ALREADY_EXISTS")
+
     // 인증 관련 예외
     class Unauthorized(reason: String = "인증이 필요합니다") :
         DomainException(reason, "UNAUTHORIZED")

@@ -3,7 +3,7 @@
 **프로젝트**: TeleNews Frontend  
 **기술 스택**: Next.js 16.1.6 + React 19.2.3 + TypeScript 5.x  
 **최초 작성**: 2026-03-13  
-**최종 업데이트**: 2026-03-13 (Phase 2.5 — RSS + 큐레이션 + 테마 UI)
+**최종 업데이트**: 2026-03-14 (Phase 2.7 — 기사 분류 규칙 관리 UI)
 
 > 📌 이 문서는 **프론트엔드 인덱스**입니다.  
 > 각 폴더별 상세 `agents.md`를 참조하세요.
@@ -47,6 +47,7 @@ frontend/src/
 │   ├── channels/                        ✅ API + CRUD Hook + 테이블 + RSS 소스 등록 다이얼로그
 │   ├── curation/                        ✅ 큐레이션 대기열 + 통계 + 검토/발행/반려/보류 + 수동 수집
 │   ├── themes/                          ✅ 테마 CRUD + 소스-테마 매핑 + RSS URL 검증
+│   ├── classification/                  ✅ 분류 규칙 CRUD + 일괄/단건 분류 + 통계
 │   └── auth/                            ✅ API + Zustand persist Store + useAuth Hook
 │
 ├── shared/                              # 공통 모듈
@@ -61,6 +62,8 @@ frontend/src/
 │   ├── article.ts                       ✅ Article, ArticleCategory, CATEGORY_MAP 등
 │   ├── channel.ts                       ✅ Channel, CreateChannelRequest 등
 │   ├── auth.ts                          ✅ LoginRequest, LoginResponse
+│   ├── classification.ts                ✅ CategoryRule, RuleConfig, ArticleTheme, ClassificationStats
+│   ├── enums.ts                         ✅ RuleType, MatchField, MatchMode, TaggedBy
 │   └── common.ts                        ✅ ApiResponse<T>, ErrorDetail
 │
 ├── components/ui/                       # shadcn/ui 컴포넌트
@@ -100,6 +103,7 @@ frontend/src/
 | `/dashboard` | ADMIN | 통계 대시보드 | `app/agents.md` |
 | `/dashboard/channels` | ADMIN | 소스·테마 통합 관리 (5탭) | `app/agents.md` |
 | `/dashboard/curation` | ADMIN | 뉴스 큐레이션 (수집+검토+발행) | `app/agents.md` |
+| `/dashboard/classification` | ADMIN | 분류 규칙 관리 (CRUD+일괄 분류) | `app/agents.md` |
 | `/dashboard/themes` | ADMIN | → /dashboard/channels 리다이렉트 | `app/agents.md` |
 
 ---
@@ -128,6 +132,15 @@ frontend/src/
 - [x] 공통 레이아웃 (Header + Sidebar + Footer) + 반응형
 - [x] SPA 라우팅 수정 (Sidebar/Header Link 컴포넌트화)
 - [x] 로딩/에러 페이지
+- [x] 비동기 RSS 수집 UI (폴링 기반 진행 상태, 완료/실패 배지)
+- [x] 수집 상태 폴링 Hook (3초 간격, RUNNING 시만 활성)
+- [x] 수집 완료/실패 토스트 + 중복 토스트 방지 (ref 기반)
+- [x] 중복 수집 요청 차단 (409 처리 + 경고 토스트)
+- [x] 분류 규칙 CRUD UI (ClassificationRuleManager — 규칙 카드 + 생성/수정 다이얼로그)
+- [x] 분류 규칙 API 클라이언트 + React Query hooks (classificationApi, useClassification)
+- [x] 분류 규칙 타입별 동적 폼 (KEYWORD, SOURCE_BASED)
+- [x] 미분류 기사 일괄 분류 트리거 + 통계 카드
+- [x] 분류 규칙 엔티티/열거형 타입 정의 (classification.ts, enums.ts)
 
 ### 예정 📋
 - [ ] 뉴스피드 테마 필터 UI

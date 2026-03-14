@@ -1,10 +1,15 @@
 package com.telenews.application.scraper.usecase
 
 import com.telenews.domain.article.Article
+import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.SourceType
+import com.telenews.domain.classification.ArticleTheme
+import com.telenews.domain.classification.ArticleThemeRepository
+import com.telenews.domain.classification.CategoryRuleRepository
+import com.telenews.domain.theme.ThemeRepository
 import org.jsoup.Jsoup
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -21,11 +26,15 @@ import javax.xml.parsers.DocumentBuilderFactory
  * - 활성 RSS 소스를 순회하며 새 기사를 수집
  * - link URL 기반 중복 방지
  * - 수집된 기사는 DRAFT 상태로 저장
+ * - 수집 즉시 분류 규칙 적용하여 테마 매핑
  */
 @Service
 class CollectRssFeedsUseCase(
     private val channelRepository: ChannelRepository,
     private val articleRepository: ArticleRepository,
+    private val categoryRuleRepository: CategoryRuleRepository,
+    private val articleThemeRepository: ArticleThemeRepository,
+    private val themeRepository: ThemeRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -39,25 +48,75 @@ class CollectRssFeedsUseCase(
      */
     @Transactional
     fun collectFromAllActiveSources(): CollectionResult {
-        val rssSources = channelRepository.findActiveBySourceType(SourceType.NEWS_OUTLET)
-            .filter { it.needsScraping() }
+        return collectFromAllActiveSourcesWithProgress(null, forceCollect = false)
+    }
 
-        if (rssSources.isEmpty()) {
-            log.debug("RSS 수집 대상 소스 없음")
-            return CollectionResult(0, 0, 0, emptyList())
+    /**
+     * 활성 RSS 소스 중 수집 주기가 지난 것들에서 기사 수집 (진행 상황 콜백 포함)
+     *
+     * @param onProgress 진행 상황 콜백
+     * @param forceCollect true이면 needsScraping() 필터를 무시하고 모든 활성 소스에서 수집
+     */
+    @Transactional
+    fun collectFromAllActiveSourcesWithProgress(
+        onProgress: ((RssCollectionProgress) -> Unit)?,
+        forceCollect: Boolean = false,
+    ): CollectionResult {
+        val allActiveSources = channelRepository.findActiveBySourceType(SourceType.NEWS_OUTLET)
+        val rssSources = if (forceCollect) {
+            allActiveSources
+        } else {
+            allActiveSources.filter { it.needsScraping() }
         }
 
-        log.info("===== RSS 피드 수집 시작: ${rssSources.size}개 소스 =====")
+        if (forceCollect) {
+            log.info("강제 수집 모드: needsScraping() 필터 무시, 전체 활성 소스 ${rssSources.size}개 대상")
+        }
+
+        val skippedSourceCount = allActiveSources.size - rssSources.size
+
+        if (rssSources.isEmpty()) {
+            log.debug("RSS 수집 대상 소스 없음 (활성: ${allActiveSources.size}개, 스킵: ${skippedSourceCount}개)")
+            return CollectionResult(
+                sourcesProcessed = 0,
+                totalCollected = 0,
+                totalSkipped = 0,
+                errors = emptyList(),
+                skippedSources = skippedSourceCount,
+                totalActiveSources = allActiveSources.size,
+                forceCollect = forceCollect,
+            )
+        }
+
+        log.info("===== RSS 피드 수집 시작: ${rssSources.size}개 소스 (활성: ${allActiveSources.size}개, 스킵: ${skippedSourceCount}개) =====")
 
         var totalCollected = 0
         var totalSkipped = 0
         val errors = mutableListOf<String>()
+        val sourceDetails = mutableListOf<SourceDetail>()
 
-        for (source in rssSources) {
+        for ((index, source) in rssSources.withIndex()) {
+            // 진행 상황 콜백
+            onProgress?.invoke(
+                RssCollectionProgress(
+                    totalSources = rssSources.size,
+                    processedSources = index,
+                    currentSource = source.name,
+                ),
+            )
+
             try {
                 val result = collectFromSource(source)
                 totalCollected += result.collected
                 totalSkipped += result.skipped
+                sourceDetails.add(
+                    SourceDetail(
+                        sourceId = source.id!!,
+                        sourceName = source.name,
+                        collected = result.collected,
+                        skipped = result.skipped,
+                    ),
+                )
                 log.info("RSS 수집 완료: ${source.name} — 신규 ${result.collected}건, 중복 ${result.skipped}건")
 
                 // 수집 완료 시간 업데이트
@@ -65,12 +124,39 @@ class CollectRssFeedsUseCase(
             } catch (e: Exception) {
                 val errorMsg = "[${source.name}] ${e.message}"
                 errors.add(errorMsg)
+                sourceDetails.add(
+                    SourceDetail(
+                        sourceId = source.id!!,
+                        sourceName = source.name,
+                        collected = 0,
+                        skipped = 0,
+                        error = e.message,
+                    ),
+                )
                 log.error("RSS 수집 실패: $errorMsg", e)
             }
         }
 
+        // 최종 진행 상황 콜백
+        onProgress?.invoke(
+            RssCollectionProgress(
+                totalSources = rssSources.size,
+                processedSources = rssSources.size,
+                currentSource = null,
+            ),
+        )
+
         log.info("===== RSS 피드 수집 완료: 총 ${totalCollected}건 수집, ${totalSkipped}건 중복, ${errors.size}건 오류 =====")
-        return CollectionResult(rssSources.size, totalCollected, totalSkipped, errors)
+        return CollectionResult(
+            sourcesProcessed = rssSources.size,
+            totalCollected = totalCollected,
+            totalSkipped = totalSkipped,
+            errors = errors,
+            sourceDetails = sourceDetails,
+            skippedSources = skippedSourceCount,
+            totalActiveSources = allActiveSources.size,
+            forceCollect = forceCollect,
+        )
     }
 
     /**
@@ -93,10 +179,15 @@ class CollectRssFeedsUseCase(
         }
 
         val body = response.body()
+        // 비표준 HTML 태그(<meta>, <script async> 등)를 포함하는 RSS 피드 처리
+        val sanitizedBody = sanitizeRssXml(body)
         val factory = DocumentBuilderFactory.newInstance()
         factory.isNamespaceAware = false
+        // XXE 방지
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false)
         val builder = factory.newDocumentBuilder()
-        val doc = builder.parse(body.byteInputStream())
+        val doc = builder.parse(sanitizedBody.byteInputStream())
         doc.documentElement.normalize()
 
         val rootTag = doc.documentElement.tagName
@@ -165,7 +256,11 @@ class CollectRssFeedsUseCase(
                 thumbnailUrl = item.thumbnailUrl,
             )
 
-            articleRepository.save(article)
+            val saved = articleRepository.save(article)
+
+            // 수집 즉시 분류 규칙 적용
+            classifyArticleByRules(saved)
+
             collected++
         }
 
@@ -403,6 +498,129 @@ class CollectRssFeedsUseCase(
         return null
     }
 
+    /**
+     * 수집된 기사에 분류 규칙을 적용하여 테마 매핑 + Article.category 업데이트
+     * - 우선순위가 가장 높은 (첫 번째) 매칭 테마의 slug로 ArticleCategory 결정
+     */
+    private fun classifyArticleByRules(article: Article) {
+        try {
+            val rules = categoryRuleRepository.findAllActiveOrderByPriority()
+            if (rules.isEmpty()) return
+
+            val articleId = article.id ?: return
+            val matchedThemes = mutableSetOf<Long>()
+            var primaryThemeId: Long? = null  // 최고 우선순위 매칭 테마
+
+            for (rule in rules) {
+                if (rule.matches(article.title, article.originalContent, article.channelId)) {
+                    if (rule.themeId in matchedThemes) continue
+                    if (articleThemeRepository.existsByArticleIdAndThemeId(articleId, rule.themeId)) continue
+
+                    val articleTheme = ArticleTheme.createFromRule(
+                        articleId = articleId,
+                        themeId = rule.themeId,
+                        ruleId = rule.id!!,
+                    )
+                    articleThemeRepository.save(articleTheme)
+                    matchedThemes.add(rule.themeId)
+
+                    // 첫 번째 매칭 = 최고 우선순위 테마
+                    if (primaryThemeId == null) {
+                        primaryThemeId = rule.themeId
+                    }
+
+                    categoryRuleRepository.save(rule.incrementMatchCount())
+                }
+            }
+
+            // 최고 우선순위 매칭 테마의 slug → ArticleCategory 업데이트
+            if (primaryThemeId != null) {
+                val theme = themeRepository.findById(primaryThemeId)
+                if (theme != null) {
+                    val newCategory = ArticleCategory.fromThemeSlug(theme.slug)
+                    if (newCategory != article.category) {
+                        articleRepository.save(article.updateCategory(newCategory))
+                        log.debug("기사 카테고리 변경: [${article.title.take(30)}] → ${newCategory.displayName}")
+                    }
+                }
+                log.debug("기사 자동 분류: [${article.title.take(30)}] → ${matchedThemes.size}개 테마")
+            }
+        } catch (e: Exception) {
+            log.warn("기사 자동 분류 실패: [${article.title.take(30)}] — ${e.message}")
+        }
+    }
+
+    /**
+     * 비표준 HTML 태그가 포함된 RSS XML을 정리
+     * - <meta ...> → 제거 (self-closing이 아닌 HTML void 태그)
+     * - <script ...>...</script> → 블록 전체 제거
+     * - <br>, <hr>, <img> → self-closing으로 변환
+     * - HTML void <link rel="..." href="..."> 태그만 self-closing (RSS <link>URL</link>는 보존)
+     * - CDATA 밖의 이스케이프되지 않은 & → &amp;로 변환
+     *
+     * 주의: RSS의 정상적인 <link>URL</link>는 건드리지 않음
+     */
+    private fun sanitizeRssXml(xml: String): String {
+        var result = xml
+        // <meta ...> 태그 제거 (self-closing이 아닌 것)
+        result = result.replace(Regex("<meta[^/]*?>"), "")
+        result = result.replace(Regex("</meta>"), "")
+        // <script ...>...</script> 블록 제거
+        result = result.replace(Regex("<script[^>]*>.*?</script>", RegexOption.DOT_MATCHES_ALL), "")
+        // <script ...> 닫히지 않은 태그도 제거
+        result = result.replace(Regex("<script[^>]*>"), "")
+        // <video ...>...</video> 블록 제거 (HTML boolean 속성이 XML에서 유효하지 않음)
+        result = result.replace(Regex("<video[^>]*>.*?</video>", RegexOption.DOT_MATCHES_ALL), "")
+        result = result.replace(Regex("<video[^>]*>"), "")
+        // <iframe ...>...</iframe> 블록 제거
+        result = result.replace(Regex("<iframe[^>]*>.*?</iframe>", RegexOption.DOT_MATCHES_ALL), "")
+        result = result.replace(Regex("<iframe[^>]*>"), "")
+        // HTML void <link rel="..." ...> 태그만 self-closing (속성이 있는 것만)
+        // RSS의 <link>http://...</link>는 속성이 없으므로 매칭 안됨
+        result = result.replace(Regex("<link\\s+([^>]*?)(?<!/)>"), "<link $1/>")
+        // <br>, <hr>, <img> self-closing 변환
+        result = result.replace(Regex("<(br|hr)(\\s[^/]*?)?>"), "<$1$2/>")
+        // <img ...> 태그: self-closing으로 변환하고 </img> 제거
+        result = result.replace(Regex("<img([^>]*?)(?<!/)>"), "<img$1/>")
+        result = result.replace(Regex("</img>"), "")
+        // <input ...> 태그도 self-closing
+        result = result.replace(Regex("<input([^>]*?)(?<!/)>"), "<input$1/>")
+        result = result.replace(Regex("</input>"), "")
+        // HTML 블록/인라인 태그 제거 (RSS/Atom에 불필요한 HTML 요소)
+        // <div ...>, </div>, <span ...>, </span>, <form ...>, </form>,
+        // <section>, <article>, <aside>, <nav>, <header>, <footer>, <main>,
+        // <figure>, <figcaption>, <button>, <label>, <fieldset>,
+        // <table>, <thead>, <tbody>, <tr>, <td>, <th>,
+        // <ul>, <ol>, <li>, <dl>, <dt>, <dd>,
+        // <strong>, <em>, <b>, <i>, <u>, <small>, <sup>, <sub>, <s>, <del>, <ins>
+        val htmlBlockTags = listOf(
+            "div", "span", "form", "section", "article", "aside", "nav",
+            "header", "footer", "main", "figure", "figcaption",
+            "button", "label", "fieldset", "legend", "select", "option", "optgroup", "textarea",
+            "table", "thead", "tbody", "tfoot", "tr", "td", "th", "caption", "colgroup", "col",
+            "ul", "ol", "li", "dl", "dt", "dd",
+            "strong", "em", "b", "i", "u", "small", "sup", "sub", "s", "del", "ins",
+            "abbr", "cite", "code", "pre", "blockquote",
+            "details", "summary", "dialog", "noscript",
+        )
+        val htmlTagPattern = htmlBlockTags.joinToString("|")
+        result = result.replace(Regex("<(?:$htmlTagPattern)(\\s[^>]*)?>", RegexOption.IGNORE_CASE), "")
+        result = result.replace(Regex("</(?:$htmlTagPattern)>", RegexOption.IGNORE_CASE), "")
+        // <a href="...">...</a> — 앵커 태그 내용은 보존하되 태그 자체만 제거
+        result = result.replace(Regex("<a\\s[^>]*>", RegexOption.IGNORE_CASE), "")
+        result = result.replace(Regex("</a>", RegexOption.IGNORE_CASE), "")
+        // <p ...>, </p> 태그 제거
+        result = result.replace(Regex("<p(\\s[^>]*)?>", RegexOption.IGNORE_CASE), "")
+        result = result.replace(Regex("</p>", RegexOption.IGNORE_CASE), "")
+        // <style ...>...</style> 블록 제거
+        result = result.replace(Regex("<style[^>]*>.*?</style>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
+        result = result.replace(Regex("<style[^>]*>", RegexOption.IGNORE_CASE), "")
+        // CDATA 밖의 이스케이프되지 않은 & 처리
+        // &로 시작하되 이미 &amp; &lt; &gt; &quot; &apos; &#... 형태가 아닌 것만 변환
+        result = result.replace(Regex("&(?!amp;|lt;|gt;|quot;|apos;|#)"), "&amp;")
+        return result
+    }
+
     companion object {
         /** RSS 요약이 이 길이보다 짧으면 기사 페이지에서 본문 추출 시도 */
         private const val MIN_CONTENT_LENGTH_FOR_SCRAPE = 200
@@ -477,6 +695,25 @@ data class CollectionResult(
     val totalCollected: Int,
     val totalSkipped: Int,
     val errors: List<String>,
+    /** 소스별 상세 수집 결과 */
+    val sourceDetails: List<SourceDetail> = emptyList(),
+    /** 수집 대상에서 needsScraping() 필터로 제외된 소스 수 */
+    val skippedSources: Int = 0,
+    /** 전체 활성 소스 수 */
+    val totalActiveSources: Int = 0,
+    /** 강제 수집 모드 여부 */
+    val forceCollect: Boolean = false,
+)
+
+/**
+ * 소스별 상세 수집 결과
+ */
+data class SourceDetail(
+    val sourceId: Long,
+    val sourceName: String,
+    val collected: Int,
+    val skipped: Int,
+    val error: String? = null,
 )
 
 /**

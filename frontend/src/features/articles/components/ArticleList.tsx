@@ -20,10 +20,9 @@ export const ArticleList = () => {
   // 무한 스크롤 모드 (전체 뉴스 + 카테고리 필터 모두 지원)
   const infiniteQuery = useArticleInfiniteList(20, category);
 
-  // 키워드 검색 모드
+  // 키워드 검색 모드 (카테고리는 무한 스크롤에서 처리하므로 여기서 제외)
   const searchQuery = useArticleSearch({
     keyword: keyword || undefined,
-    category: category || undefined,
   });
 
   // 무한 스크롤 감지

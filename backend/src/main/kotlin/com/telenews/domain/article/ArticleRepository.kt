@@ -17,6 +17,7 @@ interface ArticleRepository {
     fun findByStatus(status: ArticleStatus, pageable: Pageable): Page<Article>
     fun findByStatusIn(statuses: List<ArticleStatus>, pageable: Pageable): Page<Article>
     fun findDrafts(): List<Article>
+    fun findAllByStatusIn(statuses: List<ArticleStatus>): List<Article>
     fun save(article: Article): Article
     fun saveAll(articles: List<Article>): List<Article>
     fun deleteById(id: Long)

@@ -3,6 +3,17 @@ import type { ApiResponse } from '@/entities/common';
 import type { AdminArticle, CurationQueueResponse, CurationStats } from '@/entities/article';
 
 /**
+ * 소스별 상세 수집 결과
+ */
+export interface SourceDetail {
+  sourceId: number;
+  sourceName: string;
+  collected: number;
+  skipped: number;
+  error: string | null;
+}
+
+/**
  * RSS 수집 결과 타입
  */
 export interface CollectionResult {
@@ -10,6 +21,41 @@ export interface CollectionResult {
   totalCollected: number;
   totalSkipped: number;
   errors: string[];
+  /** 소스별 상세 수집 결과 */
+  sourceDetails: SourceDetail[];
+  /** needsScraping() 필터로 제외된 소스 수 */
+  skippedSources: number;
+  /** 전체 활성 소스 수 */
+  totalActiveSources: number;
+  /** 강제 수집 모드 여부 */
+  forceCollect: boolean;
+}
+
+/**
+ * RSS 수집 진행 상황
+ */
+export interface RssCollectionProgress {
+  totalSources: number;
+  processedSources: number;
+  currentSource: string | null;
+}
+
+/**
+ * RSS 수집 Job 상태
+ */
+export type RssJobStatus = 'IDLE' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+
+/**
+ * RSS 수집 Job 전체 상태
+ */
+export interface RssCollectionJob {
+  jobId: string | null;
+  status: RssJobStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  progress: RssCollectionProgress;
+  result: CollectionResult | null;
+  errorMessage: string | null;
 }
 
 /**
@@ -110,9 +156,15 @@ export const curationApi = {
       .patch<ApiResponse<AdminArticle>>(`/api/v1/admin/articles/${id}/note`, data)
       .then((res) => res.data),
 
-  /** RSS 뉴스 수동 수집 트리거 */
-  collectRss: () =>
+  /** RSS 뉴스 비동기 수집 트리거 (수동 수집 시 force=true로 모든 활성 소스 대상) */
+  collectRss: (force = true) =>
     apiClient
-      .post<ApiResponse<CollectionResult>>('/api/v1/admin/rss/collect')
+      .post<ApiResponse<RssCollectionJob>>(`/api/v1/admin/rss/collect?force=${force}`)
+      .then((res) => res.data),
+
+  /** RSS 수집 상태 조회 */
+  getRssCollectionStatus: () =>
+    apiClient
+      .get<ApiResponse<RssCollectionJob>>('/api/v1/admin/rss/collect/status')
       .then((res) => res.data),
 };

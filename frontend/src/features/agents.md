@@ -2,7 +2,7 @@
 
 **패턴**: Feature-Sliced Design (FSD)  
 **규칙**: 각 feature 폴더는 `api/`, `components/`, `hooks/`, `stores/` 하위 구조를 가짐  
-**최종 업데이트**: 2026-03-13
+**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 안정화 + 무한스크롤 수정 + 토스트 개선)
 
 ---
 
@@ -190,7 +190,7 @@ detail(id) → ['channels', 'detail', id]
 | `putOnHold(id, data)` | PATCH | `/api/v1/admin/articles/{id}/hold` | 보류 |
 | `editArticle(id, data)` | PATCH | `/api/v1/admin/articles/{id}/edit` | 아티클 편집 |
 | `updateEditorNote(id, data)` | PATCH | `/api/v1/admin/articles/{id}/note` | 편집자 노트 수정 |
-| `collectRss()` | POST | `/api/v1/admin/rss/collect` | 수동 RSS 피드 수집 실행 |
+| `collectRss()` | POST | `/api/v1/admin/rss/collect?force=true` | 수동 RSS 피드 수집 실행 (force=true: needsScraping 바이패스) |
 
 ### hooks/useCuration.ts ✅
 
@@ -206,7 +206,7 @@ detail(id) → ['channels', 'detail', id]
 | `useHoldArticle()` | `useMutation` | invalidate + toast | 보류 |
 | `useEditArticle()` | `useMutation` | invalidate + toast | 편집 |
 | `useUpdateEditorNote()` | `useMutation` | invalidate + toast | 편집자 노트 수정 |
-| `useCollectRss()` | `useMutation` | invalidate + toast | 수동 RSS 피드 수집 |
+| `useCollectRss()` | `useMutation` | invalidate + toast.loading→toast.success | 수동 RSS 피드 수집 (force=true, 상세 결과 표시) |
 
 **Query Key 팩토리 — `curationKeys`:**
 ```
@@ -233,6 +233,68 @@ stats()        → ['curation', 'stats']
 | `ON_HOLD` | 보류 |
 | `PUBLISHED` | 발행됨 |
 | `REJECTED` | 반려됨 |
+
+---
+
+## classification/ — 분류 규칙 관리 기능 ✅
+
+### api/classificationApi.ts ✅
+
+| 메서드 | HTTP | 경로 | 설명 |
+|--------|------|------|------|
+| `getAllRules()` | GET | `/api/v1/admin/classification/rules` | 전체 규칙 목록 |
+| `getRuleById(id)` | GET | `/api/v1/admin/classification/rules/{id}` | 규칙 상세 |
+| `createRule(data)` | POST | `/api/v1/admin/classification/rules` | 규칙 생성 |
+| `updateRule(id, data)` | PUT | `/api/v1/admin/classification/rules/{id}` | 규칙 수정 |
+| `toggleRule(id)` | PATCH | `/api/v1/admin/classification/rules/{id}/toggle` | 활성/비활성 토글 |
+| `deleteRule(id)` | DELETE | `/api/v1/admin/classification/rules/{id}` | 규칙 삭제 |
+| `classifyUnclassifiedArticles()` | POST | `/api/v1/admin/classification/classify` | 미분류 기사 일괄 분류 |
+| `classifyArticle(articleId)` | POST | `/api/v1/admin/classification/classify/{articleId}` | 단일 기사 분류 |
+| `getClassificationStats()` | GET | `/api/v1/admin/classification/stats` | 분류 통계 |
+
+### hooks/useClassification.ts ✅
+
+| Hook | 타입 | 성공 시 동작 | 설명 |
+|------|------|------------|------|
+| `useClassificationRules()` | `useQuery` | — | 전체 규칙 목록 (staleTime: 30초) |
+| `useClassificationStats()` | `useQuery` | — | 분류 통계 (staleTime: 30초) |
+| `useCreateRule()` | `useMutation` | invalidate + toast.success | 규칙 생성 |
+| `useUpdateRule()` | `useMutation` | invalidate + toast.success | 규칙 수정 |
+| `useToggleRule()` | `useMutation` | invalidate + toast.success | 규칙 토글 |
+| `useDeleteRule()` | `useMutation` | invalidate + toast.success | 규칙 삭제 |
+| `useClassifyArticles()` | `useMutation` | invalidate + toast.success | 일괄 분류 |
+| `useClassifySingleArticle()` | `useMutation` | invalidate + toast.success | 단건 분류 |
+
+**Query Key 팩토리 — `classificationKeys`:**
+```
+all       → ['classification']
+rules()   → ['classification', 'rules']
+rule(id)  → ['classification', 'rules', id]
+stats()   → ['classification', 'stats']
+```
+
+### components/ ✅
+
+| 컴포넌트 | 설명 |
+|----------|------|
+| `ClassificationRuleManager` | 분류 규칙 메인 컨테이너 (통계 카드 + 일괄 분류 버튼 + 규칙 카드 목록 + 생성/수정 다이얼로그) |
+| `RuleCard` (내부) | 개별 규칙 카드 — 이름, 타입 아이콘, 테마 배지, 우선순위, 매칭 수, 활성/비활성 토글, 수정/삭제 버튼 |
+| `CreateRuleDialog` (내부) | 규칙 생성 다이얼로그 — react-hook-form + Zod, ruleType에 따라 동적 config 폼 |
+| `EditRuleDialog` (내부) | 규칙 수정 다이얼로그 — 기존 값 pre-fill |
+| `RuleTypeIcon` (내부) | 규칙 타입별 아이콘 (KEYWORD→Tags, SOURCE_BASED→Database, AI_PROMPT→Brain) |
+| `RuleConfigDisplay` (내부) | 규칙 config 상세 표시 (키워드 태그, 소스 ID 목록 등) |
+
+**CreateRuleDialog 유효성 규칙 (Zod):**
+| 필드 | 규칙 |
+|------|------|
+| `name` | `min(1) + max(200)` |
+| `ruleType` | `enum: KEYWORD, SOURCE_BASED` |
+| `themeId` | `number, min(1)` |
+| `priority` | `number, min(1), max(1000)`, 기본 100 |
+| `keywords` (KEYWORD) | 쉼표 구분 문자열 → 배열 변환 |
+| `matchField` (KEYWORD) | `enum: TITLE_ONLY, CONTENT_ONLY, TITLE_AND_CONTENT` |
+| `matchMode` (KEYWORD) | `enum: OR, AND` |
+| `sourceIds` (SOURCE_BASED) | 쉼표 구분 숫자 → 배열 변환 |
 
 ---
 

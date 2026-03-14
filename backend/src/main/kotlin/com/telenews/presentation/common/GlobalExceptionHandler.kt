@@ -31,7 +31,10 @@ class GlobalExceptionHandler {
             is DomainException.NewsOutletAlreadyExists,
             is DomainException.StockAlreadyExists,
             is DomainException.ThemeAlreadyExists,
-            is DomainException.ThemeSlugAlreadyExists -> HttpStatus.CONFLICT
+            is DomainException.ThemeSlugAlreadyExists,
+            is DomainException.CategoryRuleAlreadyExists -> HttpStatus.CONFLICT
+
+            is DomainException.CategoryRuleNotFound -> HttpStatus.NOT_FOUND
 
             is DomainException.InvalidChannelUrl,
             is DomainException.InvalidArticleTransition,

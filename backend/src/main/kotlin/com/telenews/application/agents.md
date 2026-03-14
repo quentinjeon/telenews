@@ -2,7 +2,7 @@
 
 **레이어**: 애플리케이션 (유즈케이스)  
 **의존성**: Domain 레이어만 의존 (Infrastructure, Presentation 의존 금지)  
-**최종 업데이트**: 2026-03-13 (Phase 2.5 — RSS + 큐레이션 + 테마)
+**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 안정화 + forceCollect + XML sanitize)
 
 ---
 
@@ -145,16 +145,62 @@
 
 | 항목 | 설명 |
 |------|------|
-| **역할** | RSS 피드 자동/수동 수집 — RSS 2.0 + Atom 지원 |
-| **의존성** | `ChannelRepository`, `ArticleRepository` |
-| **HTTP** | `HttpClient` (JDK 11+), 30초 타임아웃 |
+| **역할** | RSS 피드 자동/수동 수집 — RSS 2.0 + Atom 지원 + **기사 본문 스크래핑** |
+| **의존성** | `ChannelRepository`, `ArticleRepository`, **JSoup** |
+| **HTTP** | `HttpClient` (JDK 11+ RSS), **JSoup** (기사 페이지 본문 추출) |
 
 | 메서드 | 설명 |
 |--------|------|
-| `collectFromAllActiveSources()` | 모든 활성 RSS 소스에서 수집 → `CollectionResult` |
+| `collectFromAllActiveSourcesWithProgress(forceCollect, onProgress)` | 모든 활성 RSS 소스에서 수집 → `CollectionResult` (forceCollect=true: needsScraping 바이패스) |
 | `collectFromSource(source)` | 단일 소스 수집 → `SourceCollectionResult` |
+| `extractArticleContent(url)` | 기사 URL에서 본문 텍스트 추출 (JSoup) |
+| `classifyArticleByRules(article)` | 수집된 기사에 분류 규칙 적용 + Article.category 자동 설정 |
+| `sanitizeRssXml(xml)` | RSS XML 전처리 — HTML 블록 태그 60종+ 제거, & 이스케이프 |
 
-**CollectionResult:** `sourcesProcessed`, `totalCollected`, `totalSkipped`, `errors`
+**기사 본문 추출 전략:**
+1. RSS `description`이 200자 미만이면 → 기사 URL 방문
+2. `<article>`, `[itemprop=articleBody]`, 본문 CSS 클래스 순으로 본문 추출
+3. 최후 수단: 가장 긴 `<p>` 집합 (100자 이상)
+4. 추출 실패 시 RSS `description` 원본 사용
+
+**sanitizeRssXml() 처리:**
+- `<script>`, `<style>`, `<iframe>`, `<video>` 블록 전체 제거
+- HTML 블록/인라인 태그 60종+ 제거 (div, span, form, select, option 등)
+- `<img>`, `<input>` → self-closing 변환
+- `&` → `&amp;` (이미 이스케이프된 엔티티 제외)
+
+**CollectionResult:** `sourcesProcessed`, `totalCollected`, `totalSkipped`, `errors`, `sourceDetails`, `skippedSources`, `totalActiveSources`, `forceCollect`
+
+### usecase/RssCollectionJobService.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 비동기 RSS 수집 Job 상태 관리 (인메모리) |
+| **의존성** | `RssCollectionAsyncExecutor` |
+| **상태 관리** | `AtomicReference<RssCollectionJob>` + CAS 동시성 제어 |
+
+| 메서드 | 설명 |
+|--------|------|
+| `getStatus()` | 현재 Job 상태 조회 (5분 경과 시 IDLE 자동 전환) |
+| `startCollection(forceCollect)` | 수집 작업 시작 → jobId 반환 (이미 실행 중이면 null, forceCollect: needsScraping 바이패스) |
+
+**상태 전이:**
+```
+IDLE → RUNNING → COMPLETED → (5분 후) → IDLE
+                → FAILED → (재시도 or 5분 후) → IDLE/RUNNING
+```
+
+### usecase/RssCollectionAsyncExecutor.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | @Async RSS 수집 실행 (별도 빈으로 분리하여 셀프-호출 방지) |
+| **의존성** | `CollectRssFeedsUseCase` |
+| **Executor** | `rssCollectionExecutor` (ThreadPool 1개, 동시 1개 실행) |
+
+| 메서드 | 설명 |
+|--------|------|
+| `executeCollectionAsync(jobId, currentJob, forceCollect)` | 비동기 RSS 수집 + 진행 상황 콜백 (forceCollect 전달) |
 
 ### port/AiSummarizerPort.kt ✅ (인터페이스)
 
@@ -195,3 +241,64 @@
 | `getThemesBySource(sourceId)` | 소스에 매핑된 테마 목록 |
 | `assignThemesToSource(sourceId, themeIds)` | 소스-테마 매핑 교체 |
 | `getThemesByArticle(articleId)` | 아티클에 매핑된 테마 목록 |
+
+---
+
+## classification/ — 분류 규칙 유즈케이스
+
+### usecase/ManageCategoryRuleUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 분류 규칙 CRUD 관리 |
+| **의존성** | `CategoryRuleRepository`, `ThemeRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `getAllRules()` | 전체 규칙 목록 조회 |
+| `getRuleById(id)` | 규칙 상세 조회 |
+| `getRulesByTheme(themeId)` | 테마별 규칙 목록 |
+| `createKeywordRule(command)` | 키워드 기반 규칙 생성 |
+| `createSourceBasedRule(command)` | 소스 기반 규칙 생성 |
+| `createRule(command)` | 범용 규칙 생성 (타입별 분기) |
+| `updateRule(id, command)` | 규칙 수정 |
+| `deleteRule(id)` | 규칙 삭제 |
+| `toggleRule(id)` | 규칙 활성/비활성 토글 |
+
+### usecase/ClassifyArticleUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 분류 규칙을 기사에 적용 (단일/일괄) |
+| **의존성** | `CategoryRuleRepository`, `ArticleRepository`, `ArticleThemeRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `classifyArticle(articleId)` | 단일 기사 분류 → `ClassificationResult` |
+| `classifyUnclassifiedArticles()` | DRAFT 상태 미분류 기사 일괄 분류 → `ClassificationStats` |
+| `reclassifyAllArticles()` | 전체 기사 재분류 (발행 포함) + Article.category 동기화 |
+| `getClassificationStats()` | 분류 통계 — totalClassified=유니크 기사 수, totalMappings=1:N 매핑 수 |
+
+**분류 파이프라인:**
+```
+1. 기존 RULE 태깅 삭제 (deleteByArticleIdAndTaggedBy)
+2. 활성 규칙을 우선순위순으로 조회
+3. 각 규칙의 matches(article) 실행
+4. 매칭된 규칙에 대해 ArticleTheme 생성
+5. 규칙 matchCount 증가
+6. 결과 저장 및 반환
+```
+
+### dto/ClassificationDtos.kt ✅
+
+| DTO | 용도 | 핵심 필드 |
+|-----|------|-----------|
+| `CreateRuleCommand` | 범용 규칙 생성 | name, description, ruleType, themeId, priority, config(Map) |
+| `CreateKeywordRuleCommand` | 키워드 규칙 생성 | name, description, themeId, priority, keywords, matchField, matchMode |
+| `CreateSourceBasedRuleCommand` | 소스 기반 규칙 생성 | name, description, themeId, priority, sourceIds |
+| `UpdateRuleCommand` | 규칙 수정 | name?, description?, priority?, isActive?, config? |
+| `ClassificationResult` | 분류 결과 | totalProcessed, classified, unclassified, byTheme(Map) |
+| `ClassificationStats` | 분류 통계 | totalRules, activeRules, totalClassified(유니크), unclassifiedArticles, totalMappings(1:N), byTheme |
+| `ThemeClassificationStat` | 테마별 통계 | themeId, themeName, ruleCount, classifiedCount |

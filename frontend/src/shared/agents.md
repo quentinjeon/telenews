@@ -2,7 +2,7 @@
 
 **역할**: 여러 Feature에서 공통으로 사용하는 API 클라이언트, 레이아웃, 유틸리티, 커스텀 훅  
 **의존 규칙**: `shared/`는 `features/`에 의존 **금지** (역방향 의존)  
-**최종 업데이트**: 2026-03-13
+**최종 업데이트**: 2026-03-14 (Phase 2.8 — useIntersectionObserver callback ref 패턴 리팩터링)
 
 ---
 
@@ -113,7 +113,7 @@ function useDebounce<T>(value: T, delay?: number): T
 ```typescript
 function useIntersectionObserver<T extends HTMLElement>(
   options?: { threshold?: number; rootMargin?: string }
-): { ref: RefObject<T | null>; isIntersecting: boolean }
+): { ref: (node: T | null) => void; isIntersecting: boolean }
 ```
 
 | 옵션 | 기본값 | 설명 |
@@ -121,6 +121,8 @@ function useIntersectionObserver<T extends HTMLElement>(
 | `threshold` | 0.1 | 요소 가시 비율 |
 | `rootMargin` | `'100px'` | 미리 감지 마진 |
 
+**구현 패턴:** callback ref — `useCallback`으로 DOM 노드 변경 시 IntersectionObserver 자동 재생성  
+**이전 패턴 (버그):** `useRef` + `useEffect` — 조건부 렌더링 시 ref가 null로 남아 observer 미등록  
 **용도:** `ArticleList` 무한 스크롤 — 바닥 감지용 sentinel div에 ref 바인딩
 
 ---

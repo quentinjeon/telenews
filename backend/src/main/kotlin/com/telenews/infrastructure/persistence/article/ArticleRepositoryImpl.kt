@@ -53,6 +53,10 @@ class ArticleRepositoryImpl(
         jpaRepository.findAllByStatus(ArticleStatus.DRAFT)
             .map { it.toDomain() }
 
+    override fun findAllByStatusIn(statuses: List<ArticleStatus>): List<Article> =
+        jpaRepository.findAllByStatusIn(statuses)
+            .map { it.toDomain() }
+
     override fun save(article: Article): Article {
         val entity = ArticleEntity.fromDomain(article)
         return jpaRepository.save(entity).toDomain()

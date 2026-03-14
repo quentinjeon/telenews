@@ -2,7 +2,7 @@
 
 **레이어**: 도메인 (가장 안쪽 레이어)  
 **의존성**: 없음 (순수 Kotlin, 프레임워크 의존 금지)  
-**최종 업데이트**: 2026-03-13
+**최종 업데이트**: 2026-03-14 (Phase 2.7 — 분류 규칙 도메인 + Article.category 동기화)
 
 ---
 
@@ -33,6 +33,7 @@
 | | `putOnHold(note)` — 보류 (→ ON_HOLD) |
 | | `updateEditorNote(note)` — 편집자 노트 수정 |
 | | `editContent(title?, summary?, category?)` — 큐레이션 중 편집 |
+|| | `updateCategory(newCategory)` — 분류 규칙 결과로 카테고리 업데이트 |
 | | `archive()` — 보관 처리 |
 | | `isHighImportance()` — 중요도 ≥ 0.7 판단 |
 | **불변 규칙** | `importanceScore`는 `coerceIn(0.0, 1.0)` 범위 제한 |
@@ -45,6 +46,7 @@
 | **타입** | `enum class ArticleCategory(val displayName: String)` |
 | **값** | ECONOMY, STOCK, CRYPTO, FOREX, REAL_ESTATE, TECH, STARTUP, POLITICS, GLOBAL, OTHERS |
 | **메서드** | `fromString(value)` — 문자열 → enum 변환 (기본값 OTHERS) |
+|| | `fromThemeSlug(slug)` — 테마 slug → ArticleCategory 매핑 (economy→ECONOMY, tech→TECH 등) |
 
 ### ArticleStatus.kt ✅ (7단계 큐레이션 워크플로우)
 
@@ -67,6 +69,7 @@
 | `findByStatus(status, pageable)` | `Page<Article>` | 상태별 조회 |
 | `findByStatusIn(statuses, pageable)` | `Page<Article>` | 복수 상태 조회 |
 | `findDrafts()` | `List<Article>` | 초안 목록 |
+|| `findAllArticles()` | `List<Article>` | 전체 기사 목록 (재분류용) |
 | `save(article)` | `Article` | 저장/수정 |
 | `saveAll(articles)` | `List<Article>` | 일괄 저장 |
 | `deleteById(id)` | `Unit` | 삭제 |
@@ -203,6 +206,97 @@
 
 ---
 
+## classification/ — 분류 규칙 도메인 ✅
+
+### CategoryRule.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class CategoryRule` |
+| **핵심 필드** | `id`, `name`, `description`, `ruleType`, `themeId`, `priority`, `isActive`, `config`, `matchCount`, `createdAt`, `updatedAt` |
+| **행위 메서드** | `update(name?, description?, priority?, config?)` — 규칙 수정 |
+| | `activate()` — 활성화 |
+| | `deactivate()` — 비활성화 |
+| | `toggle()` — 활성/비활성 토글 |
+| | `incrementMatchCount()` — 매칭 카운트 증가 |
+| | `matches(article)` — 아티클이 규칙에 매칭되는지 검사 |
+| **매칭 전략** | KEYWORD: title/content에서 키워드 포함 여부 (AND/OR 모드) |
+| | SOURCE_BASED: 소스 ID 목록 매칭 |
+| | AI_PROMPT: 향후 구현 예정 |
+
+### RuleType.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class RuleType` |
+| **값** | KEYWORD, SOURCE_BASED, AI_PROMPT |
+
+### RuleConfig.kt ✅ (sealed class)
+
+| 서브타입 | 필드 | 설명 |
+|----------|------|------|
+| `KeywordConfig` | `keywords: List<String>`, `matchField: MatchField`, `matchMode: MatchMode` | 키워드 기반 분류 |
+| `SourceBasedConfig` | `sourceIds: List<Long>` | 소스(채널) ID 기반 분류 |
+| `AiPromptConfig` | `prompt: String`, `threshold: Double` | AI 프롬프트 기반 분류 (향후) |
+
+### MatchField.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class MatchField` |
+| **값** | TITLE_ONLY, CONTENT_ONLY, TITLE_AND_CONTENT |
+
+### MatchMode.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class MatchMode` |
+| **값** | OR (하나 이상 매칭), AND (모두 매칭) |
+
+### CategoryRuleRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findById(id)` | `CategoryRule?` | 단건 조회 |
+| `findAll()` | `List<CategoryRule>` | 전체 목록 |
+| `findAllActive()` | `List<CategoryRule>` | 활성 규칙 목록 |
+| `findByThemeId(themeId)` | `List<CategoryRule>` | 테마별 규칙 |
+| `findAllActiveOrderByPriority()` | `List<CategoryRule>` | 활성 규칙 (우선순위순) |
+| `save(rule)` | `CategoryRule` | 저장/수정 |
+| `deleteById(id)` | `Unit` | 삭제 |
+| `existsByName(name)` | `Boolean` | 이름 중복 체크 |
+
+### ArticleTheme.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class ArticleTheme` |
+| **핵심 필드** | `id`, `articleId`, `themeId`, `taggedBy`, `confidence`, `ruleId`, `createdAt` |
+| **팩토리 메서드** | `createFromRule(articleId, themeId, ruleId, confidence)` — 규칙에 의한 태깅 |
+| | `createByAdmin(articleId, themeId)` — 관리자 수동 태깅 |
+
+### TaggedBy.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class TaggedBy` |
+| **값** | AI, ADMIN, RULE |
+
+### ArticleThemeRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findByArticleId(articleId)` | `List<ArticleTheme>` | 아티클별 테마 매핑 |
+| `findByThemeId(themeId)` | `List<ArticleTheme>` | 테마별 아티클 매핑 |
+| `save(articleTheme)` | `ArticleTheme` | 저장 |
+| `saveAll(articleThemes)` | `List<ArticleTheme>` | 일괄 저장 |
+| `deleteByArticleId(articleId)` | `Unit` | 아티클 매핑 전체 삭제 |
+| `deleteByArticleIdAndTaggedBy(articleId, taggedBy)` | `Unit` | 태깅 주체별 삭제 |
+| `existsByArticleIdAndThemeId(articleId, themeId)` | `Boolean` | 매핑 존재 확인 |
+| `countByThemeId(themeId)` | `Long` | 테마별 매핑 건수 |
+
+---
+
 ## stock/ — 종목 도메인 ✅
 
 ### StockTag.kt ✅
@@ -245,5 +339,7 @@
 | `ThemeSlugAlreadyExists(slug)` | `THEME_SLUG_ALREADY_EXISTS` | 슬러그 중복 |
 | `StockNotFound(id)` | `STOCK_NOT_FOUND` | 종목 없음 |
 | `StockAlreadyExists(code)` | `STOCK_ALREADY_EXISTS` | 종목 중복 |
+| `CategoryRuleNotFound(id)` | `CATEGORY_RULE_NOT_FOUND` | 분류 규칙 없음 |
+| `CategoryRuleAlreadyExists(name)` | `CATEGORY_RULE_ALREADY_EXISTS` | 분류 규칙 이름 중복 |
 | `Unauthorized(reason)` | `UNAUTHORIZED` | 인증 필요 |
 | `AccessDenied(reason)` | `ACCESS_DENIED` | 권한 없음 |

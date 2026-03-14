@@ -2,7 +2,7 @@
 
 **레이어**: 인프라스트럭처 (외부 시스템 연결)  
 **의존성**: Domain, Application 레이어 의존  
-**최종 업데이트**: 2026-03-13
+**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 안정화, 스케줄러 10분, 소스 교체)
 
 ---
 
@@ -84,6 +84,42 @@
 
 **유니크 제약:** `(channel_id, telegram_message_id)` — 중복 메시지 방지
 
+### persistence/classification/ ✅
+
+| 파일 | 역할 |
+|------|------|
+| `CategoryRuleEntity.kt` | JPA `@Entity` (category_rules 테이블) |
+| `CategoryRuleJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `CategoryRuleRepositoryImpl.kt` | `CategoryRuleRepository` 포트 구현체 |
+| `ArticleThemeEntity.kt` | JPA `@Entity` (article_themes 테이블) |
+| `ArticleThemeJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `ArticleThemeRepositoryImpl.kt` | `ArticleThemeRepository` 포트 구현체 |
+
+**CategoryRuleEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `name` | `name` | `VARCHAR(200)` UNIQUE |
+| `description` | `description` | `TEXT` |
+| `ruleType` | `rule_type` | `VARCHAR(50)` ENUM |
+| `themeId` | `theme_id` | `BIGINT` FK |
+| `priority` | `priority` | `INT` (기본 100) |
+| `isActive` | `is_active` | `BOOLEAN` (기본 true) |
+| `config` | `config` | `JSON` (ObjectMapper 직렬화) |
+| `matchCount` | `match_count` | `BIGINT` (기본 0) |
+
+**ArticleThemeEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `articleId` | `article_id` | `BIGINT` FK |
+| `themeId` | `theme_id` | `BIGINT` FK |
+| `taggedBy` | `tagged_by` | `VARCHAR(20)` ENUM |
+| `confidence` | `confidence` | `DOUBLE` |
+| `ruleId` | `rule_id` | `BIGINT` FK (nullable) |
+
+**RuleConfig JSON 변환:** `ObjectMapper`로 sealed class `RuleConfig` ↔ JSON 직렬화/역직렬화
+
 ---
 
 ## telegram/ — 텔레그램 Bot API 어댑터
@@ -144,7 +180,7 @@
 | 항목 | 설명 |
 |------|------|
 | **역할** | 주기적 텔레그램 스크래핑 + RSS 수집 + AI 처리 실행 |
-| **의존성** | `ScrapeChannelsUseCase`, `ProcessArticleUseCase`, `CollectRssFeedsUseCase` |
+| **의존성** | `ScrapeChannelsUseCase`, `ProcessArticleUseCase`, `RssCollectionJobService` |
 | **어노테이션** | `@Component`, `@Scheduled` |
 
 | 스케줄 메서드 | 주기 | 환경변수 | 실행 내용 |

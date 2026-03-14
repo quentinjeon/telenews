@@ -3,7 +3,7 @@
 **프레임워크**: Next.js App Router  
 **렌더링 기본**: CSR (`'use client'` 컴포넌트 중심)  
 **인증 보호**: `(admin)` 그룹 → `useAuthStore` 기반 클라이언트 가드  
-**최종 업데이트**: 2026-03-13
+**최종 업데이트**: 2026-03-14 (Phase 2.7 — 분류 규칙 관리 라우트 추가)
 
 ---
 
@@ -17,6 +17,7 @@
 /(admin)/dashboard/channels     → (admin)/dashboard/channels/page.tsx  (소스·테마 관리)
 /(admin)/dashboard/themes      → (admin)/dashboard/themes/page.tsx    (→ /dashboard/channels 리다이렉트)
 /(admin)/dashboard/curation    → (admin)/dashboard/curation/page.tsx  (뉴스 큐레이션)
+/(admin)/dashboard/classification → (admin)/dashboard/classification/page.tsx (분류 규칙 관리)
 ```
 
 ---
@@ -104,6 +105,7 @@
 | `/dashboard` | 대시보드 | LayoutDashboard |
 | `/dashboard/channels` | 소스·테마 관리 | Radio |
 | `/dashboard/curation` | 뉴스 큐레이션 | FileSearch |
+| `/dashboard/classification` | 분류 규칙 관리 | ListTree |
 
 ### dashboard/page.tsx ✅
 
@@ -156,6 +158,17 @@
 | **기능** | 수동 RSS 수집(수집하기 버튼), 검토 시작, 발행, 반려(사유 입력), 보류(노트 입력), 일괄 발행, 상태별 필터링, 페이지네이션 |
 | **헤더 안내** | "RSS 뉴스는 자동 수집됩니다" |
 | **의존성** | `CurationQueue`, `CurationStatsCards`, `CurationArticleCard`, `useCuration` hooks |
+
+---
+
+### dashboard/classification/page.tsx ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 분류 규칙 관리 (CRUD + 일괄 분류 + 통계) |
+| **구성** | 페이지 헤더 + `ClassificationRuleManager` |
+| **기능** | 규칙 목록 카드, 규칙 생성/수정/삭제, 활성/비활성 토글, 미분류 기사 일괄 분류, 분류 통계 |
+| **의존성** | `ClassificationRuleManager`, `useClassification` hooks |
 
 ---
 

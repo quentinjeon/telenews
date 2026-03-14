@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Radio,
   FileSearch,
+  Tags,
   ArrowLeft,
   Settings,
   LogOut,
@@ -21,6 +22,7 @@ const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
   { href: '/dashboard/channels', label: '소스 · 테마 관리', icon: Radio },
   { href: '/dashboard/curation', label: '뉴스 큐레이션', icon: FileSearch },
+  { href: '/dashboard/classification', label: '분류 규칙', icon: Tags },
 ];
 
 export default function AdminLayout({

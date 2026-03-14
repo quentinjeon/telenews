@@ -1,7 +1,7 @@
 package com.telenews.infrastructure.scheduler
 
 import com.telenews.application.article.usecase.ProcessArticleUseCase
-import com.telenews.application.scraper.usecase.CollectRssFeedsUseCase
+import com.telenews.application.scraper.usecase.RssCollectionJobService
 import com.telenews.application.scraper.usecase.ScrapeChannelsUseCase
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component
 class ScrapingScheduler(
     private val scrapeChannelsUseCase: ScrapeChannelsUseCase,
     private val processArticleUseCase: ProcessArticleUseCase,
-    private val collectRssFeedsUseCase: CollectRssFeedsUseCase,
+    private val rssCollectionJobService: RssCollectionJobService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -37,18 +37,19 @@ class ScrapingScheduler(
     }
 
     /**
-     * 12시간마다 RSS 피드 수집 실행
+     * 10분마다 RSS 피드 수집 실행 (Job 서비스를 통해 비동기 실행)
+     * - 자동 수집은 needsScraping() 필터 적용 (각 소스별 scrapeIntervalSeconds 기준)
      */
-    @Scheduled(fixedDelayString = "\${rss.collection.interval-ms:43200000}", initialDelay = 20000)
+    @Scheduled(fixedDelayString = "\${rss.collection.interval-ms:600000}", initialDelay = 20000)
     fun scheduleRssCollection() {
         log.info("===== RSS 피드 수집 스케줄러 실행 =====")
         try {
-            val result = collectRssFeedsUseCase.collectFromAllActiveSources()
-            log.info(
-                "RSS 수집 완료: ${result.sourcesProcessed}개 소스, " +
-                    "${result.totalCollected}건 수집, ${result.totalSkipped}건 중복, " +
-                    "${result.errors.size}건 오류"
-            )
+            val jobId = rssCollectionJobService.startCollection()
+            if (jobId != null) {
+                log.info("RSS 수집 스케줄러: Job 시작 — $jobId")
+            } else {
+                log.info("RSS 수집 스케줄러: 이미 수집 중이므로 스킵")
+            }
         } catch (e: Exception) {
             log.error("RSS 수집 스케줄러 에러: ${e.message}", e)
         }
