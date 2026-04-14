@@ -1,0 +1,410 @@
+---
+description: Spring Boot 3.4.3 + Kotlin 2.1.20 백엔드 개발 규칙
+globs: ["backend/**/*"]
+alwaysApply: true
+---
+
+# 🖥️ BACKEND.MDC — Spring Boot Kotlin 개발 규칙
+
+## 기술 스택 (2026년 3월 확정)
+
+| 기술 | 버전 |
+|------|------|
+| Spring Boot | 3.4.3 |
+| Kotlin | 2.1.20 |
+| Java | 21 LTS |
+| Gradle | 8.13 (Kotlin DSL) |
+| Spring Data JPA | 3.4.3 (내장) |
+| Hibernate | 6.6.x (내장) |
+| Spring Security | 6.4.x (내장) |
+| Spring Kafka | 3.3.x (내장) |
+| Spring Cache (Redis) | Lettuce 기반 |
+| SpringDoc OpenAPI | 2.8.x |
+| JJWT | 0.12.6 |
+| Flyway | 10.x |
+| MockK | 1.13.16 |
+| Kotest | 5.9.x |
+| Testcontainers | 1.20.x |
+| ArchUnit | 1.3.x |
+
+---
+
+## 클린 아키텍처 패키지 구조
+
+```
+backend/
+└── src/
+    └── main/
+        └── kotlin/
+            └── com/telenews/
+                ├── TeleNewsApplication.kt
+                ├── domain/                        # 🔴 도메인 레이어 (외부 의존성 없음)
+                │   ├── article/
+                │   │   ├── Article.kt             # 도메인 엔티티 (순수 Kotlin class)
+                │   │   ├── ArticleId.kt           # Value Object
+                │   │   ├── ArticleStatus.kt       # Enum
+                │   │   ├── ArticleRepository.kt   # 인터페이스 (포트)
+                │   │   └── ArticleDomainService.kt
+                │   ├── channel/
+                │   │   ├── Channel.kt
+                │   │   ├── ChannelRepository.kt
+                │   │   └── ChannelStatus.kt
+                │   ├── message/
+                │   │   ├── RawMessage.kt
+                │   │   └── RawMessageRepository.kt
+                │   └── common/
+                │       ├── BaseEntity.kt
+                │       └── DomainException.kt
+                │
+                ├── application/                   # 🟡 애플리케이션 레이어 (유즈케이스)
+                │   ├── article/
+                │   │   ├── usecase/
+                │   │   │   ├── GetArticleListUseCase.kt
+                │   │   │   ├── GetArticleByIdUseCase.kt
+                │   │   │   ├── PublishArticleUseCase.kt
+                │   │   │   └── SummarizeArticleUseCase.kt
+                │   │   └── dto/
+                │   │       ├── ArticleListQuery.kt
+                │   │       └── ArticleResult.kt
+                │   ├── channel/
+                │   │   ├── usecase/
+                │   │   │   ├── AddChannelUseCase.kt
+                │   │   │   ├── RemoveChannelUseCase.kt
+                │   │   │   └── GetChannelListUseCase.kt
+                │   │   └── dto/
+                │   └── scraper/
+                │       └── usecase/
+                │           └── ScrapeChannelUseCase.kt
+                │
+                ├── infrastructure/                # 🟢 인프라 레이어 (외부 연동)
+                │   ├── persistence/               # JPA 구현체
+                │   │   ├── article/
+                │   │   │   ├── ArticleJpaEntity.kt     # @Entity 클래스
+                │   │   │   ├── ArticleJpaRepository.kt # Spring Data JPA
+                │   │   │   └── ArticleRepositoryAdapter.kt # 포트 구현
+                │   │   ├── channel/
+                │   │   └── message/
+                │   ├── telegram/                  # 텔레그램 API 어댑터
+                │   │   ├── TelegramBotClient.kt
+                │   │   └── TelegramMessageMapper.kt
+                │   ├── ai/                        # AI 요약 어댑터
+                │   │   ├── OpenAiClient.kt
+                │   │   └── AiSummaryMapper.kt
+                │   ├── kafka/                     # Kafka 연동
+                │   │   ├── producer/
+                │   │   │   └── MessageProducer.kt
+                │   │   └── consumer/
+                │   │       └── ArticleConsumer.kt
+                │   └── cache/                     # Redis 연동
+                │       └── ArticleCacheAdapter.kt
+                │
+                └── presentation/                  # 🔵 프레젠테이션 레이어 (API)
+                    ├── rest/
+                    │   ├── article/
+                    │   │   ├── ArticleController.kt
+                    │   │   ├── request/
+                    │   │   │   └── ArticleSearchRequest.kt
+                    │   │   └── response/
+                    │   │       └── ArticleResponse.kt
+                    │   ├── channel/
+                    │   │   └── ChannelController.kt
+                    │   └── admin/
+                    │       └── AdminController.kt
+                    ├── config/
+                    │   ├── SecurityConfig.kt
+                    │   ├── KafkaConfig.kt
+                    │   ├── RedisConfig.kt
+                    │   ├── OpenApiConfig.kt
+                    │   └── WebMvcConfig.kt
+                    └── common/
+                        ├── ApiResponse.kt
+                        ├── GlobalExceptionHandler.kt
+                        └── ApiErrorCode.kt
+```
+
+---
+
+## Kotlin 코딩 규칙
+
+### 도메인 엔티티 작성 규칙
+
+```kotlin
+// ✅ 올바른 도메인 엔티티 — 순수 Kotlin, 외부 의존성 없음
+data class Article(
+    val id: ArticleId,
+    val title: String,
+    val content: String,
+    val summary: String?,
+    val keywords: List<String>,
+    val category: ArticleCategory,
+    val importanceScore: Double,
+    val sourceChannel: ChannelId,
+    val rawMessageId: RawMessageId,
+    val status: ArticleStatus,
+    val publishedAt: Instant?,
+    val createdAt: Instant,
+) {
+    // 도메인 행위 메서드
+    fun summarize(summary: String, keywords: List<String>, score: Double): Article =
+        copy(
+            summary = summary,
+            keywords = keywords,
+            importanceScore = score,
+            status = ArticleStatus.SUMMARIZED,
+        )
+
+    fun publish(): Article =
+        copy(
+            status = ArticleStatus.PUBLISHED,
+            publishedAt = Instant.now(),
+        )
+}
+
+// ❌ 금지 — 도메인 클래스에 @Entity, @Column 등 JPA 어노테이션 사용
+@Entity
+class Article { ... }
+```
+
+### 유즈케이스 작성 규칙
+
+```kotlin
+// ✅ 유즈케이스는 단일 책임 — execute() 또는 invoke() 하나만
+class SummarizeArticleUseCase(
+    private val rawMessageRepository: RawMessageRepository,
+    private val aiSummaryPort: AiSummaryPort,
+    private val articleRepository: ArticleRepository,
+) {
+    @Transactional
+    suspend fun execute(rawMessageId: RawMessageId): Article {
+        val rawMessage = rawMessageRepository.findById(rawMessageId)
+            ?: throw DomainException.MessageNotFound(rawMessageId)
+
+        val summaryResult = aiSummaryPort.summarize(rawMessage.content)
+
+        val article = Article.create(
+            rawMessage = rawMessage,
+            summary = summaryResult.summary,
+            keywords = summaryResult.keywords,
+            importanceScore = summaryResult.score,
+        )
+
+        return articleRepository.save(article)
+    }
+}
+```
+
+### JPA 엔티티 작성 규칙 (인프라 레이어)
+
+```kotlin
+// ✅ JPA 엔티티는 infrastructure/persistence 에만 위치
+@Entity
+@Table(name = "articles")
+class ArticleJpaEntity(
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    val id: Long? = null,
+
+    @Column(nullable = false, length = 500)
+    var title: String,
+
+    @Column(columnDefinition = "TEXT")
+    var summary: String?,
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    var status: ArticleStatusJpa,
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    val createdAt: Instant = Instant.now(),
+) {
+    // JPA 엔티티 ↔ 도메인 엔티티 변환 메서드
+    fun toDomain(): Article = Article(
+        id = ArticleId(id!!),
+        title = title,
+        summary = summary,
+        status = status.toDomain(),
+        createdAt = createdAt,
+    )
+}
+```
+
+### REST 응답 표준화
+
+```kotlin
+// 표준 API 응답 래퍼
+data class ApiResponse<T>(
+    val success: Boolean,
+    val data: T?,
+    val message: String?,
+    val errorCode: String?,
+    val timestamp: Instant = Instant.now(),
+) {
+    companion object {
+        fun <T> success(data: T): ApiResponse<T> =
+            ApiResponse(success = true, data = data, message = null, errorCode = null)
+
+        fun error(message: String, errorCode: String): ApiResponse<Nothing> =
+            ApiResponse(success = false, data = null, message = message, errorCode = errorCode)
+    }
+}
+```
+
+### 예외 처리 규칙
+
+```kotlin
+// 도메인 예외 계층 정의
+sealed class DomainException(message: String) : RuntimeException(message) {
+    class ArticleNotFound(id: ArticleId) : DomainException("Article not found: ${id.value}")
+    class ChannelNotFound(id: ChannelId) : DomainException("Channel not found: ${id.value}")
+    class MessageNotFound(id: RawMessageId) : DomainException("Message not found: ${id.value}")
+    class InvalidChannelUrl(url: String) : DomainException("Invalid channel URL: $url")
+}
+
+// 전역 예외 핸들러
+@RestControllerAdvice
+class GlobalExceptionHandler {
+    @ExceptionHandler(DomainException.ArticleNotFound::class)
+    fun handleArticleNotFound(ex: DomainException.ArticleNotFound): ResponseEntity<ApiResponse<Nothing>> =
+        ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(ApiResponse.error(ex.message!!, "ARTICLE_NOT_FOUND"))
+}
+```
+
+---
+
+## API 엔드포인트 정의
+
+```
+# 뉴스 아티클
+GET    /api/v1/articles              # 목록 조회 (페이지네이션)
+GET    /api/v1/articles/{id}         # 상세 조회
+POST   /api/v1/articles/search       # 검색 (키워드, 카테고리, 날짜 필터)
+
+# 텔레그램 채널
+GET    /api/v1/channels              # 채널 목록
+POST   /api/v1/channels              # 채널 추가
+DELETE /api/v1/channels/{id}         # 채널 삭제
+PATCH  /api/v1/channels/{id}/status  # 채널 활성/비활성
+
+# 관리자
+POST   /api/v1/admin/scrape          # 수동 스크래핑 트리거
+GET    /api/v1/admin/stats           # 통계 조회
+
+# 헬스체크
+GET    /actuator/health
+GET    /actuator/info
+```
+
+---
+
+## 환경 변수 목록 (.env)
+
+```bash
+# 애플리케이션
+APP_PORT=8080
+APP_ENV=local  # local | dev | prod
+
+# 데이터베이스 (MySQL 8.4.4)
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=telenews
+DB_USERNAME=telenews_user
+DB_PASSWORD=
+
+# Redis (7.4.x)
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=
+
+# Kafka (3.9.0)
+KAFKA_BOOTSTRAP_SERVERS=localhost:9092
+
+# Telegram
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_API_ID=
+TELEGRAM_API_HASH=
+
+# OpenAI
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_MAX_TOKENS=500
+
+# JWT (RS256)
+JWT_PRIVATE_KEY=
+JWT_PUBLIC_KEY=
+JWT_ACCESS_TOKEN_EXPIRY_MS=900000     # 15분
+JWT_REFRESH_TOKEN_EXPIRY_MS=604800000 # 7일
+
+# AWS (프로덕션)
+AWS_REGION=ap-northeast-2
+AWS_S3_BUCKET=telenews-assets
+```
+
+---
+
+## Gradle 의존성 규칙
+
+`build.gradle.kts` 의존성 추가 시 반드시 최신 안정 버전 확인:
+- Spring Boot BOM 사용으로 내장 라이브러리 버전 오버라이드 최소화
+- `implementation` vs `api` 구분: 모듈 외부 노출이 필요할 때만 `api`
+- 테스트 의존성은 `testImplementation`
+
+---
+
+## 테스트 규칙
+
+### 단위 테스트 (Kotest + MockK)
+```kotlin
+class ArticleServiceTest : BehaviorSpec({
+    val articleRepository = mockk<ArticleRepository>()
+    val sut = ArticleService(articleRepository)
+
+    Given("아티클이 존재할 때") {
+        every { articleRepository.findById(any()) } returns mockArticle()
+
+        When("ID로 조회하면") {
+            val result = sut.findById(ArticleId(1L))
+
+            Then("아티클이 반환된다") {
+                result shouldNotBeNull { }
+                result.id.value shouldBe 1L
+            }
+        }
+    }
+})
+```
+
+### 통합 테스트 (Testcontainers)
+- MySQL, Redis, Kafka 컨테이너 사용
+- `@SpringBootTest` + `@Testcontainers` 조합
+- 테스트 격리: `@Transactional` + `@Rollback`
+
+### 아키텍처 테스트 (ArchUnit)
+- 도메인 레이어가 인프라/프레젠테이션 의존하지 않는지 검증
+- 레이어 간 의존성 방향 자동 검증
+
+---
+
+## 로깅 규칙
+
+```kotlin
+// MDC (Mapped Diagnostic Context) 활용 — 분산 추적
+private val logger = LoggerFactory.getLogger(this::class.java)
+
+// 요청마다 traceId 자동 생성
+MDC.put("traceId", UUID.randomUUID().toString())
+MDC.put("userId", currentUserId)
+
+logger.info("Article summarized: articleId={}", article.id.value)
+logger.error("Failed to scrape channel: channelId={}", channelId, exception)
+```
+
+---
+
+## 코드 스타일
+
+- **ktlint** 1.5.x 사용 (Gradle 플러그인)
+- **detekt** 1.23.x 정적 분석
+- 줄 길이: 120자 이하
+- 들여쓰기: 4 spaces

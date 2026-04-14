@@ -3,7 +3,7 @@
 **프로젝트**: TeleNews Frontend  
 **기술 스택**: Next.js 16.1.6 + React 19.2.3 + TypeScript 5.x  
 **최초 작성**: 2026-03-13  
-**최종 업데이트**: 2026-03-14 (Phase 2.7 — 기사 분류 규칙 관리 UI)
+**최종 업데이트**: 2026-04-14 (Phase 4.5 예정 — AI 콘텐츠 생성 UI: content/ feature 모듈 추가)
 
 > 📌 이 문서는 **프론트엔드 인덱스**입니다.  
 > 각 폴더별 상세 `agents.md`를 참조하세요.
@@ -14,11 +14,11 @@
 
 ```
 frontend/
-├── AGENTS.md                            ← 이 파일 (인덱스)
+├── AGENTS.md                            <- 이 파일 (인덱스)
 └── src/
-    ├── app/agents.md                    🗺️ 라우트별 페이지 상세
-    ├── features/agents.md               📦 기능별 API/Hook/Store/Component 상세
-    └── shared/agents.md                 🛠️ 공용 컴포넌트, 훅, 유틸리티 상세
+    ├── app/agents.md                    라우트별 페이지 상세
+    ├── features/agents.md               기능별 API/Hook/Store/Component 상세
+    └── shared/agents.md                 공용 컴포넌트, 훅, 유틸리티 상세
 ```
 
 ---
@@ -40,7 +40,9 @@ frontend/src/
 │       ├── dashboard/page.tsx           ✅ 대시보드 (통계, 시스템 상태)
 │       ├── dashboard/channels/page.tsx  ✅ 소스·테마 통합 관리 (5탭)
 │       ├── dashboard/curation/page.tsx  ✅ 뉴스 큐레이션 (수집+검토+발행)
-│       └── dashboard/themes/page.tsx    ✅ → /dashboard/channels 리다이렉트
+│       ├── dashboard/themes/page.tsx    ✅ → /dashboard/channels 리다이렉트
+│       ├── dashboard/contents/page.tsx          📋 예정 (Phase 4.5) 콘텐츠 생성 3-Step Wizard
+│       └── dashboard/contents/list/page.tsx     📋 예정 (Phase 4.5) 생성 콘텐츠 목록
 │
 ├── features/                            # 기능별 모듈
 │   ├── articles/                        ✅ API + 무한스크롤 Hook + 필터 Store + 카드/목록/상세/검색 컴포넌트
@@ -48,6 +50,26 @@ frontend/src/
 │   ├── curation/                        ✅ 큐레이션 대기열 + 통계 + 검토/발행/반려/보류 + 수동 수집
 │   ├── themes/                          ✅ 테마 CRUD + 소스-테마 매핑 + RSS URL 검증
 │   ├── classification/                  ✅ 분류 규칙 CRUD + 일괄/단건 분류 + 통계
+│   ├── content/                         📋 예정 (Phase 4.5) AI 콘텐츠 생성 전체 모듈
+│   │   ├── api/contentApi.ts            📋 POST(생성) + GET(목록/상세/상태) + PUT(수정) + 승인/반려
+│   │   ├── components/
+│   │   │   ├── ContentJobWizard.tsx     📋 3-Step Wizard 컨테이너
+│   │   │   ├── SourceSelector.tsx       📋 수동/LATEST_N 소스 선택
+│   │   │   ├── SourcePreviewList.tsx    📋 미리보기 기사 목록
+│   │   │   ├── OutputFormatSelector.tsx 📋 출력 포맷 + 작업 제목 입력
+│   │   │   ├── ContentResultPanel.tsx   📋 생성 결과 + 편집/승인/반려/재생성
+│   │   │   ├── TwitterThreadPreview.tsx 📋 트위터 스레드 렌더링 (트윗별 카드)
+│   │   │   ├── BlogPostPreview.tsx      📋 블로그 마크다운 렌더링
+│   │   │   ├── ContentJobCard.tsx       📋 목록 페이지 카드
+│   │   │   └── ContentJobStatusBadge.tsx 📋 상태 뱃지 (폴링 포함)
+│   │   ├── hooks/
+│   │   │   ├── useContentJobs.ts        📋 TanStack Query (목록/상세/상태폴링 3초)
+│   │   │   ├── usePreviewSources.ts     📋 소스 미리보기 훅
+│   │   │   └── useContentActions.ts     📋 승인/반려/수정 뮤테이션
+│   │   ├── stores/
+│   │   │   └── contentJobStore.ts       📋 Zustand: 위저드 단계 + 선택 소스 + 출력 설정
+│   │   └── types/
+│   │       └── content.types.ts         📋 ContentJob, GeneratedContent, OutputFormat 타입
 │   └── auth/                            ✅ API + Zustand persist Store + useAuth Hook
 │
 ├── shared/                              # 공통 모듈
@@ -64,7 +86,8 @@ frontend/src/
 │   ├── auth.ts                          ✅ LoginRequest, LoginResponse
 │   ├── classification.ts                ✅ CategoryRule, RuleConfig, ArticleTheme, ClassificationStats
 │   ├── enums.ts                         ✅ RuleType, MatchField, MatchMode, TaggedBy
-│   └── common.ts                        ✅ ApiResponse<T>, ErrorDetail
+│   ├── common.ts                        ✅ ApiResponse<T>, ErrorDetail
+│   └── content.ts                       📋 예정 ContentJob, GeneratedContent, OutputFormat, SelectionMode, ContentJobStatus, ContentStatus
 │
 ├── components/ui/                       # shadcn/ui 컴포넌트
 │   └── (badge, button, card, dialog, input, label, ...)  ✅ 18개
@@ -105,6 +128,8 @@ frontend/src/
 | `/dashboard/curation` | ADMIN | 뉴스 큐레이션 (수집+검토+발행) | `app/agents.md` |
 | `/dashboard/classification` | ADMIN | 분류 규칙 관리 (CRUD+일괄 분류) | `app/agents.md` |
 | `/dashboard/themes` | ADMIN | → /dashboard/channels 리다이렉트 | `app/agents.md` |
+| `/dashboard/contents` | ADMIN | 콘텐츠 생성 3-Step Wizard (Phase 4.5 예정) | `app/agents.md` |
+| `/dashboard/contents/list` | ADMIN | 생성 콘텐츠 목록/관리 (Phase 4.5 예정) | `app/agents.md` |
 
 ---
 
@@ -127,7 +152,7 @@ frontend/src/
 - [x] 소스-테마 매핑 UI (체크박스 다이얼로그)
 - [x] RSS URL 검증 + 미리보기 UI
 - [x] 뉴스 큐레이션 UI (통계 카드 + 아티클 카드 + 일괄 발행)
-- [x] 큐레이션 수동 수집 버튼 ("📥 수집하기")
+- [x] 큐레이션 수동 수집 버튼 ("수집하기")
 - [x] 큐레이션 아티클 카드에 소스명 배지 표시
 - [x] 공통 레이아웃 (Header + Sidebar + Footer) + 반응형
 - [x] SPA 라우팅 수정 (Sidebar/Header Link 컴포넌트화)
@@ -142,7 +167,24 @@ frontend/src/
 - [x] 미분류 기사 일괄 분류 트리거 + 통계 카드
 - [x] 분류 규칙 엔티티/열거형 타입 정의 (classification.ts, enums.ts)
 
-### 예정 📋
+### 예정 📋 — Phase 4.5: AI 콘텐츠 생성 UI
+- [ ] `entities/content.ts` — ContentJob, GeneratedContent, OutputFormat, SelectionMode, ContentJobStatus, ContentStatus 타입 정의
+- [ ] `features/content/api/contentApi.ts` — POST 생성 + GET 목록/상세/상태 + PUT 수정 + 승인/반려 API
+- [ ] `features/content/stores/contentJobStore.ts` — Zustand: 위저드 단계(1/2/3) + 선택 소스 + 출력 설정
+- [ ] `features/content/hooks/useContentJobs.ts` — TanStack Query (목록/상세/상태 폴링 3초)
+- [ ] `features/content/hooks/useContentActions.ts` — 승인/반려/수정 mutation
+- [ ] `features/content/components/ContentJobWizard.tsx` — 3-Step Wizard 컨테이너
+- [ ] `features/content/components/SourceSelector.tsx` — 수동/LATEST_N 소스 선택 + 미리보기
+- [ ] `features/content/components/OutputFormatSelector.tsx` — 포맷 카드 + 작업 제목 입력
+- [ ] `features/content/components/ContentResultPanel.tsx` — 생성 결과 + 편집/승인/반려/재생성
+- [ ] `features/content/components/TwitterThreadPreview.tsx` — 트윗별 카드 렌더링
+- [ ] `features/content/components/BlogPostPreview.tsx` — 마크다운 블로그 렌더링
+- [ ] `features/content/components/ContentJobCard.tsx` — 목록 카드 (포맷 뱃지 + 상태 뱃지 + 품질 점수)
+- [ ] `app/(admin)/dashboard/contents/page.tsx` — 3-Step Wizard 페이지 (CSR)
+- [ ] `app/(admin)/dashboard/contents/list/page.tsx` — 생성 콘텐츠 목록 (CSR)
+- [ ] Sidebar에 "콘텐츠 만들기" 메뉴 추가
+
+### 기타 예정 📋
 - [ ] 뉴스피드 테마 필터 UI
 - [ ] 열람 히스토리 + 조회수 표시
 - [ ] 자동 발행 규칙 관리 UI

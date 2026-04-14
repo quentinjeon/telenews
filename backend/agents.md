@@ -3,7 +3,7 @@
 **프로젝트**: TeleNews Backend  
 **기술 스택**: Spring Boot 3.4.3 + Kotlin 2.1.20 + Java 21  
 **최초 작성**: 2026-03-13  
-**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 안정화 + 전체 소스 활성화)
+**최종 업데이트**: 2026-04-14 (Phase 4.5 예정 — AI 콘텐츠 생성 시스템: contents-make PRD 반영)
 
 > 📌 이 문서는 **백엔드 인덱스**입니다.  
 > 각 레이어별 상세 `agents.md`를 참조하세요.
@@ -38,19 +38,23 @@ src/main/kotlin/com/telenews/
 │   ├── theme/                          ✅ Theme, ThemeRepository
 │   ├── classification/                 ✅ CategoryRule, ArticleTheme, RuleType, RuleConfig, Repositories
 │   ├── message/                        ✅ RawMessage, RawMessageRepository
+│   ├── content/                        📋 예정 (Phase 4.5) ContentGenerationJob, ContentJobSource, GeneratedContent, Enums, Repository 포트
 │   └── common/                         ✅ DomainException (sealed class)
 ├── application/                        🟡 UseCase + Port
 │   ├── article/usecase/                ✅ GetArticlesUseCase, ProcessArticleUseCase, CurateArticleUseCase
 │   ├── channel/usecase/                ✅ ManageChannelUseCase (+ RSS 소스 등록/검증)
 │   ├── theme/usecase/                  ✅ ManageThemeUseCase (테마 CRUD + 소스-테마 매핑)
 │   ├── classification/                 ✅ ManageCategoryRuleUseCase, ClassifyArticleUseCase, DTOs
-│   └── scraper/                        ✅ ScrapeChannelsUseCase, CollectRssFeedsUseCase, RssCollectionJobService, RssCollectionAsyncExecutor, Port 인터페이스
+│   ├── scraper/                        ✅ ScrapeChannelsUseCase, CollectRssFeedsUseCase, RssCollectionJobService, RssCollectionAsyncExecutor, Port 인터페이스
+│   └── content/                        📋 예정 (Phase 4.5) CreateContentJobUseCase, PreviewSourcesUseCase, RefineSourcesUseCase, GenerateContentUseCase, ApproveContentUseCase, ContentRefinerPort, ContentGeneratorPort
 ├── infrastructure/                     🟢 외부 시스템 연결
 │   ├── persistence/                    ✅ JPA Entity + Repository 구현체 (article, channel, theme, message, classification)
 │   ├── telegram/                       ✅ Bot API 어댑터
 │   ├── ai/                             ✅ OpenAI GPT-4o-mini 어댑터
 │   ├── scheduler/                      ✅ 스크래핑(5분) + RSS수집(10분) + AI처리(2분) 스케줄러
 │   ├── security/                       ✅ JWT (Properties, Provider, Filter, Admin)
+│   ├── ai/content/                     📋 예정 (Phase 4.5) OpenAiContentRefinerAdapter (Layer 1), OpenAiContentGeneratorAdapter (Layer 2: TWITTER/BLOG)
+│   ├── persistence/content/            📋 예정 (Phase 4.5) ContentGenerationJobEntity, ContentJobSourceEntity, GeneratedContentEntity + JpaRepository + RepositoryImpl
 │   ├── kafka/                          📋 예정 (producer/ + consumer/)
 │   └── cache/                          📋 예정 (Redis)
 └── presentation/                       🔵 REST API + 설정
@@ -58,6 +62,7 @@ src/main/kotlin/com/telenews/
     ├── rest/channel/                   ✅ ChannelController (소스 등록/조회 + RSS 검증)
     ├── rest/auth/                      ✅ AuthController (로그인/토큰갱신)
     ├── rest/admin/                     ✅ AdminArticleController, AdminRssController, AdminSourceController, AdminThemeController, AdminClassificationController
+    ├── rest/admin/content/             📋 예정 (Phase 4.5) AdminContentJobController, AdminGeneratedContentController
     ├── config/                         ✅ SecurityConfig, OpenApiConfig, WebConfig, AsyncConfig
     └── common/                         ✅ ApiResponse, GlobalExceptionHandler
 ```
@@ -112,6 +117,21 @@ src/main/kotlin/com/telenews/
 | POST | `/api/v1/admin/articles/batch-publish` | 일괄 발행 |
 | POST | `/api/v1/admin/rss/collect?force=true` | 비동기 RSS 수집 트리거 (202 Accepted, force=true: needsScraping 바이패스) |
 | GET | `/api/v1/admin/rss/collect/status` | 수집 상태 조회 (폴링, sourceDetails 포함) |
+
+### 관리자 콘텐츠 생성 API (ADMIN) — Phase 4.5 예정
+
+| Method | Path | 설명 |
+|--------|------|------|
+| POST | `/api/v1/admin/content-jobs` | 콘텐츠 생성 작업 시작 (202 Accepted) |
+| GET | `/api/v1/admin/content-jobs` | 작업 목록 조회 (페이지네이션) |
+| GET | `/api/v1/admin/content-jobs/{id}` | 작업 상세 (소스 + 생성 결과 포함) |
+| GET | `/api/v1/admin/content-jobs/{id}/status` | 작업 상태 폴링 |
+| POST | `/api/v1/admin/content-jobs/preview-sources` | 소스 후보 미리보기 |
+| GET | `/api/v1/admin/generated-contents` | 생성 콘텐츠 목록 |
+| GET | `/api/v1/admin/generated-contents/{id}` | 콘텐츠 상세 |
+| PUT | `/api/v1/admin/generated-contents/{id}` | 콘텐츠 수정 (edited_body) |
+| POST | `/api/v1/admin/generated-contents/{id}/approve` | 콘텐츠 승인 |
+| POST | `/api/v1/admin/generated-contents/{id}/reject` | 콘텐츠 반려 (사유 필수) |
 
 ### 관리자 분류 규칙 API (ADMIN)
 | Method | Path | 설명 |
@@ -182,14 +202,79 @@ src/main/kotlin/com/telenews/
 - [x] 19/19 소스 전체 수집 성공 검증 (중앙일보만 INACTIVE — RSS 미제공)
 - [x] Flyway 마이그레이션 V1~V9
 
-### 예정 📋
-- [ ] 자동 발행 규칙 엔진
-- [ ] 열람 히스토리 + 조회수
-- [ ] 테마별 뉴스피드 필터링
+### Phase 3 진행 중 🔧 — 통합 콘텐츠 모델 + DART 공시
+- [x] V10 마이그레이션: articles.content_type + content_hash + disclosure_details 테이블
+- [x] 도메인: ContentType enum (NEWS, DISCLOSURE, RESEARCH, MARKET)
+- [x] 도메인: SourceType enum 확장 (DART, KIND, SECURITIES)
+- [x] 도메인: ArticleStatus enum 확장 (AUTO_PUBLISHED) + isPublished() 수정
+- [x] 도메인: Article.contentType, contentHash 필드 + autoPublish() + createFromDartDisclosure()
+- [x] 도메인: DisclosureDetail 엔티티 + DisclosureDetailRepository 포트
+- [x] 도메인: Stock.dartCorpCode, listingDate, marketCap 확장 + Market.KONEX
+- [x] 도메인: ArticleRepository contentType 필터 메서드 + existsByContentHash()
+- [x] 인프라: ArticleEntity.contentType, contentHash 필드 매핑
+- [x] 인프라: DisclosureDetailEntity + DisclosureDetailJpaRepository
+- [x] 인프라: ArticleJpaRepository contentType 필터 쿼리 메서드
+- [x] 인프라: ArticleRepositoryImpl + DisclosureDetailRepositoryImpl 구현
+- [x] DTO: ArticleResponse.contentType + DisclosureDetailResponse
+- [x] DTO: ArticleSearchQuery.contentType 필터 파라미터
+- [x] UseCase: GetArticlesUseCase contentType 필터 + DisclosureDetail 조회
+- [x] UseCase: CurateArticleUseCase.CurationStats autoPublishedCount
+- [x] REST API: ArticleController ?contentType= 쿼리 파라미터
+- [x] REST API: AdminArticleController contentType 응답 필드
+- [ ] 인프라: DART OpenAPI 어댑터 (DartApiClient + DartNormalizer)
+- [ ] UseCase: CollectDartDisclosuresUseCase (공시 수집 + 정규화 → articles 저장)
+- [ ] UseCase: content_type별 AI 프롬프트 분기 (ProcessArticleUseCase 확장)
+- [ ] REST API: 종목 API (StockController — /api/v1/stocks)
+- [ ] REST API: 공시 수동 수집 트리거 (POST /api/v1/admin/collect/disclosures)
+
+### 진행 🔧 — Phase 4: 에이전트 기반 트레이딩 시스템
+- [x] V15 마이그레이션: users + agent_signals + agent_signal_factors + signal_accuracy_checks
+- [x] V16 마이그레이션: user_portfolios + user_decisions + user_watchlists
+- [x] V17 마이그레이션: daily_briefings + technical_indicators + agent_conversations + notifications
+- [x] 도메인: AgentSignal, SignalFactor, SignalAccuracyCheck, TechnicalIndicator 엔티티
+- [x] 도메인: User, UserPortfolio, UserDecision, UserWatchlist 엔티티
+- [x] 도메인: AgentType, SignalType, FactorType enum
+- [x] Repository 포트: AgentSignalRepository, SignalFactorRepository, SignalAccuracyCheckRepository, TechnicalIndicatorRepository
+- [x] Repository 포트: UserRepository, UserPortfolioRepository, UserDecisionRepository, UserWatchlistRepository
+- [x] JPA 엔티티 + Repository 구현체 (agent/, user/)
+- [x] UseCase: NewsAgentUseCase (뉴스 감성·중요도·밀도·공시 영향도)
+- [x] UseCase: ChartAgentUseCase (RSI, MACD, Bollinger, MA, Volume)
+- [x] UseCase: PortfolioAgentUseCase (보유 비중, 미실현 손익, 집중도 리스크)
+- [x] UseCase: SignalAggregatorUseCase (3개 에이전트 가중 합산 + 신뢰도)
+- [x] Service: TechnicalIndicatorService (지표 계산 + 저장)
+- [x] DTO: AgentSignalDtos (GenerateSignalRequest, SignalResponse, AggregatedSignalResponse 등)
+- [x] REST API: StockSignalController (/api/v1/signals — generate, latest, history, factors)
+- [x] SecurityConfig: 시그널 API 권한 설정 (GET 공개, POST USER/ADMIN)
+- [ ] 시그널 적중률 자동 추적 배치 (1/3/7/30일 후 체크)
+- [ ] 일일 브리핑 생성 + 알림 시스템
+- [ ] 프론트엔드: 종목 시그널 대시보드 UI
+
+### 예정 📋 — Phase 4.5: AI 콘텐츠 생성 시스템 (contents-make)
+- [ ] V18 마이그레이션: `content_generation_jobs`, `content_job_sources`, `generated_contents` (Soft Delete 포함)
+- [ ] 도메인: `ContentGenerationJob`, `ContentJobSource`, `GeneratedContent` 엔티티
+- [ ] 도메인: `OutputFormat`, `SelectionMode`, `ContentJobStatus`, `ContentStatus` enum
+- [ ] 도메인: `ContentGenerationJobRepository`, `ContentJobSourceRepository`, `GeneratedContentRepository` 포트
+- [ ] Application Port: `ContentRefinerPort` (Layer 1), `ContentGeneratorPort` (Layer 2)
+- [ ] UseCase: `CreateContentJobUseCase` (MANUAL + LATEST_N 소스 선택)
+- [ ] UseCase: `PreviewSourcesUseCase` (소스 후보 미리보기)
+- [ ] UseCase: `RefineSourcesUseCase` (Prompt Layer 1 — refined_context 생성)
+- [ ] UseCase: `GenerateContentUseCase` (Prompt Layer 2 — TWITTER/BLOG 포맷 생성)
+- [ ] UseCase: `GetContentJobsUseCase` (작업 목록/상세/상태 폴링)
+- [ ] UseCase: `ApproveContentUseCase` (승인/반려 워크플로우)
+- [ ] 인프라: `OpenAiContentRefinerAdapter` (Layer 1 구현)
+- [ ] 인프라: `OpenAiContentGeneratorAdapter` (Layer 2: TWITTER + BLOG 구현)
+- [ ] 인프라: JPA 엔티티 + RepositoryImpl (`content/` 패키지)
+- [ ] Presentation: `AdminContentJobController` (POST 생성·조회·상태폴링·소스미리보기)
+- [ ] Presentation: `AdminGeneratedContentController` (CRUD + 승인/반려)
+- [ ] SecurityConfig: `/api/v1/admin/content-*` ADMIN 권한 설정
+- [ ] DomainException 확장: `ContentJobNotFound`, `GeneratedContentNotFound`, `ContentJobAlreadyRunning`
+
+### 예정 📋 — Phase 5+: 리서치/의사결정/고도화
+- [ ] 증권사 리서치 수집 (RSS/HTML 파싱)
 - [ ] Kafka Producer/Consumer
 - [ ] Redis 캐시 어댑터
 - [ ] 통합 테스트 (Testcontainers)
-- [ ] Dockerfile
+- [ ] Dockerfile + CI/CD
 
 ---
 

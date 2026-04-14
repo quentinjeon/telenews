@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // API 프록시 — 프론트엔드 → 백엔드 (CORS 문제 해결)
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: "http://localhost:8080/api/:path*",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

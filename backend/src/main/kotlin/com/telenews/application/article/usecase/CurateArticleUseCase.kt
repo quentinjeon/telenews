@@ -4,6 +4,7 @@ import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ArticleStatus
+import com.telenews.domain.article.ContentType
 import com.telenews.domain.common.DomainException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 /**
  * 어드민 큐레이션 워크플로우 UseCase
  * - 아티클 검토/편집/발행/반려/보류 관리
+ * - contentType 필터 지원 (뉴스/공시 구분 큐레이션)
  */
 @Service
 class CurateArticleUseCase(
@@ -21,8 +23,9 @@ class CurateArticleUseCase(
 
     /**
      * 큐레이션 대기 아티클 목록 조회
+     * @param contentType null이면 전체, 지정하면 해당 콘텐츠유형만
      */
-    fun getCurationQueue(pageable: Pageable): Page<Article> {
+    fun getCurationQueue(pageable: Pageable, contentType: ContentType? = null): Page<Article> {
         val statuses = listOf(
             ArticleStatus.DRAFT,
             ArticleStatus.SUMMARIZED,
@@ -30,28 +33,52 @@ class CurateArticleUseCase(
             ArticleStatus.IN_REVIEW,
             ArticleStatus.ON_HOLD,
         )
-        return articleRepository.findByStatusIn(statuses, pageable)
+        return if (contentType != null) {
+            articleRepository.findByStatusInAndContentType(statuses, contentType, pageable)
+        } else {
+            articleRepository.findByStatusIn(statuses, pageable)
+        }
     }
 
     /**
      * 상태별 아티클 조회
+     * @param contentType null이면 전체, 지정하면 해당 콘텐츠유형만
      */
-    fun getByStatus(status: ArticleStatus, pageable: Pageable): Page<Article> =
-        articleRepository.findByStatus(status, pageable)
+    fun getByStatus(status: ArticleStatus, pageable: Pageable, contentType: ContentType? = null): Page<Article> =
+        if (contentType != null) {
+            articleRepository.findByStatusAndContentType(status, contentType, pageable)
+        } else {
+            articleRepository.findByStatus(status, pageable)
+        }
 
     /**
      * 큐레이션 통계
+     * @param contentType null이면 전체, 지정하면 해당 콘텐츠유형만
      */
-    fun getCurationStats(): CurationStats {
-        return CurationStats(
-            draftCount = articleRepository.countByStatus(ArticleStatus.DRAFT),
-            summarizedCount = articleRepository.countByStatus(ArticleStatus.SUMMARIZED),
-            reviewPendingCount = articleRepository.countByStatus(ArticleStatus.REVIEW_PENDING),
-            inReviewCount = articleRepository.countByStatus(ArticleStatus.IN_REVIEW),
-            publishedCount = articleRepository.countByStatus(ArticleStatus.PUBLISHED),
-            rejectedCount = articleRepository.countByStatus(ArticleStatus.REJECTED),
-            onHoldCount = articleRepository.countByStatus(ArticleStatus.ON_HOLD),
-        )
+    fun getCurationStats(contentType: ContentType? = null): CurationStats {
+        return if (contentType != null) {
+            CurationStats(
+                draftCount = articleRepository.countByStatusAndContentType(ArticleStatus.DRAFT, contentType),
+                summarizedCount = articleRepository.countByStatusAndContentType(ArticleStatus.SUMMARIZED, contentType),
+                reviewPendingCount = articleRepository.countByStatusAndContentType(ArticleStatus.REVIEW_PENDING, contentType),
+                inReviewCount = articleRepository.countByStatusAndContentType(ArticleStatus.IN_REVIEW, contentType),
+                publishedCount = articleRepository.countByStatusAndContentType(ArticleStatus.PUBLISHED, contentType),
+                autoPublishedCount = articleRepository.countByStatusAndContentType(ArticleStatus.AUTO_PUBLISHED, contentType),
+                rejectedCount = articleRepository.countByStatusAndContentType(ArticleStatus.REJECTED, contentType),
+                onHoldCount = articleRepository.countByStatusAndContentType(ArticleStatus.ON_HOLD, contentType),
+            )
+        } else {
+            CurationStats(
+                draftCount = articleRepository.countByStatus(ArticleStatus.DRAFT),
+                summarizedCount = articleRepository.countByStatus(ArticleStatus.SUMMARIZED),
+                reviewPendingCount = articleRepository.countByStatus(ArticleStatus.REVIEW_PENDING),
+                inReviewCount = articleRepository.countByStatus(ArticleStatus.IN_REVIEW),
+                publishedCount = articleRepository.countByStatus(ArticleStatus.PUBLISHED),
+                autoPublishedCount = articleRepository.countByStatus(ArticleStatus.AUTO_PUBLISHED),
+                rejectedCount = articleRepository.countByStatus(ArticleStatus.REJECTED),
+                onHoldCount = articleRepository.countByStatus(ArticleStatus.ON_HOLD),
+            )
+        }
     }
 
     /**
@@ -147,9 +174,10 @@ data class CurationStats(
     val reviewPendingCount: Long,
     val inReviewCount: Long,
     val publishedCount: Long,
+    val autoPublishedCount: Long = 0,
     val rejectedCount: Long,
     val onHoldCount: Long,
 ) {
     val totalPending: Long get() = summarizedCount + reviewPendingCount + inReviewCount + onHoldCount
-    val totalProcessed: Long get() = publishedCount + rejectedCount
+    val totalProcessed: Long get() = publishedCount + autoPublishedCount + rejectedCount
 }

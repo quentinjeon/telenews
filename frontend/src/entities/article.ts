@@ -1,5 +1,5 @@
 /**
- * 뉴스 아티클 도메인 타입
+ * 통합 콘텐츠 아티클 도메인 타입 (뉴스/공시/리서치)
  * - 백엔드 ArticleResponse DTO와 동일
  */
 export interface Article {
@@ -13,13 +13,29 @@ export interface Article {
   keywords: string[];
   category: ArticleCategory;
   categoryDisplayName: string;
+  contentType: ContentType;
+  contentTypeDisplayName: string;
   importanceScore: number;
   sentiment: Sentiment;
   sentimentDisplayName: string;
   sourceType: SourceType;
+  status: ArticleStatus;
   channelId: number;
   publishedAt: string | null;
   createdAt: string;
+  disclosureDetail?: DisclosureDetail | null;
+}
+
+/**
+ * 공시 상세 정보 (백엔드 DisclosureDetailResponse DTO와 동일)
+ */
+export interface DisclosureDetail {
+  dartRceptNo: string | null;
+  dartCorpCode: string | null;
+  reportName: string | null;
+  flrNm: string | null;
+  rceptDt: string | null;
+  rm: string | null;
 }
 
 /**
@@ -35,6 +51,7 @@ export interface AdminArticle {
   thumbnailUrl: string | null;
   keywords: string[];
   category: string;
+  contentType: string;
   importanceScore: number;
   sentiment: string;
   sourceType: string;
@@ -50,12 +67,17 @@ export interface AdminArticle {
 }
 
 /**
- * 뉴스 소스 유형
+ * 콘텐츠 유형 — 통합 콘텐츠 모델 핵심 구분자
  */
-export type SourceType = 'TELEGRAM' | 'NEWS_OUTLET';
+export type ContentType = 'NEWS' | 'DISCLOSURE' | 'RESEARCH';
 
 /**
- * 아티클 상태 — 7단계 큐레이션 워크플로우
+ * 뉴스 소스 유형
+ */
+export type SourceType = 'TELEGRAM' | 'NEWS_OUTLET' | 'DART' | 'KIND' | 'SECURITIES';
+
+/**
+ * 아티클 상태 — 8단계 큐레이션 워크플로우
  */
 export type ArticleStatus =
   | 'DRAFT'
@@ -63,6 +85,7 @@ export type ArticleStatus =
   | 'REVIEW_PENDING'
   | 'IN_REVIEW'
   | 'PUBLISHED'
+  | 'AUTO_PUBLISHED'
   | 'REJECTED'
   | 'ON_HOLD'
   | 'ARCHIVED';
@@ -121,10 +144,25 @@ export const STATUS_MAP: Record<ArticleStatus, { label: string; color: string; b
   REVIEW_PENDING: { label: '검토 대기', color: 'text-amber-600', bgColor: 'bg-amber-100' },
   IN_REVIEW: { label: '검토 중', color: 'text-purple-600', bgColor: 'bg-purple-100' },
   PUBLISHED: { label: '발행됨', color: 'text-green-600', bgColor: 'bg-green-100' },
+  AUTO_PUBLISHED: { label: '자동 발행', color: 'text-emerald-600', bgColor: 'bg-emerald-100' },
   REJECTED: { label: '반려됨', color: 'text-red-600', bgColor: 'bg-red-100' },
   ON_HOLD: { label: '보류', color: 'text-orange-600', bgColor: 'bg-orange-100' },
   ARCHIVED: { label: '보관됨', color: 'text-gray-500', bgColor: 'bg-gray-100' },
 };
+
+/**
+ * 콘텐츠 유형 표시 정보
+ */
+export const CONTENT_TYPE_MAP: Record<ContentType, { label: string; emoji: string; color: string; bgColor: string }> = {
+  NEWS: { label: '뉴스', emoji: '📰', color: 'text-blue-700', bgColor: 'bg-blue-50' },
+  DISCLOSURE: { label: '공시', emoji: '📋', color: 'text-amber-700', bgColor: 'bg-amber-50' },
+  RESEARCH: { label: '리서치', emoji: '📊', color: 'text-purple-700', bgColor: 'bg-purple-50' },
+};
+
+/**
+ * 전체 콘텐츠 유형 목록 (필터 UI용)
+ */
+export const ALL_CONTENT_TYPES: ContentType[] = ['NEWS', 'DISCLOSURE', 'RESEARCH'];
 
 /**
  * 소스 타입 표시 정보
@@ -132,6 +170,9 @@ export const STATUS_MAP: Record<ArticleStatus, { label: string; color: string; b
 export const SOURCE_TYPE_MAP: Record<SourceType, { label: string; emoji: string }> = {
   TELEGRAM: { label: '텔레그램', emoji: '📡' },
   NEWS_OUTLET: { label: '신문사', emoji: '📰' },
+  DART: { label: 'DART 공시', emoji: '📋' },
+  KIND: { label: 'KIND 공시', emoji: '🏛️' },
+  SECURITIES: { label: '증권사', emoji: '📊' },
 };
 
 /**
@@ -165,6 +206,7 @@ export interface CurationStats {
   reviewPendingCount: number;
   inReviewCount: number;
   publishedCount: number;
+  autoPublishedCount: number;
   rejectedCount: number;
   onHoldCount: number;
   totalPending: number;
@@ -177,6 +219,7 @@ export interface CurationStats {
 export interface ArticleSearchQuery {
   keyword?: string;
   category?: ArticleCategory;
+  contentType?: ContentType;
   channelId?: number;
   page?: number;
   size?: number;

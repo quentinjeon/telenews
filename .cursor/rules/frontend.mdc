@@ -38,17 +38,22 @@ frontend/
 │   ├── app/                           # Next.js App Router
 │   │   ├── (public)/                  # 공개 라우트 그룹
 │   │   │   ├── layout.tsx
-│   │   │   ├── page.tsx               # 메인 뉴스 피드
+│   │   │   ├── page.tsx               # 메인 통합 피드 (테마 × 콘텐츠유형 2차원 필터)
 │   │   │   ├── loading.tsx
 │   │   │   ├── error.tsx
-│   │   │   └── articles/
-│   │   │       └── [id]/
-│   │   │           └── page.tsx       # 뉴스 상세
+│   │   │   ├── articles/
+│   │   │   │   └── [id]/
+│   │   │   │       └── page.tsx       # 뉴스/공시/리서치 통합 상세
+│   │   │   └── stocks/                # ⭐ Phase 3+ 종목 페이지
+│   │   │       └── [code]/
+│   │   │           └── page.tsx       # 종목 타임라인 (뉴스·공시·인사이트)
 │   │   ├── (admin)/                   # 관리자 라우트 그룹
 │   │   │   ├── layout.tsx
 │   │   │   └── dashboard/
 │   │   │       ├── page.tsx
-│   │   │       └── channels/
+│   │   │       ├── channels/
+│   │   │       │   └── page.tsx
+│   │   │       └── sources/           # ⭐ 통합 소스 관리 (뉴스·공시·리서치)
 │   │   │           └── page.tsx
 │   │   ├── api/                       # Next.js API Routes (BFF)
 │   │   │   └── health/
@@ -60,17 +65,18 @@ frontend/
 │   ├── features/                      # 기능별 모듈 (Feature-Sliced)
 │   │   ├── articles/
 │   │   │   ├── api/
-│   │   │   │   └── articleApi.ts      # API 호출 함수
+│   │   │   │   └── articleApi.ts      # API 호출 함수 (contentType 필터 지원)
 │   │   │   ├── components/
-│   │   │   │   ├── ArticleCard.tsx
+│   │   │   │   ├── ArticleCard.tsx     # ⭐ ContentType별 뱃지/아이콘 표시
 │   │   │   │   ├── ArticleList.tsx
-│   │   │   │   ├── ArticleDetail.tsx
-│   │   │   │   └── ArticleSearch.tsx
+│   │   │   │   ├── ArticleDetail.tsx   # ⭐ DisclosureDetail/ResearchDetail 탭
+│   │   │   │   ├── ArticleSearch.tsx
+│   │   │   │   └── ContentTypeFilter.tsx  # ⭐ 2차 필터 (NEWS|DISCLOSURE|RESEARCH)
 │   │   │   ├── hooks/
 │   │   │   │   ├── useArticleList.ts
 │   │   │   │   └── useArticleDetail.ts
 │   │   │   ├── stores/
-│   │   │   │   └── articleFilterStore.ts
+│   │   │   │   └── articleFilterStore.ts  # ⭐ contentType 필터 추가
 │   │   │   └── types/
 │   │   │       └── article.types.ts
 │   │   ├── channels/
@@ -78,6 +84,33 @@ frontend/
 │   │   │   ├── components/
 │   │   │   ├── hooks/
 │   │   │   └── types/
+│   │   ├── stocks/                    # ⭐ Phase 3+ 종목 기능
+│   │   │   ├── api/
+│   │   │   │   └── stockApi.ts
+│   │   │   ├── components/
+│   │   │   │   ├── StockTimeline.tsx   # 종목별 뉴스·공시·인사이트 타임라인
+│   │   │   │   ├── StockInsightCard.tsx
+│   │   │   │   └── StockSearch.tsx
+│   │   │   ├── hooks/
+│   │   │   │   └── useStockDetail.ts
+│   │   │   └── types/
+│   │   │       └── stock.types.ts
+│   │   ├── watchlist/                 # ⭐ Phase 4+ 관심종목/포트폴리오
+│   │   │   ├── api/
+│   │   │   │   └── watchlistApi.ts
+│   │   │   ├── components/
+│   │   │   │   ├── WatchlistPanel.tsx
+│   │   │   │   ├── PortfolioPanel.tsx
+│   │   │   │   └── DecisionRecordForm.tsx
+│   │   │   ├── hooks/
+│   │   │   │   └── useWatchlist.ts
+│   │   │   └── stores/
+│   │   │       └── watchlistStore.ts
+│   │   ├── briefing/                  # ⭐ Phase 5+ 일일 브리핑
+│   │   │   ├── api/
+│   │   │   ├── components/
+│   │   │   │   └── DailyBriefing.tsx
+│   │   │   └── hooks/
 │   │   └── auth/
 │   │       ├── api/
 │   │       ├── components/
@@ -108,9 +141,11 @@ frontend/
 │   │       └── validators.ts
 │   │
 │   └── entities/                      # 도메인 엔티티 타입
-│       ├── article.ts
-│       ├── channel.ts
-│       └── common.ts
+│       ├── article.ts                 # Article, ContentType, Sentiment
+│       ├── channel.ts                 # Channel, SourceType
+│       ├── stock.ts                   # ⭐ Stock, StockInsight
+│       ├── user.ts                    # ⭐ User, Watchlist, Portfolio, Decision
+│       └── common.ts                  # ApiResponse, PaginatedResponse
 │
 ├── public/
 ├── tests/
@@ -147,7 +182,7 @@ frontend/
 ### 타입 정의 규칙
 
 ```typescript
-// ✅ 도메인 엔티티 타입 정의
+// ✅ 도메인 엔티티 타입 정의 (통합 콘텐츠 모델)
 // src/entities/article.ts
 export interface Article {
   id: string;
@@ -155,12 +190,29 @@ export interface Article {
   summary: string;
   keywords: string[];
   category: ArticleCategory;
+  contentType: ContentType;       // ⭐ 통합 콘텐츠 유형
+  sourceType: SourceType;         // ⭐ 데이터 소스 유형
   importanceScore: number;
+  sentiment: Sentiment;           // ⭐ 감성 분석
+  contentHash: string | null;     // ⭐ 중복 방지 해시
   sourceChannel: Channel;
   status: ArticleStatus;
   publishedAt: string | null;
   createdAt: string;
+  // 선택적 상세 정보 (content_type에 따라)
+  disclosureDetail?: DisclosureDetail;  // ⭐ DISCLOSURE일 때
+  researchDetail?: ResearchDetail;      // ⭐ RESEARCH일 때
+  stockTags?: StockTag[];               // ⭐ 연관 종목
 }
+
+// ⭐ 콘텐츠 유형 (통합 콘텐츠 모델 핵심 구분자)
+export type ContentType = 'NEWS' | 'DISCLOSURE' | 'RESEARCH';
+
+// ⭐ 데이터 소스 유형
+export type SourceType = 'TELEGRAM' | 'NEWS_OUTLET' | 'DART' | 'KIND' | 'SECURITIES';
+
+// ⭐ 감성 분석
+export type Sentiment = 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
 
 export type ArticleCategory =
   | 'ECONOMY'
@@ -168,9 +220,89 @@ export type ArticleCategory =
   | 'POLITICS'
   | 'CRYPTO'
   | 'STARTUP'
+  | 'REAL_ESTATE'
+  | 'ENERGY'
   | 'OTHERS';
 
-export type ArticleStatus = 'DRAFT' | 'SUMMARIZED' | 'PUBLISHED';
+export type ArticleStatus =
+  | 'DRAFT'
+  | 'SUMMARIZED'
+  | 'REVIEW_PENDING'
+  | 'IN_REVIEW'
+  | 'PUBLISHED'
+  | 'AUTO_PUBLISHED'   // ⭐ 공시/리서치 자동 발행
+  | 'REJECTED'
+  | 'ON_HOLD'
+  | 'ARCHIVED';
+
+// ⭐ 공시 상세
+export interface DisclosureDetail {
+  dartRceptNo: string | null;
+  disclosureType: string | null;
+  filingDate: string | null;
+  reporterName: string | null;
+}
+
+// ⭐ 리서치 상세
+export interface ResearchDetail {
+  securitiesFirm: string | null;
+  analystName: string | null;
+  targetPrice: number | null;
+  investmentOpinion: string | null;
+}
+
+// ⭐ 종목 태그
+export interface StockTag {
+  stockCode: string;
+  stockName: string;
+  relevanceScore: number;
+}
+
+// src/entities/stock.ts
+export interface Stock {
+  id: string;
+  stockCode: string;
+  stockName: string;
+  market: 'KOSPI' | 'KOSDAQ' | 'KONEX';
+  dartCorpCode: string | null;
+}
+
+export interface StockInsight {
+  id: string;
+  stockCode: string;
+  signalType: 'BUY' | 'SELL' | 'NEUTRAL' | 'WATCH';
+  score: number;
+  confidence: number;
+  rationale: string;
+  updatedAt: string;
+}
+
+// src/entities/user.ts
+export interface UserWatchlist {
+  stockId: string;
+  stock: Stock;
+  alertEnabled: boolean;
+  memo: string | null;
+}
+
+export interface UserPortfolio {
+  stockId: string;
+  stock: Stock;
+  quantity: number;
+  avgBuyPrice: number;
+  memo: string | null;
+}
+
+export interface UserDecision {
+  id: string;
+  stockCode: string;
+  insightId: string | null;
+  decisionType: 'BUY' | 'SELL' | 'HOLD';
+  quantity: number;
+  price: number;
+  memo: string | null;
+  createdAt: string;
+}
 
 // ✅ API 응답 공통 타입
 export interface ApiResponse<T> {
@@ -300,12 +432,16 @@ export const useArticleList = (query: ArticleListQuery) => {
 // src/features/articles/stores/articleFilterStore.ts
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { ArticleCategory } from '@/entities/article';
+import type { ArticleCategory, ContentType } from '@/entities/article';
 
 interface ArticleFilterState {
+  // 1차 필터: 테마
   category: ArticleCategory | null;
+  // 2차 필터: 콘텐츠 유형 ⭐
+  contentType: ContentType | null;
   keyword: string;
   setCategory: (category: ArticleCategory | null) => void;
+  setContentType: (contentType: ContentType | null) => void;  // ⭐
   setKeyword: (keyword: string) => void;
   reset: () => void;
 }
@@ -314,10 +450,12 @@ export const useArticleFilterStore = create<ArticleFilterState>()(
   devtools(
     (set) => ({
       category: null,
+      contentType: null,
       keyword: '',
       setCategory: (category) => set({ category }),
+      setContentType: (contentType) => set({ contentType }),
       setKeyword: (keyword) => set({ keyword }),
-      reset: () => set({ category: null, keyword: '' }),
+      reset: () => set({ category: null, contentType: null, keyword: '' }),
     }),
     { name: 'article-filter' },
   ),
@@ -381,7 +519,10 @@ export const articleApi = {
 | 페이지 | 전략 | 이유 |
 |--------|------|------|
 | 메인 뉴스 피드 | ISR (60초) | 자주 업데이트, SEO 필요 |
-| 뉴스 상세 | ISR (300초) | 고정 콘텐츠, SEO 필요 |
+| 뉴스/공시/리서치 상세 | ISR (300초) | 고정 콘텐츠, SEO 필요 |
+| 종목 타임라인 | SSR | 동적 콘텐츠, SEO 필요 |
+| 관심종목/포트폴리오 | CSR | 인증 필요, 개인화 데이터 |
+| 일일 브리핑 | CSR | 인증 필요, 개인화 데이터 |
 | 관리자 대시보드 | CSR | 인증 필요, 실시간 데이터 |
 | 검색 결과 | SSR | 동적 쿼리 파라미터 |
 

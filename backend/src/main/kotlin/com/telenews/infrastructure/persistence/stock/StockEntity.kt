@@ -25,6 +25,9 @@ class StockEntity(
     @Column(length = 100)
     var sector: String? = null,
 
+    @Column(name = "dart_corp_code", length = 8)
+    var dartCorpCode: String? = null,
+
     @Column(name = "is_active", nullable = false)
     var isActive: Boolean = true,
 
@@ -40,6 +43,7 @@ class StockEntity(
         name = name,
         market = market,
         sector = sector,
+        dartCorpCode = dartCorpCode,
         isActive = isActive,
         createdAt = createdAt,
         updatedAt = updatedAt,
@@ -52,6 +56,7 @@ class StockEntity(
             name = stock.name,
             market = stock.market,
             sector = stock.sector,
+            dartCorpCode = stock.dartCorpCode,
             isActive = stock.isActive,
             createdAt = stock.createdAt,
             updatedAt = stock.updatedAt,

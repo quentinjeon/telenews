@@ -112,6 +112,22 @@ rss:
 processing:
   interval-ms: ${PROCESSING_INTERVAL_MS:120000}
 
+# DART 전자공시 수집 설정
+dart:
+  api-key: ${DART_API_KEY:}
+  base-url: ${DART_BASE_URL:https://opendart.fss.or.kr/api}
+  collection:
+    interval-ms: ${DART_COLLECTION_INTERVAL_MS:600000}
+    max-daily-api-calls: ${DART_MAX_DAILY_API_CALLS:20000}
+    auto-publish-high-impact: ${DART_AUTO_PUBLISH_HIGH_IMPACT:true}
+    page-count: ${DART_PAGE_COUNT:5}
+
+# 주가 수집 스케줄러 설정 (기본: 평일 18:30)
+stock:
+  price:
+    collection:
+      cron: ${STOCK_PRICE_COLLECTION_CRON:0 30 18 * * MON-FRI}
+
 # 커스텀 설정
 telenews:
   telegram:

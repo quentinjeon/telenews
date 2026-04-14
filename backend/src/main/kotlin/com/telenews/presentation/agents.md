@@ -2,7 +2,7 @@
 
 **레이어**: 프레젠테이션 (외부 인터페이스)  
 **의존성**: Application 레이어의 UseCase 호출  
-**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 forceCollect + 상세 결과 API)
+**최종 업데이트**: 2026-04-14 (Phase 4.5 예정 — AdminContentJobController + AdminGeneratedContentController)
 
 ---
 
@@ -193,6 +193,80 @@
 
 ---
 
+## rest/agent/ — 종목 시그널 API ✅ (Phase 4)
+
+### StockSignalController.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/signals` |
+| **인증** | POST: `ROLE_USER` 또는 `ROLE_ADMIN` / GET: 공개 |
+| **의존성** | `SignalAggregatorUseCase` |
+| **Swagger Tag** | `Stock Signals` |
+
+| Method | Path | 파라미터 | 응답 | 인증 | 설명 |
+|--------|------|---------|------|------|------|
+| `POST` | `/api/v1/signals/{stockCode}/generate` | stockCode (Path), userId? (Query) | `ApiResponse<AggregatedSignalResponse>` (201) | USER/ADMIN | 종합 시그널 생성 (3개 에이전트 실행) |
+| `GET` | `/api/v1/signals/{stockCode}/latest` | stockCode (Path) | `ApiResponse<AggregatedSignalResponse>` | 공개 | 최신 종합 시그널 조회 |
+| `GET` | `/api/v1/signals/{stockCode}/history` | stockCode (Path), limit? (Query, 기본 20) | `ApiResponse<SignalHistoryResponse>` | 공개 | 시그널 히스토리 조회 |
+| `GET` | `/api/v1/signals/{stockCode}/factors/{signalId}` | stockCode, signalId (Path) | `ApiResponse<List<SignalFactorResponse>>` | 공개 | 시그널 요인 상세 조회 |
+
+**Request/Response DTOs:**
+| DTO | 필드 |
+|-----|------|
+| `GenerateSignalRequest` | stockCode, userId? |
+| `AggregatedSignalResponse` | signal, newsSignal?, chartSignal?, portfolioSignal?, agentAgreement |
+| `SignalResponse` | id, stockCode, agentType, signalType, score, confidence, rationale, factors, generatedAt |
+| `SignalFactorResponse` | factorType, factorName, factorValue, factorScore, weight, description |
+| `SignalHistoryResponse` | signals, stockCode, totalCount |
+
+---
+
+## rest/admin/content/ — AI 콘텐츠 생성 관리자 API 📋 (Phase 4.5 예정)
+
+### AdminContentJobController.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/admin/content-jobs` |
+| **인증** | `ROLE_ADMIN` 필수 |
+| **의존성** | `CreateContentJobUseCase`, `GetContentJobsUseCase`, `PreviewSourcesUseCase` |
+| **Swagger Tag** | `AdminContentJobs` |
+
+| Method | Path | Body/Param | 응답 | 설명 |
+|--------|------|-----------|------|------|
+| `POST` | `/api/v1/admin/content-jobs` | `CreateManualContentJobRequest` or `CreateLatestNContentJobRequest` | `ApiResponse<ContentJobStatusResponse>` (202) | 생성 작업 시작 |
+| `GET` | `/api/v1/admin/content-jobs` | `page`, `size` | `ApiResponse<Page<ContentJobResponse>>` | 작업 목록 |
+| `GET` | `/api/v1/admin/content-jobs/{id}` | id | `ApiResponse<ContentJobResponse>` | 작업 상세 |
+| `GET` | `/api/v1/admin/content-jobs/{id}/status` | id | `ApiResponse<ContentJobStatusResponse>` | 상태 폴링 |
+| `POST` | `/api/v1/admin/content-jobs/preview-sources` | `PreviewSourcesRequest` | `ApiResponse<PreviewSourcesResponse>` | 소스 미리보기 |
+
+### AdminGeneratedContentController.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **기본 경로** | `/api/v1/admin/generated-contents` |
+| **인증** | `ROLE_ADMIN` 필수 |
+| **의존성** | `GetContentJobsUseCase`, `ApproveContentUseCase` |
+| **Swagger Tag** | `AdminGeneratedContents` |
+
+| Method | Path | Body/Param | 응답 | 설명 |
+|--------|------|-----------|------|------|
+| `GET` | `/api/v1/admin/generated-contents` | `status?`, `outputFormat?`, `page`, `size` | `ApiResponse<Page<GeneratedContentResponse>>` | 목록 조회 |
+| `GET` | `/api/v1/admin/generated-contents/{id}` | id | `ApiResponse<GeneratedContentResponse>` | 상세 조회 |
+| `PUT` | `/api/v1/admin/generated-contents/{id}` | `EditContentRequest` | `ApiResponse<GeneratedContentResponse>` | 본문 수정 |
+| `POST` | `/api/v1/admin/generated-contents/{id}/approve` | — | `ApiResponse<GeneratedContentResponse>` | 승인 |
+| `POST` | `/api/v1/admin/generated-contents/{id}/reject` | `RejectContentRequest` | `ApiResponse<GeneratedContentResponse>` | 반려 |
+
+### SecurityConfig 추가 권한 규칙 📋
+
+| 패턴 | 접근 | 설명 |
+|------|------|------|
+| `/api/v1/admin/content-jobs/**` | `ROLE_ADMIN` | 콘텐츠 생성 작업 관리 |
+| `/api/v1/admin/generated-contents/**` | `ROLE_ADMIN` | 생성 콘텐츠 관리 |
+
+---
+
 ## config/ — 설정
 
 ### SecurityConfig.kt ✅
@@ -215,6 +289,8 @@
 | `GET /api/v1/channels/**` | 공개 | 채널 목록/상세 조회 |
 | `POST/PUT/PATCH/DELETE /api/v1/channels/**` | `ROLE_ADMIN` | 채널 변경 |
 | `/api/v1/admin/**` | `ROLE_ADMIN` | 관리자 기능 |
+| `GET /api/v1/signals/**` | 공개 | 시그널 조회 |
+| `POST /api/v1/signals/**` | `ROLE_USER` 또는 `ROLE_ADMIN` | 시그널 생성 |
 | 나머지 | 인증 필요 | 기본 정책 |
 
 ### OpenApiConfig.kt ✅

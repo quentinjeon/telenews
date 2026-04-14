@@ -11,42 +11,43 @@ import { toast } from 'sonner';
  */
 export const curationKeys = {
   all: ['curation'] as const,
-  queue: (page: number, size: number) => ['curation', 'queue', { page, size }] as const,
-  byStatus: (status: string, page: number, size: number) =>
-    ['curation', 'by-status', status, { page, size }] as const,
-  stats: () => ['curation', 'stats'] as const,
+  queue: (page: number, size: number, contentType?: string) =>
+    ['curation', 'queue', { page, size, contentType }] as const,
+  byStatus: (status: string, page: number, size: number, contentType?: string) =>
+    ['curation', 'by-status', status, { page, size, contentType }] as const,
+  stats: (contentType?: string) => ['curation', 'stats', { contentType }] as const,
 };
 
 /**
- * 큐레이션 대기 아티클 목록
+ * 큐레이션 대기 아티클 목록 (contentType 필터 지원)
  */
-export function useCurationQueue(page = 0, size = 20) {
+export function useCurationQueue(page = 0, size = 20, contentType?: string) {
   return useQuery({
-    queryKey: curationKeys.queue(page, size),
-    queryFn: () => curationApi.getCurationQueue(page, size),
+    queryKey: curationKeys.queue(page, size, contentType),
+    queryFn: () => curationApi.getCurationQueue(page, size, contentType),
     staleTime: 30 * 1000, // 30초
   });
 }
 
 /**
- * 상태별 아티클 목록
+ * 상태별 아티클 목록 (contentType 필터 지원)
  */
-export function useCurationByStatus(status: string, page = 0, size = 20) {
+export function useCurationByStatus(status: string, page = 0, size = 20, contentType?: string) {
   return useQuery({
-    queryKey: curationKeys.byStatus(status, page, size),
-    queryFn: () => curationApi.getByStatus(status, page, size),
+    queryKey: curationKeys.byStatus(status, page, size, contentType),
+    queryFn: () => curationApi.getByStatus(status, page, size, contentType),
     enabled: !!status,
     staleTime: 30 * 1000,
   });
 }
 
 /**
- * 큐레이션 통계
+ * 큐레이션 통계 (contentType 필터 지원)
  */
-export function useCurationStats() {
+export function useCurationStats(contentType?: string) {
   return useQuery({
-    queryKey: curationKeys.stats(),
-    queryFn: () => curationApi.getCurationStats(),
+    queryKey: curationKeys.stats(contentType),
+    queryFn: () => curationApi.getCurationStats(contentType),
     staleTime: 15 * 1000, // 15초
   });
 }

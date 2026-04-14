@@ -2,7 +2,7 @@
 
 **레이어**: 도메인 (가장 안쪽 레이어)  
 **의존성**: 없음 (순수 Kotlin, 프레임워크 의존 금지)  
-**최종 업데이트**: 2026-03-14 (Phase 2.7 — 분류 규칙 도메인 + Article.category 동기화)
+**최종 업데이트**: 2026-04-14 (Phase 4.5 예정 — AI 콘텐츠 생성 도메인 추가)
 
 ---
 
@@ -294,6 +294,7 @@
 | `deleteByArticleIdAndTaggedBy(articleId, taggedBy)` | `Unit` | 태깅 주체별 삭제 |
 | `existsByArticleIdAndThemeId(articleId, themeId)` | `Boolean` | 매핑 존재 확인 |
 | `countByThemeId(themeId)` | `Long` | 테마별 매핑 건수 |
+| `countDistinctArticleIds()` | `Long` | 유니크 분류 기사 수 (article_id 중복 제거) |
 
 ---
 
@@ -343,3 +344,280 @@
 | `CategoryRuleAlreadyExists(name)` | `CATEGORY_RULE_ALREADY_EXISTS` | 분류 규칙 이름 중복 |
 | `Unauthorized(reason)` | `UNAUTHORIZED` | 인증 필요 |
 | `AccessDenied(reason)` | `ACCESS_DENIED` | 권한 없음 |
+| `UserNotFound(id)` | `USER_NOT_FOUND` | 사용자 없음 |
+| `UserAlreadyExists(email)` | `USER_ALREADY_EXISTS` | 사용자 중복 |
+| `WatchlistLimitExceeded(max)` | `WATCHLIST_LIMIT_EXCEEDED` | 관심종목 초과 |
+| `WatchlistNotFound(userId, stockCode)` | `WATCHLIST_NOT_FOUND` | 관심종목 없음 |
+| `PortfolioNotFound(id)` | `PORTFOLIO_NOT_FOUND` | 포트폴리오 없음 |
+| `AgentSignalNotFound(id)` | `AGENT_SIGNAL_NOT_FOUND` | 에이전트 시그널 없음 |
+| `InsufficientStockData(stockCode)` | `INSUFFICIENT_STOCK_DATA` | 종목 데이터 부족 |
+
+---
+
+## agent/ — 에이전트 시그널 도메인 ✅ (Phase 4)
+
+### AgentType.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class AgentType(val displayName: String, val weight: Double)` |
+| **값** | NEWS_AGENT("뉴스 에이전트", 0.35), CHART_AGENT("차트 에이전트", 0.40), PORTFOLIO_AGENT("포트폴리오 에이전트", 0.25), AGGREGATOR("시그널 통합기", 1.0) |
+| **메서드** | `fromString(value)` — 문자열 → enum 변환 (기본값 NEWS_AGENT) |
+
+### SignalType.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class SignalType(val displayName: String, val scoreRange: IntRange)` |
+| **값** | STRONG_BUY("강력 매수", 60..100), BUY("매수", 20..59), HOLD("관망", -19..19), SELL("매도", -59..-20), STRONG_SELL("강력 매도", -100..-60) |
+| **메서드** | `fromScore(score: Double)` — 점수 기반 자동 결정, `isBuySignal()`, `isSellSignal()`, `isHoldSignal()` |
+
+### AgentSignal.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class AgentSignal` |
+| **핵심 필드** | `id`, `stockCode`, `agentType`, `signalType`, `score`, `confidence`, `rationale`, `sessionId`, `userId`, `dataWindowStart`, `dataWindowEnd`, `isAccuracyChecked`, `generatedAt`, `expiresAt`, `createdAt` |
+| **팩토리 메서드** | `create(stockCode, agentType, score, confidence, rationale, ...)` — 시그널 생성 |
+| | `createAggregated(stockCode, score, confidence, rationale, ...)` — AGGREGATOR 통합 시그널 생성 |
+| **불변 규칙** | `score` -100.0~+100.0, `confidence` 0.0~1.0 |
+
+### SignalFactor.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class SignalFactor` |
+| **핵심 필드** | `id`, `signalId`, `factorType`, `factorName`, `factorValue`, `factorScore`, `weight`, `description`, `relatedArticleId`, `relatedIndicator`, `createdAt` |
+| **팩토리 메서드** | `createNewsFactor(signalId, name, value, score, weight, description, relatedArticleId)` |
+| | `createChartFactor(signalId, name, value, score, weight, description, relatedIndicator)` |
+| | `createPortfolioFactor(signalId, name, value, score, weight, description)` |
+
+### FactorType.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class FactorType(val displayName: String)` |
+| **값** | NEWS_SENTIMENT, NEWS_VOLUME, NEWS_IMPORTANCE, DISCLOSURE_IMPACT, RSI, MACD, BOLLINGER_BAND, MOVING_AVERAGE, VOLUME_ANALYSIS, PORTFOLIO_WEIGHT, HOLDING_PERIOD, UNREALIZED_PNL, RISK_SCORE, COMBINED |
+
+### SignalAccuracyCheck.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class SignalAccuracyCheck` |
+| **핵심 필드** | `id`, `signalId`, `checkType`, `signalPrice`, `checkPrice`, `priceChangePct`, `isAccurate`, `checkedAt`, `createdAt` |
+| **팩토리 메서드** | `create(signalId, checkType, signalPrice, checkPrice)` — 가격 변동률 자동 계산, 적중 판단 |
+
+### TechnicalIndicator.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class TechnicalIndicator` |
+| **핵심 필드** | `id`, `stockCode`, `tradeDate`, `rsi14`, `macdLine`, `macdSignal`, `macdHistogram`, `bollingerUpper`, `bollingerMiddle`, `bollingerLower`, `ma5/10/20/60/120`, `volumeRatio`, `trendDirection`, `maAlignment` |
+| **내장 enum** | `TrendDirection` (UP, DOWN, SIDEWAYS), `MaAlignment` (BULLISH, BEARISH, MIXED) |
+
+### AgentSignalRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findById(id)` | `AgentSignal?` | 단건 조회 |
+| `findByStockCode(stockCode)` | `List<AgentSignal>` | 종목별 시그널 |
+| `findByStockCodeAndAgentType(...)` | `List<AgentSignal>` | 종목+에이전트 타입별 |
+| `findByUserIdAndStockCode(...)` | `List<AgentSignal>` | 사용자+종목별 |
+| `findLatestByStockCode(stockCode)` | `AgentSignal?` | 종목별 최신 시그널 |
+| `findUncheckedSignals()` | `List<AgentSignal>` | 적중률 미검증 시그널 |
+| `save(signal)` | `AgentSignal` | 저장 |
+| `saveAll(signals)` | `List<AgentSignal>` | 일괄 저장 |
+
+### SignalFactorRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findBySignalId(signalId)` | `List<SignalFactor>` | 시그널별 요인 목록 |
+| `save(factor)` | `SignalFactor` | 저장 |
+| `saveAll(factors)` | `List<SignalFactor>` | 일괄 저장 |
+| `deleteBySignalId(signalId)` | `Unit` | 시그널 요인 전체 삭제 |
+
+### SignalAccuracyCheckRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findBySignalId(signalId)` | `List<SignalAccuracyCheck>` | 시그널별 적중 검증 |
+| `save(check)` | `SignalAccuracyCheck` | 저장 |
+| `saveAll(checks)` | `List<SignalAccuracyCheck>` | 일괄 저장 |
+
+### TechnicalIndicatorRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findByStockCodeAndDate(stockCode, date)` | `TechnicalIndicator?` | 종목+날짜별 조회 |
+| `findByStockCodeAndDateRange(stockCode, from, to)` | `List<TechnicalIndicator>` | 종목+기간별 |
+| `findLatestByStockCode(stockCode)` | `TechnicalIndicator?` | 최신 지표 |
+| `save(indicator)` | `TechnicalIndicator` | 저장 |
+| `saveAll(indicators)` | `List<TechnicalIndicator>` | 일괄 저장 |
+
+---
+
+## content/ — AI 콘텐츠 생성 도메인 📋 (Phase 4.5 예정)
+
+> **PRD**: `Docs/prd/contents-make-prd.md` (v1.0.1)
+
+### ContentGenerationJob.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class ContentGenerationJob` |
+| **핵심 필드** | `id`, `title`, `outputFormat`, `selectionMode`, `filterContentType?`, `filterCategory?`, `filterMinScore`, `filterHoursAgo`, `filterN`, `status`, `refinedContext?`, `errorMessage?`, `retryCount`, `createdBy`, `deletedAt?`, `createdAt`, `updatedAt` |
+| **팩토리 메서드** | `createManual(title, outputFormat, createdBy)` — 수동 선택 모드 작업 생성 |
+| | `createLatestN(title, outputFormat, filter, createdBy)` — 최신N 자동 선택 모드 작업 생성 |
+| **행위 메서드** | `startRefining()` — PENDING → REFINING |
+| | `startGenerating(refinedContext)` — REFINING → GENERATING (refined_context 저장) |
+| | `complete()` — GENERATING → COMPLETED |
+| | `fail(errorMessage)` — 현재 상태 → FAILED |
+| | `retry()` — FAILED → PENDING (retryCount 증가, 최대 2회) |
+| | `softDelete()` — deletedAt 설정 |
+| | `canRetry()` — retryCount < 2 판단 |
+| **불변 규칙** | `filterMinScore` 0.0~1.0 범위, `filterN` 1~20 범위 |
+
+### ContentJobSource.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class ContentJobSource` |
+| **핵심 필드** | `id`, `jobId`, `articleId`, `articleTitle`, `articleSummary`, `articleContentType`, `articleCategory`, `articleImportance`, `articleSentiment`, `articlePublishedAt?`, `priorityRank`, `clusterId?`, `createdAt` |
+| **팩토리 메서드** | `createFromArticle(jobId, article, priorityRank)` — 선택 시 articles 데이터 스냅샷 |
+| **설계 이유** | articles 원본이 변경되더라도 생성 콘텐츠의 소스 추적 보존 (ADR-033) |
+
+### GeneratedContent.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class GeneratedContent` |
+| **핵심 필드** | `id`, `jobId`, `outputFormat`, `contentBody`, `contentMeta?`, `qualityScore?`, `status`, `approvedBy?`, `approvedAt?`, `rejectionReason?`, `editedBody?`, `isEdited`, `deletedAt?`, `createdAt`, `updatedAt` |
+| **팩토리 메서드** | `create(jobId, outputFormat, contentBody, contentMeta?, qualityScore?)` |
+| **행위 메서드** | `approve(approvedBy)` — DRAFT → APPROVED |
+| | `reject(reason)` — DRAFT → REJECTED |
+| | `edit(editedBody)` — editedBody 설정 + isEdited=true |
+| | `publish()` — APPROVED → PUBLISHED |
+| | `softDelete()` — deletedAt 설정 |
+| | `getEffectiveBody()` — editedBody 있으면 우선 반환, 없으면 contentBody |
+
+### OutputFormat.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class OutputFormat` |
+| **값** | `TWITTER`, `BLOG`, `NEWSLETTER`, `REPORT` |
+
+### SelectionMode.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class SelectionMode` |
+| **값** | `MANUAL`, `LATEST_N`, `CLUSTERED` (Phase 4.5-2) |
+
+### ContentJobStatus.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class ContentJobStatus` |
+| **값** | `PENDING`, `REFINING`, `GENERATING`, `COMPLETED`, `FAILED` |
+| **상태 전이** | PENDING → REFINING → GENERATING → COMPLETED / FAILED (retry 시 FAILED → PENDING) |
+
+### ContentStatus.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `enum class ContentStatus` |
+| **값** | `DRAFT`, `APPROVED`, `PUBLISHED`, `REJECTED` |
+
+### Repository 포트 📋
+
+| 포트 | 주요 메서드 |
+|------|------------|
+| `ContentGenerationJobRepository` | `findById`, `findByCreatedBy(pageable)`, `findByStatus(status)`, `save`, `softDeleteById` |
+| `ContentJobSourceRepository` | `findByJobId`, `saveAll`, `deleteByJobId` |
+| `GeneratedContentRepository` | `findByJobId`, `findByStatus(pageable)`, `save`, `softDeleteById` |
+
+### DomainException 추가 항목 📋
+
+| 예외 | errorCode | 설명 |
+|------|-----------|------|
+| `ContentJobNotFound(id)` | `CONTENT_JOB_NOT_FOUND` | 생성 작업 없음 |
+| `ContentJobAlreadyRunning` | `CONTENT_JOB_ALREADY_RUNNING` | 동시 실행 초과 |
+| `GeneratedContentNotFound(id)` | `GENERATED_CONTENT_NOT_FOUND` | 생성 콘텐츠 없음 |
+| `ContentJobRetryExceeded(id)` | `CONTENT_JOB_RETRY_EXCEEDED` | 재시도 횟수 초과 |
+
+---
+
+## user/ — 사용자 도메인 ✅ (Phase 4)
+
+### User.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class User` |
+| **핵심 필드** | `id`, `email`, `passwordHash`, `nickname`, `role`, `isActive`, `lastLoginAt`, `createdAt`, `updatedAt` |
+| **팩토리 메서드** | `create(email, passwordHash, nickname, role)` |
+| **행위 메서드** | `updateLastLogin()`, `deactivate()`, `activate()`, `updateNickname(nickname)` |
+
+### UserPortfolio.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class UserPortfolio` |
+| **핵심 필드** | `id`, `userId`, `stockCode`, `stockName`, `quantity`, `avgBuyPrice`, `memo`, `createdAt`, `updatedAt` |
+| **팩토리 메서드** | `create(userId, stockCode, stockName, quantity, avgBuyPrice, memo)` |
+| **행위 메서드** | `update(quantity, avgBuyPrice, memo)`, `totalInvestment()`, `isHolding()` |
+
+### UserDecision.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class UserDecision` |
+| **핵심 필드** | `id`, `userId`, `stockCode`, `signalId`, `decisionType`, `quantity`, `price`, `memo`, `createdAt` |
+| **팩토리 메서드** | `create(userId, stockCode, signalId, decisionType, quantity, price, memo)` |
+
+### UserWatchlist.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **타입** | `data class UserWatchlist` |
+| **핵심 필드** | `id`, `userId`, `stockCode`, `stockName`, `alertEnabled`, `memo`, `createdAt` |
+| **팩토리 메서드** | `create(userId, stockCode, stockName, alertEnabled, memo)` |
+| **행위 메서드** | `toggleAlert()`, `updateMemo(memo)` |
+
+### UserRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findById(id)` | `User?` | 단건 조회 |
+| `findByEmail(email)` | `User?` | 이메일로 조회 |
+| `save(user)` | `User` | 저장 |
+| `existsByEmail(email)` | `Boolean` | 이메일 중복 체크 |
+
+### UserPortfolioRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findByUserId(userId)` | `List<UserPortfolio>` | 사용자별 포트폴리오 |
+| `findByUserIdAndStockCode(userId, stockCode)` | `UserPortfolio?` | 사용자+종목 조회 |
+| `save(portfolio)` | `UserPortfolio` | 저장 |
+| `deleteById(id)` | `Unit` | 삭제 |
+
+### UserDecisionRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findByUserId(userId)` | `List<UserDecision>` | 사용자별 의사결정 목록 |
+| `findByUserIdAndStockCode(userId, stockCode)` | `List<UserDecision>` | 사용자+종목별 |
+| `save(decision)` | `UserDecision` | 저장 |
+
+### UserWatchlistRepository.kt ✅ (포트)
+
+| 메서드 | 반환 | 설명 |
+|--------|------|------|
+| `findByUserId(userId)` | `List<UserWatchlist>` | 사용자별 관심종목 |
+| `findByUserIdAndStockCode(userId, stockCode)` | `UserWatchlist?` | 사용자+종목 조회 |
+| `countByUserId(userId)` | `Long` | 사용자별 관심종목 수 |
+| `save(watchlist)` | `UserWatchlist` | 저장 |
+| `deleteByUserIdAndStockCode(userId, stockCode)` | `Unit` | 삭제 |

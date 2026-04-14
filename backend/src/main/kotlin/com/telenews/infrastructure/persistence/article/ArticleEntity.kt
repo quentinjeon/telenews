@@ -4,6 +4,7 @@ import com.telenews.domain.article.*
 import com.telenews.domain.channel.SourceType
 import jakarta.persistence.*
 import java.time.Instant
+import com.telenews.domain.article.ContentSource
 
 /**
  * JPA 엔티티: 뉴스 아티클
@@ -25,6 +26,13 @@ class ArticleEntity(
     @Column(name = "source_type", nullable = false, length = 20)
     var sourceType: SourceType = SourceType.TELEGRAM,
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "content_type", nullable = false, length = 20)
+    var contentType: ContentType = ContentType.NEWS,
+
+    @Column(name = "content_hash", length = 64)
+    var contentHash: String? = null,
+
     @Column(nullable = false, length = 500)
     var title: String,
 
@@ -33,6 +41,19 @@ class ArticleEntity(
 
     @Column(name = "original_content", nullable = false, columnDefinition = "LONGTEXT")
     val originalContent: String,
+
+    @Column(name = "rss_description", columnDefinition = "TEXT")
+    var rssDescription: String? = null,
+
+    @Column(name = "full_content", columnDefinition = "LONGTEXT")
+    var fullContent: String? = null,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "content_source", nullable = false, length = 30)
+    var contentSource: ContentSource = ContentSource.LEGACY,
+
+    @Column(name = "content_length", nullable = false)
+    var contentLength: Int = 0,
 
     @Column(name = "original_url", length = 500)
     var originalUrl: String? = null,
@@ -87,9 +108,15 @@ class ArticleEntity(
         rawMessageId = rawMessageId,
         channelId = channelId,
         sourceType = sourceType,
+        contentType = contentType,
+        contentHash = contentHash,
         title = title,
         summary = summary,
         originalContent = originalContent,
+        rssDescription = rssDescription,
+        fullContent = fullContent,
+        contentSource = contentSource,
+        contentLength = contentLength,
         originalUrl = originalUrl,
         author = author,
         thumbnailUrl = thumbnailUrl,
@@ -113,9 +140,15 @@ class ArticleEntity(
             rawMessageId = article.rawMessageId,
             channelId = article.channelId,
             sourceType = article.sourceType,
+            contentType = article.contentType,
+            contentHash = article.contentHash,
             title = article.title,
             summary = article.summary,
             originalContent = article.originalContent,
+            rssDescription = article.rssDescription,
+            fullContent = article.fullContent,
+            contentSource = article.contentSource,
+            contentLength = article.contentLength,
             originalUrl = article.originalUrl,
             author = article.author,
             thumbnailUrl = article.thumbnailUrl,

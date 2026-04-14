@@ -15,8 +15,8 @@ import {
   ImageOff,
 } from 'lucide-react';
 import type { AdminArticle } from '@/entities/article';
-import { STATUS_MAP, CATEGORY_MAP, SOURCE_TYPE_MAP } from '@/entities/article';
-import type { ArticleCategory, SourceType } from '@/entities/article';
+import { STATUS_MAP, CATEGORY_MAP, SOURCE_TYPE_MAP, CONTENT_TYPE_MAP } from '@/entities/article';
+import type { ArticleCategory, SourceType, ContentType } from '@/entities/article';
 import { timeAgo } from '@/shared/lib/dateUtils';
 
 interface CurationArticleCardProps {
@@ -46,6 +46,7 @@ export function CurationArticleCard({
   const statusInfo = STATUS_MAP[article.status] ?? STATUS_MAP.DRAFT;
   const categoryInfo = CATEGORY_MAP[article.category as ArticleCategory];
   const sourceInfo = SOURCE_TYPE_MAP[article.sourceType as SourceType];
+  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType as ContentType];
 
   // DRAFT 포함: 모든 대기 상태에서 다음 단계로 전환 가능
   const canStartReview =
@@ -87,6 +88,15 @@ export function CurationArticleCard({
             >
               {statusInfo.label}
             </Badge>
+            {/* 콘텐츠 유형 배지 */}
+            {contentTypeInfo && (
+              <Badge
+                variant="secondary"
+                className={`${contentTypeInfo.bgColor} ${contentTypeInfo.color} border-0`}
+              >
+                {contentTypeInfo.emoji} {contentTypeInfo.label}
+              </Badge>
+            )}
             {/* 소스명 (채널/언론사) */}
             {channelName && (
               <Badge variant="outline" className="gap-1 text-xs font-medium">

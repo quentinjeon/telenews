@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Article } from '@/entities/article';
-import { CATEGORY_MAP, CATEGORY_GRADIENT_MAP, SENTIMENT_MAP } from '@/entities/article';
+import { CATEGORY_MAP, CATEGORY_GRADIENT_MAP, SENTIMENT_MAP, CONTENT_TYPE_MAP } from '@/entities/article';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { timeAgo } from '@/shared/lib/dateUtils';
@@ -18,6 +18,7 @@ interface ArticleCardProps {
 export const ArticleCard = ({ article }: ArticleCardProps) => {
   const categoryInfo = CATEGORY_MAP[article.category];
   const sentimentInfo = SENTIMENT_MAP[article.sentiment];
+  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType];
   const gradient = CATEGORY_GRADIENT_MAP[article.category];
   const [imgError, setImgError] = useState(false);
 
@@ -51,8 +52,16 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
         </div>
 
         <CardContent className="p-4">
-          {/* 상단: 카테고리 + 감성 + 중요도 */}
+          {/* 상단: 콘텐츠 유형 + 카테고리 + 감성 + 중요도 */}
           <div className="mb-2 flex items-center gap-2 flex-wrap">
+            {contentTypeInfo && article.contentType !== 'NEWS' && (
+              <Badge
+                variant="outline"
+                className={cn('text-xs', contentTypeInfo.color, contentTypeInfo.bgColor)}
+              >
+                {contentTypeInfo.emoji} {contentTypeInfo.label}
+              </Badge>
+            )}
             <Badge variant="secondary" className="text-xs">
               {categoryInfo.emoji} {categoryInfo.label}
             </Badge>

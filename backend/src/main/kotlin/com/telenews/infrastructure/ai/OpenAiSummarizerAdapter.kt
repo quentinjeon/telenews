@@ -1,9 +1,13 @@
 package com.telenews.infrastructure.ai
 
 import com.telenews.application.scraper.port.AiSummarizerPort
+import com.telenews.application.scraper.port.StockTagResult
 import com.telenews.application.scraper.port.SummarizationResult
 import com.telenews.domain.article.ArticleCategory
+import com.telenews.domain.article.ContentType
 import com.telenews.domain.article.Sentiment
+import com.telenews.domain.prompt.PromptTemplateKey
+import com.telenews.infrastructure.ai.prompt.PromptTemplateLoader
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.*
@@ -12,6 +16,8 @@ import org.springframework.web.client.RestTemplate
 
 /**
  * OpenAI GPT-4o-mini 기반 AI 요약 어댑터
+ * - content_type별 프롬프트 분기 지원
+ * - 프롬프트는 PromptTemplateLoader를 통해 DB에서 동적 로드 (Fallback 지원)
  */
 @Component
 class OpenAiSummarizerAdapter(
@@ -20,47 +26,41 @@ class OpenAiSummarizerAdapter(
     @Value("\${openai.model:gpt-4o-mini}")
     private val model: String,
     private val restTemplate: RestTemplate,
+    private val promptTemplateLoader: PromptTemplateLoader,
 ) : AiSummarizerPort {
 
     private val log = LoggerFactory.getLogger(javaClass)
+    private val objectMapper = com.fasterxml.jackson.databind.ObjectMapper()
 
     companion object {
         private const val API_URL = "https://api.openai.com/v1/chat/completions"
-        private val SYSTEM_PROMPT = """
-            당신은 금융 뉴스 분석 전문가입니다. 텔레그램 채널의 메시지를 분석하여 다음 JSON 형태로 응답하세요:
-            {
-                "title": "뉴스 제목 (한국어, 50자 이내)",
-                "summary": "핵심 요약 (한국어, 200자 이내)",
-                "keywords": ["키워드1", "키워드2", "키워드3"],
-                "category": "ECONOMY|STOCK|CRYPTO|FOREX|REAL_ESTATE|TECH|STARTUP|POLITICS|GLOBAL|OTHERS",
-                "importanceScore": 0.0~1.0,
-                "sentiment": "POSITIVE|NEGATIVE|NEUTRAL"
-            }
-            - 반드시 유효한 JSON만 출력하세요.
-            - 금융/경제적 중요도를 importanceScore로 평가하세요.
-            - 감성 분석(sentiment)은 시장 영향 기준으로 판단하세요.
-        """.trimIndent()
     }
 
     override suspend fun summarize(content: String): SummarizationResult {
+        return summarize(content, ContentType.NEWS)
+    }
+
+    override suspend fun summarize(content: String, contentType: ContentType): SummarizationResult {
         if (apiKey.isBlank()) {
             log.warn("OpenAI API 키가 설정되지 않았습니다. 기본 요약을 반환합니다.")
-            return createFallbackResult(content)
+            return createFallbackResult(content, contentType)
         }
+
+        val systemPrompt = getSystemPrompt(contentType)
 
         val requestBody = mapOf(
             "model" to model,
             "messages" to listOf(
-                mapOf("role" to "system", "content" to SYSTEM_PROMPT),
+                mapOf("role" to "system", "content" to systemPrompt),
                 mapOf("role" to "user", "content" to content),
             ),
             "temperature" to 0.3,
-            "max_tokens" to 500,
+            "max_tokens" to 800,
             "response_format" to mapOf("type" to "json_object"),
         )
 
         val headers = HttpHeaders().apply {
-            contentType = MediaType.APPLICATION_JSON
+            this.contentType = MediaType.APPLICATION_JSON
             setBearerAuth(apiKey)
         }
 
@@ -72,10 +72,10 @@ class OpenAiSummarizerAdapter(
                 Map::class.java,
             )
 
-            parseResponse(response.body)
+            parseResponse(response.body, contentType)
         } catch (e: Exception) {
-            log.error("OpenAI API 호출 실패: ${e.message}", e)
-            createFallbackResult(content)
+            log.error("OpenAI API 호출 실패 (contentType=$contentType): ${e.message}", e)
+            createFallbackResult(content, contentType)
         }
     }
 
@@ -84,17 +84,38 @@ class OpenAiSummarizerAdapter(
     }
 
     /**
-     * OpenAI 응답 파싱
+     * Prompt Layer 0 — 수집 시 자동 요약
+     *
+     * content_type에 따라 다른 프롬프트를 로드하여 적용:
+     *   NEWS        → SUMMARIZE_NEWS        (표준 뉴스 요약)
+     *   DISCLOSURE  → SUMMARIZE_DISCLOSURE  (공시 법적 용어 → 쉬운 표현)
+     *   RESEARCH    → SUMMARIZE_RESEARCH    (목표가·투자의견 추출)
+     *
+     * 결과는 articles 테이블의 summary / keywords / importanceScore에 저장되며,
+     * "콘텐츠 만들기" 시 ContentJobSource.articleSummary로 복사되어
+     * Prompt Layer 1(정제)의 입력으로 사용됨
+     */
+    private fun getSystemPrompt(contentType: ContentType): String = when (contentType) {
+        ContentType.NEWS -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_NEWS)
+        ContentType.DISCLOSURE -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_DISCLOSURE)
+        ContentType.RESEARCH -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_RESEARCH)
+    }
+
+    /**
+     * OpenAI 응답 파싱 (content_type별 확장 필드 포함)
      */
     @Suppress("UNCHECKED_CAST")
-    private fun parseResponse(body: Map<*, *>?): SummarizationResult {
-        val choices = body?.get("choices") as? List<Map<String, Any>> ?: return createFallbackResult("")
-        val message = choices.firstOrNull()?.get("message") as? Map<String, Any> ?: return createFallbackResult("")
-        val contentStr = message["content"] as? String ?: return createFallbackResult("")
+    private fun parseResponse(body: Map<*, *>?, contentType: ContentType): SummarizationResult {
+        val choices = body?.get("choices") as? List<Map<String, Any>> ?: return createFallbackResult("", contentType)
+        val message = choices.firstOrNull()?.get("message") as? Map<String, Any> ?: return createFallbackResult("", contentType)
+        val contentStr = message["content"] as? String ?: return createFallbackResult("", contentType)
 
-        // JSON 파싱 (간단한 수동 파싱 — Jackson이 classpath에 있으므로 ObjectMapper도 가능)
         return try {
-            val json = parseJsonManually(contentStr)
+            val json = parseJson(contentStr)
+
+            // 종목 태그 파싱
+            val stockTags = parseStockTags(json["stockTags"])
+
             SummarizationResult(
                 title = json["title"] as? String ?: "제목 없음",
                 summary = json["summary"] as? String ?: "요약 없음",
@@ -102,10 +123,32 @@ class OpenAiSummarizerAdapter(
                 category = ArticleCategory.fromString(json["category"] as? String ?: "OTHERS"),
                 importanceScore = (json["importanceScore"] as? Number)?.toDouble() ?: 0.5,
                 sentiment = Sentiment.fromString(json["sentiment"] as? String ?: "NEUTRAL"),
+                disclosureType = json["disclosureType"] as? String,
+                targetPrice = (json["targetPrice"] as? Number)?.toLong(),
+                investmentOpinion = json["investmentOpinion"] as? String,
+                stockTags = stockTags,
             )
         } catch (e: Exception) {
-            log.error("AI 응답 파싱 실패: ${e.message}", e)
-            createFallbackResult(contentStr)
+            log.error("AI 응답 파싱 실패 (contentType=$contentType): ${e.message}", e)
+            createFallbackResult(contentStr, contentType)
+        }
+    }
+
+    /**
+     * stockTags JSON 배열 파싱
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun parseStockTags(raw: Any?): List<StockTagResult> {
+        val list = raw as? List<*> ?: return emptyList()
+        return list.mapNotNull { item ->
+            val map = item as? Map<String, Any> ?: return@mapNotNull null
+            val code = map["stockCode"] as? String ?: return@mapNotNull null
+            val name = map["stockName"] as? String ?: return@mapNotNull null
+            StockTagResult(
+                stockCode = code,
+                stockName = name,
+                relevanceScore = (map["relevanceScore"] as? Number)?.toDouble() ?: 0.5,
+            )
         }
     }
 
@@ -113,22 +156,25 @@ class OpenAiSummarizerAdapter(
      * JSON 문자열을 Map으로 변환 (Jackson ObjectMapper 활용)
      */
     @Suppress("UNCHECKED_CAST")
-    private fun parseJsonManually(json: String): Map<String, Any> {
-        val mapper = com.fasterxml.jackson.databind.ObjectMapper()
-        return mapper.readValue(json, Map::class.java) as Map<String, Any>
+    private fun parseJson(json: String): Map<String, Any> {
+        return objectMapper.readValue(json, Map::class.java) as Map<String, Any>
     }
 
     /**
      * API 키 없거나 실패 시 기본 요약 생성
      */
-    private fun createFallbackResult(content: String): SummarizationResult {
+    private fun createFallbackResult(content: String, contentType: ContentType = ContentType.NEWS): SummarizationResult {
         val truncated = if (content.length > 200) content.substring(0, 200) + "..." else content
         return SummarizationResult(
             title = truncated.take(50),
             summary = truncated,
             keywords = emptyList(),
-            category = ArticleCategory.OTHERS,
-            importanceScore = 0.3,
+            category = if (contentType == ContentType.NEWS) ArticleCategory.OTHERS else ArticleCategory.STOCK,
+            importanceScore = when (contentType) {
+                ContentType.DISCLOSURE -> 0.6
+                ContentType.RESEARCH -> 0.5
+                else -> 0.3
+            },
             sentiment = Sentiment.NEUTRAL,
         )
     }

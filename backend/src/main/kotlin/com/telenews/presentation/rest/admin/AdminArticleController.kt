@@ -4,6 +4,7 @@ import com.telenews.application.article.usecase.CurateArticleUseCase
 import com.telenews.application.article.usecase.CurationStats
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleStatus
+import com.telenews.domain.article.ContentType
 import com.telenews.presentation.common.ApiResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -21,34 +22,41 @@ class AdminArticleController(
     private val curateArticleUseCase: CurateArticleUseCase,
 ) {
 
-    @Operation(summary = "큐레이션 대기 아티클 목록")
+    @Operation(summary = "큐레이션 대기 아티클 목록", description = "contentType 파라미터로 뉴스/공시 구분 큐레이션 가능")
     @GetMapping("/curation")
     fun getCurationQueue(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
+        @RequestParam(required = false) contentType: String?,
     ): ResponseEntity<ApiResponse<CurationQueueResponse>> {
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
-        val articles = curateArticleUseCase.getCurationQueue(pageable)
+        val ct = contentType?.let { ContentType.valueOf(it.uppercase()) }
+        val articles = curateArticleUseCase.getCurationQueue(pageable, ct)
         return ResponseEntity.ok(ApiResponse.success(CurationQueueResponse.from(articles, page)))
     }
 
-    @Operation(summary = "상태별 아티클 목록")
+    @Operation(summary = "상태별 아티클 목록", description = "contentType 파라미터로 뉴스/공시 구분 가능")
     @GetMapping("/by-status")
     fun getByStatus(
         @RequestParam status: String,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
+        @RequestParam(required = false) contentType: String?,
     ): ResponseEntity<ApiResponse<CurationQueueResponse>> {
         val articleStatus = ArticleStatus.valueOf(status.uppercase())
+        val ct = contentType?.let { ContentType.valueOf(it.uppercase()) }
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
-        val articles = curateArticleUseCase.getByStatus(articleStatus, pageable)
+        val articles = curateArticleUseCase.getByStatus(articleStatus, pageable, ct)
         return ResponseEntity.ok(ApiResponse.success(CurationQueueResponse.from(articles, page)))
     }
 
-    @Operation(summary = "큐레이션 통계")
+    @Operation(summary = "큐레이션 통계", description = "contentType 파라미터로 콘텐츠유형별 통계 조회 가능")
     @GetMapping("/stats")
-    fun getCurationStats(): ResponseEntity<ApiResponse<CurationStats>> {
-        val stats = curateArticleUseCase.getCurationStats()
+    fun getCurationStats(
+        @RequestParam(required = false) contentType: String?,
+    ): ResponseEntity<ApiResponse<CurationStats>> {
+        val ct = contentType?.let { ContentType.valueOf(it.uppercase()) }
+        val stats = curateArticleUseCase.getCurationStats(ct)
         return ResponseEntity.ok(ApiResponse.success(stats))
     }
 
@@ -136,6 +144,7 @@ data class AdminArticleResponse(
     val thumbnailUrl: String?,
     val keywords: List<String>,
     val category: String,
+    val contentType: String,
     val importanceScore: Double,
     val sentiment: String,
     val sourceType: String,
@@ -160,6 +169,7 @@ data class AdminArticleResponse(
             thumbnailUrl = article.thumbnailUrl,
             keywords = article.keywords,
             category = article.category.name,
+            contentType = article.contentType.name,
             importanceScore = article.importanceScore,
             sentiment = article.sentiment.name,
             sourceType = article.sourceType.name,

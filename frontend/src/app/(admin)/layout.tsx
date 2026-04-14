@@ -8,10 +8,13 @@ import {
   Radio,
   FileSearch,
   Tags,
+  FileText,
   ArrowLeft,
   Settings,
   LogOut,
   Loader2,
+  Sparkles,
+  Bot,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/stores/authStore';
@@ -21,8 +24,11 @@ import { useEffect, useState } from 'react';
 const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
   { href: '/dashboard/channels', label: '소스 · 테마 관리', icon: Radio },
-  { href: '/dashboard/curation', label: '뉴스 큐레이션', icon: FileSearch },
+  { href: '/dashboard/curation', label: '콘텐츠 큐레이션', icon: FileSearch },
   { href: '/dashboard/classification', label: '분류 규칙', icon: Tags },
+  { href: '/dashboard/dart', label: 'DART 공시', icon: FileText },
+  { href: '/dashboard/contents', label: '콘텐츠 만들기', icon: Sparkles },
+  { href: '/dashboard/prompts', label: '프롬프트 관리', icon: Bot },
 ];
 
 export default function AdminLayout({
@@ -74,7 +80,9 @@ export default function AdminLayout({
           {/* 네비게이션 */}
           <nav className="flex flex-col gap-1">
             {adminNavItems.map(({ href, label, icon: Icon }) => {
-              const isActive = pathname === href;
+              const isActive = href === '/dashboard'
+                ? pathname === href
+                : pathname?.startsWith(href);
               return (
                 <Link
                   key={href}

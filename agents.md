@@ -1,9 +1,9 @@
 # 🤖 AGENTS.MD — 루트 인덱스 문서
 
-**프로젝트**: Telegram News Aggregator (TeleNews)  
+**프로젝트**: TeleNews — 다중 소스 투자 인사이트 플랫폼  
 **최초 작성**: 2026-03-13  
-**최종 업데이트**: 2026-03-14  
-**버전**: v3.6.0 (Phase 2.8 — RSS 수집 안정화 + 전체 소스 활성화)
+**최종 업데이트**: 2026-04-14 (Phase 4.6 완료 — AI 프롬프트 템플릿 관리 시스템 구현)  
+**버전**: v5.3.0 (Phase 4.6 — AI 프롬프트 템플릿 관리 시스템)
 
 > 📌 이 문서는 **전체 프로젝트 인덱스**입니다.  
 > 각 폴더별 상세 `agents.md`를 참조하세요.
@@ -40,28 +40,31 @@ snu_eng_study_grade1/
 ## 시스템 아키텍처 개요
 
 ```
-┌─────────────────────────┐     ┌─────────────────────────────┐
-│   텔레그램 채널/그룹       │     │  RSS 소스 (한국 12 + 해외 8)  │
-└────────────┬────────────┘     └──────────────┬──────────────┘
-             │ Telegram Bot API                │ HTTP/XML 파싱
-             ▼                                 ▼
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│ 텔레그램 채널  │  │ RSS 소스 19개 │  │ DART 전자공시  │  │ 증권사 리서치  │
+└──────┬───────┘  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘
+       │ Bot API         │ HTTP/XML        │ DART API        │ RSS/HTML
+       ▼                 ▼                 ▼                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│        수집 스케줄러 (ScrapingScheduler)                          │
-│        - 텔레그램: 5분 주기  |  RSS: 10분 주기                     │
-│        - AI 요약: 2분 주기   |  중복 URL 방지                      │
+│        수집 스케줄러 + 정규화 레이어 (통합 콘텐츠 파이프라인)        │
+│        - 텔레그램: 5분  |  RSS: 10분  |  DART: 10분              │
+│        - content_type: NEWS / DISCLOSURE / RESEARCH             │
+│        - 중복 방지: URL + content_hash (SHA-256)                 │
 └──────────────────────────┬──────────────────────────────────────┘
-                           │
+                           │ 단일 articles 테이블 저장
                            ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │              AI Summarizer (OpenAI GPT-4o-mini)                 │
-│              - 메시지 요약 / 키워드 추출                           │
-│              - 카테고리 분류 / 중요도 점수                          │
+│              - content_type별 프롬프트 분기                       │
+│              - 요약 / 키워드 / 카테고리 / 중요도 / 감성 분석        │
+│              - 종목 자동 태깅 (stockTags)                         │
 └──────────────────────────┬──────────────────────────────────────┘
                            │
                            ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │         큐레이션 워크플로우 (Admin Dashboard)                      │
 │         DRAFT → SUMMARIZED → IN_REVIEW → PUBLISHED / REJECTED   │
+│         - 공시/리서치 HIGH → AUTO_PUBLISHED (자동 발행)            │
 │         - 수동 수집 트리거  |  테마 관리  |  소스-테마 매핑           │
 └──────────────────────────┬──────────────────────────────────────┘
                            │
@@ -70,14 +73,15 @@ snu_eng_study_grade1/
 │              REST API (Spring Boot 3.4.3 + Kotlin)              │
 │              - JWT 인증 / 페이지네이션 / 검색                      │
 │              - 테마 CRUD / 소스-테마 매핑 / RSS 검증                │
+│              - 종목 API / 관심종목 / 포트폴리오 (Phase 4+)          │
 └──────────────────────────┬──────────────────────────────────────┘
                            │ HTTPS
                            ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│              Next.js 16.1.6 Frontend                            │
-│              - 뉴스 피드 (무한 스크롤)                             │
+│              Next.js Frontend                                    │
+│              - 통합 피드 (테마 × 콘텐츠유형 2차원 필터)              │
 │              - 관리자: 소스·테마 관리, 뉴스 큐레이션                  │
-│              - RSS 소스 등록 + URL 검증 + 미리보기                  │
+│              - 종목 타임라인 / 관심종목 / 일일 브리핑 (Phase 4+)     │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -95,6 +99,13 @@ snu_eng_study_grade1/
 | `Theme` | 뉴스 테마/카테고리 (경제, IT, 부동산 등) | `domain/agents.md` |
 | `CategoryRule` | 기사 자동 분류 규칙 (키워드/소스/AI 기반) | `domain/agents.md` |
 | `ArticleTheme` | 기사-테마 매핑 (분류 결과) | `domain/agents.md` |
+| `StockPrice` | 종목별 일봉 OHLCV 주가 데이터 (캔들 차트) | `domain/agents.md` |
+| `StockNewsDailySummary` | 종목별·날짜별 뉴스 밀도 캐시 (차트 마커) | `domain/agents.md` |
+| `ContentGenerationJob` | AI 콘텐츠 생성 작업 마스터 (Phase 4.5) | `domain/agents.md` |
+| `ContentJobSource` | 생성 작업에 사용된 articles 스냅샷 (N:M) (Phase 4.5) | `domain/agents.md` |
+| `GeneratedContent` | 생성된 최종 콘텐츠 (TWITTER/BLOG) (Phase 4.5) | `domain/agents.md` |
+| `PromptTemplate` | AI 프롬프트 버전 관리 엔티티 (Phase 4.6) | `domain/agents.md` |
+| `PromptDryRunLog` | 드라이런 실행 이력 (Phase 4.6) | `domain/agents.md` |
 
 ### 핵심 유즈케이스
 
@@ -110,6 +121,19 @@ snu_eng_study_grade1/
 | `RssCollectionJobService` | 비동기 RSS 수집 Job 관리 (상태 추적, 동시 실행 방지) | `application/agents.md` |
 | `ManageCategoryRuleUseCase` | 분류 규칙 CRUD + 활성/비활성 토글 | `application/agents.md` |
 | `ClassifyArticleUseCase` | 기사 자동 분류 실행 (단일/일괄/전체 재분류) + 유니크 통계 | `application/agents.md` |
+| `GetStockPricesUseCase` | 종목 주가(OHLCV) 조회 (기간별 캔들 데이터) | `application/agents.md` |
+| `GetStockNewsByDateUseCase` | 종목별·날짜별 관련 뉴스/공시/리서치 조회 | `application/agents.md` |
+| `GetNewsDensityUseCase` | 종목별 뉴스 밀도 조회 (차트 마커용) | `application/agents.md` |
+| `CreateContentJobUseCase` | 콘텐츠 생성 작업 시작 (MANUAL/LATEST_N 소스 선택) (Phase 4.5) | `application/agents.md` |
+| `PreviewSourcesUseCase` | 소스 미리보기 (생성 전 조건별 기사 목록 확인) (Phase 4.5) | `application/agents.md` |
+| `RefineSourcesUseCase` | Prompt Layer 1 실행 (기사 → refined_context JSON) (Phase 4.5) | `application/agents.md` |
+| `GenerateContentUseCase` | Prompt Layer 2 실행 (refined_context → 포맷별 콘텐츠) (Phase 4.5) | `application/agents.md` |
+| `ApproveContentUseCase` | 생성 콘텐츠 승인/반려 워크플로우 (Phase 4.5) | `application/agents.md` |
+| `GetPromptTemplatesUseCase` | 프롬프트 목록/버전/드라이런 이력 조회 (Phase 4.6) | `application/agents.md` |
+| `UpdatePromptTemplateUseCase` | 프롬프트 수정 + 새 버전 생성 (Phase 4.6) | `application/agents.md` |
+| `ActivatePromptVersionUseCase` | 특정 버전 활성화 + Redis 캐시 무효화 (Phase 4.6) | `application/agents.md` |
+| `RollbackPromptVersionUseCase` | 이전 버전으로 롤백 (Phase 4.6) | `application/agents.md` |
+| `DryRunPromptUseCase` | 프롬프트 드라이런 실행 + 일일 횟수 제한 (Phase 4.6) | `application/agents.md` |
 
 ---
 
@@ -172,7 +196,7 @@ cd frontend && npm install && npm run dev
 
 ---
 
-## 개발 상태 요약 (2026-03-14)
+## 개발 상태 요약 (2026-04-14)
 
 | Phase | 상태 | 핵심 내용 |
 |-------|------|----------|
@@ -183,8 +207,233 @@ cd frontend && npm install && npm run dev
 | **Phase 2.6** | ✅ 완료 | 비동기 RSS 수집 전환 (Job 기반, 폴링 상태 조회) |
 | **Phase 2.7** | ✅ 완료 | 기사 카테고리 자동 분류 규칙 (키워드/소스 기반, 규칙 CRUD, 일괄 분류, Article.category 동기화) |
 | **Phase 2.8** | ✅ 완료 | RSS 수집 안정화 (forceCollect, XML sanitize, 소스 교체, 무한스크롤 수정) |
-| **Phase 3** | 📋 예정 | 자동 발행 규칙, 열람 히스토리, 뉴스피드 테마 필터, 랭킹 |
-| **Phase 4** | 📋 예정 | Kafka, Redis 캐시, CI/CD, AWS 배포 |
+| **Phase 2.9** | ✅ 완료 | PRD v1.3.0 설계 (통합 콘텐츠 모델 + 개인화/의사결정 루프) + 개발 규칙 최신화 |
+| **Phase 3** | ✅ 완료 | 통합 콘텐츠 모델 구현 (content_type + ContentTypeFilter UI) + DART 공시 수집 |
+| **Phase 3.5** | ✅ 완료 | 종목 차트×뉴스 분석 (캔들 차트 + 날짜별 뉴스 매핑 + Yahoo Finance 주가 수집) |
+| **Phase 4** | 🔧 진행 중 | 에이전트 기반 트레이딩 시스템 (NewsAgent, ChartAgent, PortfolioAgent, SignalAggregator) |
+| **Phase 4.5** | ✅ 완료 | AI 콘텐츠 생성 시스템 (contents-make) — 수집 데이터 → 트위터/블로그 자동 생성 |
+| **Phase 4.6** | ✅ 완료 | AI 프롬프트 템플릿 관리 시스템 — 배포 없이 프롬프트 편집/버전관리/드라이런 |
+| **Phase 5** | 📋 예정 | 증권사 리서치 + 시장 수급 + 의사결정 기록 + 일일 브리핑 |
+| **Phase 6** | 📋 예정 | 성능 최적화 (Kafka, Redis 캐시) + CI/CD + AWS 배포 |
+| **Phase 7** | 📋 예정 | MiroFish 연동 준비 (지식 그래프, 멀티 에이전트 시뮬레이션) |
+
+### Phase 3 진행 내역 (통합 콘텐츠 모델 구현)
+- [x] 백엔드: V10 마이그레이션 — articles.content_type + content_hash + disclosure_details 테이블
+- [x] 백엔드: ContentType enum (NEWS, DISCLOSURE, RESEARCH, MARKET)
+- [x] 백엔드: ArticleStatus.AUTO_PUBLISHED 추가 + isPublished() 확장
+- [x] 백엔드: SourceType 확장 (DART, KIND, SECURITIES) + Market.KONEX
+- [x] 백엔드: Article 도메인 엔티티 확장 (contentType, contentHash, autoPublish(), createFromDartDisclosure())
+- [x] 백엔드: DisclosureDetail 도메인 엔티티 + Repository 포트
+- [x] 백엔드: ArticleRepository contentType 필터링 + existsByContentHash()
+- [x] 백엔드: JPA ArticleEntity 확장 + DisclosureDetailEntity + JPA Repository
+- [x] 백엔드: ArticleRepositoryImpl + DisclosureDetailRepositoryImpl 구현
+- [x] 백엔드: DTO 확장 (ArticleResponse.contentType + DisclosureDetailResponse + ArticleSearchQuery.contentType)
+- [x] 백엔드: GetArticlesUseCase contentType 필터 + DisclosureDetail 조회
+- [x] 백엔드: CurateArticleUseCase.CurationStats autoPublishedCount 추가
+- [x] 백엔드: ArticleController + AdminArticleController contentType 파라미터
+- [x] 프론트엔드: Article 타입 확장 (contentType, status, disclosureDetail)
+- [x] 프론트엔드: ContentType, CONTENT_TYPE_MAP, ALL_CONTENT_TYPES 타입 추가
+- [x] 프론트엔드: articleApi contentType 필터 파라미터
+- [x] 프론트엔드: useArticleInfiniteList/useArticleSearch contentType 지원
+- [x] 프론트엔드: articleFilterStore contentType 상태 추가
+- [x] 프론트엔드: ContentTypeFilter UI 컴포넌트 (2차 필터)
+- [x] 프론트엔드: ArticleCard 콘텐츠 유형 뱃지 표시
+- [x] 프론트엔드: ArticleDetail 공시 상세 정보 섹션
+- [x] 프론트엔드: 메인 페이지 2차원 필터 (카테고리 × 콘텐츠 유형)
+- [x] 프론트엔드: CurationStatsCards 자동 발행 통계 추가
+- [x] 백엔드: DART OpenAPI 어댑터 구현 (DartApiClient + DartCollectorPort)
+- [x] 백엔드: DartCollectorPort 포트 인터페이스 (Clean Architecture 의존성 역전)
+- [x] 백엔드: CollectDartDisclosuresUseCase (공시 수집 + 중복 방지 + 자동 발행)
+- [x] 백엔드: DartCollectionJobService + DartCollectionAsyncExecutor (비동기 Job 관리)
+- [x] 백엔드: DART 공시 자동 수집 스케줄러 (ScrapingScheduler 통합)
+- [x] 백엔드: AdminDartController (수동 수집 트리거 + 상태 조회 API)
+- [x] 백엔드: 종목(Stock) 자동 태깅 로직 (DART → StockTag)
+- [x] 백엔드: DartApiProperties 설정 + application.yml DART 설정 추가
+- [x] 백엔드: SecurityConfig DART 어드민 엔드포인트 인증 설정
+- [ ] 프론트엔드: 종목 타임라인 페이지
+
+### Phase 3.5 진행 내역 (종목 차트 × 뉴스 분석)
+- **PRD**: [Docs/prd/stock-chart-news-analysis-prd.md](Docs/prd/stock-chart-news-analysis-prd.md) (v1.0.0)
+- **레퍼런스**: byul.ai 종목 차트+뉴스 매핑 기능
+- [x] 백엔드: V11 마이그레이션 — stock_prices + stock_news_daily_summary 테이블
+- [x] 백엔드: V12 마이그레이션 — disclosure_details 확장 (impact_level/direction) + research_details 테이블
+- [x] 백엔드: StockPrice 도메인 엔티티 + StockPriceRepository 포트
+- [x] 백엔드: StockNewsDailySummary 도메인 엔티티 + StockNewsSummaryRepository 포트
+- [x] 백엔드: ResearchDetail 도메인 엔티티 + ResearchDetailRepository 포트
+- [x] 백엔드: DisclosureDetail 확장 (impactLevel, impactDirection)
+- [x] 백엔드: JPA 엔티티 + Repository 구현체 (stock_prices, stock_news_daily_summary, research_details)
+- [x] 백엔드: ArticleRepository.findByStockCodeAndDate() 종목+날짜별 기사 조회
+- [x] 백엔드: GetStockPricesUseCase (기간별 캔들 데이터)
+- [x] 백엔드: GetStockNewsByDateUseCase (종목+날짜별 뉴스/공시/리서치, 공시·리서치 상세 포함)
+- [x] 백엔드: GetNewsDensityUseCase (차트 마커용 뉴스 밀도, 감성 분석)
+- [x] 백엔드: StockAnalysisDtos (StockSummary, StockPriceDto, StockDateArticle, DailySummaryDto 등)
+- [x] 백엔드: StockAnalysisController (4개 API — prices, news-density, news/{date}, search)
+- [x] 프론트엔드: /analysis 라우트 + 사이드바 "종목 분석" 메뉴 추가 (active 상태 표시)
+- [x] 프론트엔드: CandlestickChart (lightweight-charts v4 + 거래량 + 뉴스 마커 + 캔들 클릭)
+- [x] 프론트엔드: FavoriteStockTabs (관심종목 빠른 전환 탭, Zustand persist + localStorage)
+- [x] 프론트엔드: StockSearchDialog (종목 검색 + 관심종목 추가, @base-ui/react Dialog)
+- [x] 프론트엔드: StockNewsByDate (날짜별 뉴스 패널 + 콘텐츠유형 필터 + 당일 주가)
+- [x] 프론트엔드: StockNewsCard (감성 아이콘 + 중요도 바 + 공시·리서치 상세)
+- [x] 프론트엔드: PeriodSelector (1일/5일/1달/6달/YTD/1년)
+- [x] 프론트엔드: stockAnalysisStore (Zustand, 선택 종목/기간/날짜/관심종목 관리)
+- [x] 프론트엔드: stockApi 분석 API (getStockPrices, getNewsDensity, getStockNewsByDate, searchStocks)
+- [x] 프론트엔드: useStocks 분석 훅 (useStockPrices, useNewsDensity, useStockNewsByDate, useAnalysisStockSearch)
+- [x] 백엔드: Yahoo Finance 주가 수집 클라이언트 (YahooFinanceStockPriceClient — KOSPI:.KS, KOSDAQ:.KQ, US 심볼 지원)
+- [x] 백엔드: StockPriceCollectorPort 포트 인터페이스 (Clean Architecture 의존성 역전)
+- [x] 백엔드: CollectStockPricesUseCase (전체/특정 종목 수집, 중복 날짜 스킵)
+- [x] 백엔드: ScrapingScheduler 주가 수집 스케줄 추가 (평일 18:30 cron)
+- [x] 백엔드: AdminStockController (수동 수집 트리거 API 2개)
+- [x] 백엔드: AggregateNewsDensityUseCase (뉴스 밀도 캐시 갱신 — 30분 스케줄)
+
+### Phase 4.6 완료 내역 (AI 프롬프트 템플릿 관리 시스템)
+- **PRD**: [Docs/prd/20260414-prompt-template-management-prd.md](Docs/prd/20260414-prompt-template-management-prd.md) (v1.0.1)
+- **핵심 목표**: 배포 없이 관리자 UI에서 AI 프롬프트를 수정 → 즉시 반영
+- [x] 백엔드: V20 마이그레이션 — prompt_templates + prompt_dry_run_logs 테이블 + 8개 시드 프롬프트
+- [x] 백엔드: PromptTemplateKey enum (SUMMARIZE_NEWS/DISCLOSURE/RESEARCH, REFINE_COMMON, GENERATE_TWITTER/BLOG/NEWSLETTER/REPORT)
+- [x] 백엔드: PromptLayer enum (LAYER_0/1/2)
+- [x] 백엔드: PromptTemplate 도메인 엔티티 + PromptDryRunLog + PromptTemplateRepository 포트
+- [x] 백엔드: JPA 엔티티 + Repository 구현체 (deactivateAllByKey, activateVersion, countByCreatedByAndCreatedAtAfter)
+- [x] 백엔드: PromptTemplateLoader — Redis 캐시(30초) → DB → 코드 Fallback 3단계 전략 (Redis 장애 시 try-catch)
+- [x] 백엔드: DomainException 4종 추가 (PromptTemplateNotFound, PromptVersionNotFound, PromptKeyAlreadyActive, DryRunLimitExceeded)
+- [x] 백엔드: OpenAiSummarizerAdapter — content_type별 hardcode 제거 → PromptTemplateLoader 주입
+- [x] 백엔드: OpenAiContentRefinerAdapter — hardcode 제거 → PromptTemplateLoader 주입
+- [x] 백엔드: OpenAiContentGeneratorAdapter — hardcode 제거 → PromptTemplateLoader 주입
+- [x] 백엔드: GetPromptTemplatesUseCase / UpdatePromptTemplateUseCase / ActivatePromptVersionUseCase / RollbackPromptVersionUseCase / DryRunPromptUseCase
+- [x] 백엔드: AdminPromptTemplateController (9개 엔드포인트)
+- [x] 백엔드: GlobalExceptionHandler 4종 예외 처리 추가
+- [x] 프론트엔드: entities/prompt.ts (PromptLayer, PromptTemplateKey, 라벨 맵)
+- [x] 프론트엔드: promptApi.ts + usePromptTemplates.ts (TanStack Query 훅 8개)
+- [x] 프론트엔드: promptEditorStore.ts (Zustand — 편집 탭/내용/드라이런 상태)
+- [x] 프론트엔드: PromptLayerBadge / PromptTemplateCard / PromptEditor / DryRunPanel / VersionHistoryList 컴포넌트
+- [x] 프론트엔드: /dashboard/prompts 목록 페이지 (레이어별 그룹)
+- [x] 프론트엔드: /dashboard/prompts/[key] 상세 페이지 (보기/편집/드라이런/버전이력 탭)
+- [x] 프론트엔드: 관리자 사이드바 "프롬프트 관리" 메뉴 추가
+
+### Phase 4.5 완료 내역 (AI 콘텐츠 생성 시스템)
+- **PRD**: [Docs/prd/contents-make-prd.md](Docs/prd/contents-make-prd.md) (v1.0.0)
+- **레퍼런스**: Typefully (트위터 스레드 편집 UX), Buffer (소셜 예약 발행)
+- [x] 백엔드: V19 마이그레이션 — content_generation_jobs + content_job_sources + generated_contents 테이블
+- [x] 백엔드: OutputFormat enum (TWITTER, BLOG, NEWSLETTER, REPORT)
+- [x] 백엔드: SelectionMode enum (MANUAL, LATEST_N, CLUSTERED)
+- [x] 백엔드: ContentJobStatus enum (PENDING, REFINING, GENERATING, COMPLETED, FAILED)
+- [x] 백엔드: ContentStatus enum (DRAFT, APPROVED, PUBLISHED, REJECTED)
+- [x] 백엔드: ContentGenerationJob 도메인 엔티티 (팩토리 메서드 + 상태 전환 메서드)
+- [x] 백엔드: ContentJobSource 도메인 엔티티 (articles 스냅샷 패턴)
+- [x] 백엔드: GeneratedContent 도메인 엔티티 (approve/reject/edit/publish/softDelete)
+- [x] 백엔드: ContentGenerationJobRepository / ContentJobSourceRepository / GeneratedContentRepository 포트
+- [x] 백엔드: DomainException 확장 (ContentJobNotFound, ContentJobAlreadyRunning, ContentJobRetryExceeded 등 7종)
+- [x] 백엔드: ContentRefinerPort (Prompt Layer 1 — 정제 레이어 포트 + RefinedContext VO)
+- [x] 백엔드: ContentGeneratorPort (Prompt Layer 2 — 포맷 생성 레이어 포트 + GeneratedContentResult VO)
+- [x] 백엔드: ContentDtos (CreateManual/CreateLatestN/PreviewSources Request + Job/Content Response)
+- [x] 백엔드: CreateContentJobUseCase (수동/LATEST_N 작업 생성 + 비동기 AI 파이프라인 실행)
+- [x] 백엔드: GetContentJobsUseCase (작업 목록/상세/상태 폴링)
+- [x] 백엔드: PreviewSourcesUseCase (LATEST_N 소스 미리보기)
+- [x] 백엔드: ApproveContentUseCase (승인/반려/수정/목록 조회)
+- [x] 백엔드: ArticleRepository.findForContentGeneration() + findByIds() 추가
+- [x] 백엔드: JPA Entity 3개 (ContentGenerationJobEntity, ContentJobSourceEntity, GeneratedContentEntity)
+- [x] 백엔드: JPA Repository 3개 + Repository 구현체 3개
+- [x] 백엔드: OpenAiContentRefinerAdapter (Layer 1, 목업/Fallback 포함)
+- [x] 백엔드: OpenAiContentGeneratorAdapter (Layer 2, TWITTER/BLOG 포맷 파싱 + Fallback)
+- [x] 백엔드: AdminContentJobController (5개 API — getJobs, getJobById, getJobStatus, createManual, createLatestN, previewSources)
+- [x] 백엔드: AdminGeneratedContentController (5개 API — getContents, getContentById, editContent, approve, reject)
+- [x] 백엔드: GlobalExceptionHandler Content 예외 9종 추가
+- [x] 프론트엔드: entities/content.ts (OutputFormat, SelectionMode, ContentJob, GeneratedContent 등)
+- [x] 프론트엔드: contentApi.ts (작업 생성/조회/폴링 + 콘텐츠 승인/반려/수정 9개 API)
+- [x] 프론트엔드: contentJobStore.ts (Zustand — 위저드 상태 관리)
+- [x] 프론트엔드: useContentJobs.ts (TanStack Query + Mutation 훅 8개)
+- [x] 프론트엔드: ContentWizard.tsx (3-Step Wizard 컨테이너 + 스텝 인디케이터)
+- [x] 프론트엔드: Step1SourceSelect.tsx (수동/LATEST_N 모드 선택 + 소스 미리보기)
+- [x] 프론트엔드: Step2OutputConfig.tsx (출력 포맷 선택 + 작업 제목 입력 + 생성 시작)
+- [x] 프론트엔드: Step3Result.tsx (상태 폴링 + 완료 시 콘텐츠 표시)
+- [x] 프론트엔드: GeneratedContentViewer.tsx (승인/반려/편집 UI + Twitter/Blog 메타 표시)
+- [x] 프론트엔드: ContentJobCard.tsx (작업 카드 컴포넌트)
+- [x] 프론트엔드: /dashboard/contents 페이지 (3-Step Wizard)
+- [x] 프론트엔드: /dashboard/contents/list 페이지 (생성된 콘텐츠 목록 + 상세 패널)
+- [x] 프론트엔드: 어드민 사이드바 "콘텐츠 만들기" 메뉴 추가 (Sparkles 아이콘)
+- [x] 프론트엔드: 공개 사이드바 "콘텐츠 만들기" 링크 추가
+
+### Phase 4 진행 내역 (에이전트 기반 트레이딩 시스템)
+- **PRD**: [Docs/prd/agent-based-trading-system-prd.md](Docs/prd/agent-based-trading-system-prd.md) (v1.0.0)
+- **레퍼런스**: 투자 의사결정 삼각형 (뉴스×차트×포트폴리오)
+- [x] 백엔드: V15 마이그레이션 — users + agent_signals + agent_signal_factors + signal_accuracy_checks 테이블
+- [x] 백엔드: V16 마이그레이션 — user_portfolios + user_decisions + user_watchlists 테이블
+- [x] 백엔드: V17 마이그레이션 — daily_briefings + technical_indicators + agent_conversations + notifications 테이블
+- [x] 백엔드: AgentType enum (NEWS_AGENT, CHART_AGENT, PORTFOLIO_AGENT, AGGREGATOR)
+- [x] 백엔드: SignalType enum (STRONG_BUY, BUY, HOLD, SELL, STRONG_SELL) + fromScore() 자동 결정
+- [x] 백엔드: FactorType enum (NEWS_SENTIMENT, NEWS_IMPORTANCE, NEWS_DENSITY 등 13종)
+- [x] 백엔드: AgentSignal 도메인 엔티티 + AgentSignalRepository 포트
+- [x] 백엔드: SignalFactor 도메인 엔티티 + SignalFactorRepository 포트
+- [x] 백엔드: SignalAccuracyCheck 도메인 엔티티 + SignalAccuracyCheckRepository 포트
+- [x] 백엔드: TechnicalIndicator 도메인 엔티티 + TechnicalIndicatorRepository 포트
+- [x] 백엔드: User 도메인 엔티티 + UserRepository 포트
+- [x] 백엔드: UserPortfolio 도메인 엔티티 + UserPortfolioRepository 포트
+- [x] 백엔드: UserDecision 도메인 엔티티 + UserDecisionRepository 포트
+- [x] 백엔드: UserWatchlist 도메인 엔티티 + UserWatchlistRepository 포트
+- [x] 백엔드: DomainException 확장 (UserNotFound, PortfolioNotFound, SignalNotFound, WatchlistDuplicate, InsufficientData)
+- [x] 백엔드: JPA 엔티티 + Repository 구현체 (agent/, user/)
+- [x] 백엔드: NewsAgentUseCase (뉴스 감성·중요도·밀도·공시 영향도 분석)
+- [x] 백엔드: ChartAgentUseCase (RSI, MACD, Bollinger, MA정렬, 거래량 기술적 분석)
+- [x] 백엔드: PortfolioAgentUseCase (보유 비중, 미실현 손익, 집중도 리스크 분석)
+- [x] 백엔드: SignalAggregatorUseCase (3개 에이전트 가중 합산 + 신뢰도 계산)
+- [x] 백엔드: TechnicalIndicatorService (지표 계산 + 저장)
+- [x] 백엔드: AgentSignalDtos (GenerateSignalRequest, SignalResponse, AggregatedSignalResponse 등)
+- [x] 백엔드: StockSignalController (4개 API — generate, latest, history, factors)
+- [x] 백엔드: SecurityConfig 시그널 API 권한 설정 (GET 공개, POST USER/ADMIN)
+- [ ] 프론트엔드: 종목 시그널 UI (시그널 대시보드, 에이전트별 분석 결과, 요인 상세)
+- [ ] 백엔드: 시그널 적중률 자동 추적 배치 (1/3/7/30일 후 체크)
+- [ ] 백엔드: 일일 브리핑 생성 + 알림 시스템
+
+### Phase 4.5 완료 내역 (AI 콘텐츠 생성 시스템)
+- **PRD**: [Docs/prd/contents-make-prd.md](Docs/prd/contents-make-prd.md) (v1.1.0)
+- **데이터 흐름**: articles → content_generation_jobs → content_job_sources → generated_contents
+- [x] 백엔드: V19 마이그레이션 — content_generation_jobs + content_job_sources + generated_contents 테이블
+- [x] 백엔드: ContentGenerationJob 도메인 엔티티 (PENDING→REFINING→GENERATING→COMPLETED 상태 머신)
+- [x] 백엔드: ContentJobSource 도메인 엔티티 (선택 당시 article 스냅샷)
+- [x] 백엔드: GeneratedContent 도메인 엔티티 (DRAFT→APPROVED/REJECTED 콘텐츠 상태)
+- [x] 백엔드: OutputFormat enum (TWITTER/BLOG/NEWSLETTER/REPORT)
+- [x] 백엔드: SelectionMode enum (MANUAL/LATEST_N/CLUSTERED)
+- [x] 백엔드: ContentJobStatus, ContentStatus enum
+- [x] 백엔드: ContentGenerationJobRepository, ContentJobSourceRepository, GeneratedContentRepository 포트
+- [x] 백엔드: DomainException 확장 (ContentJobNotFound, ContentJobInvalidTransition, ContentSourcesEmpty 등)
+- [x] 백엔드: ContentRefinerPort (Prompt Layer 1 — 기사 목록 → 핵심 인사이트 JSON)
+- [x] 백엔드: ContentGeneratorPort (Prompt Layer 2 — 인사이트 → 포맷별 콘텐츠)
+- [x] 백엔드: OpenAiContentRefinerAdapter (GPT-4o-mini 기반 정제 레이어)
+- [x] 백엔드: OpenAiContentGeneratorAdapter (포맷별 트위터/블로그 생성 레이어)
+- [x] 백엔드: CreateContentJobUseCase (MANUAL/LATEST_N 소스 선택 → 비동기 생성 파이프라인)
+- [x] 백엔드: GetContentJobsUseCase (작업 목록/상세/상태 폴링 조회)
+- [x] 백엔드: PreviewSourcesUseCase (LATEST_N 소스 미리보기)
+- [x] 백엔드: ApproveContentUseCase (DRAFT→APPROVED/REJECTED + 편집 수정)
+- [x] 백엔드: JPA 엔티티 + Repository 구현체 (persistence/content/)
+- [x] 백엔드: AdminContentJobController (작업 CRUD + 상태 폴링 API)
+- [x] 백엔드: AdminGeneratedContentController (승인/반려/편집 API)
+- [x] 백엔드: ArticleRepository.findForContentGeneration() + ArticleJpaRepository JPQL 쿼리 추가
+- [x] 백엔드: 버그 수정 — DECIMAL(3,2) 컬럼 JPA 타입 불일치 (columnDefinition 명시)
+- [x] 백엔드: 버그 수정 — JPQL TIMESTAMPADD 파라미터 음수 → cutoffAt Instant 방식으로 전환
+- [x] 프론트엔드: entities/content.ts 도메인 타입 정의 (OutputFormat, SelectionMode, ContentJob 등)
+- [x] 프론트엔드: features/content/api/contentApi.ts API 클라이언트
+- [x] 프론트엔드: features/content/hooks/useContentJobs.ts TanStack Query 훅
+- [x] 프론트엔드: features/content/stores/contentJobStore.ts Zustand 위저드 상태 관리
+- [x] 프론트엔드: ContentWizard 3-Step Wizard UI (Step1: 소스 선택, Step2: 출력 설정, Step3: 결과 확인)
+- [x] 프론트엔드: Step1SourceSelect (MANUAL/LATEST_N 모드, 필터/미리보기, 선택 기사 관리)
+- [x] 프론트엔드: Step2OutputConfig (포맷 선택, 작업 제목 입력, 생성 트리거)
+- [x] 프론트엔드: Step3Result (실시간 상태 폴링 + 생성된 콘텐츠 표시)
+- [x] 프론트엔드: GeneratedContentViewer (콘텐츠 표시/편집/승인/반려 UI)
+- [x] 프론트엔드: ContentJobCard (작업 목록 카드 컴포넌트)
+- [x] 프론트엔드: /dashboard/contents 페이지 (ContentWizard 통합)
+- [x] 프론트엔드: 관리자 사이드바에 '콘텐츠 만들기' 메뉴 추가 (Sparkles 아이콘)
+
+### Phase 2.9 완료 내역 (PRD v1.3.0 설계)
+- **PRD**: [Docs/prd/multi-source-investment-insight-prd.md](Docs/prd/multi-source-investment-insight-prd.md) (v1.3.0)
+- [x] PRD v1.3.0: 통합 콘텐츠 모델 (articles 테이블 + content_type + disclosure_details + research_details)
+- [x] PRD v1.3.0: 사용자 개인화 (관심종목, 포트폴리오, 커스텀 테마, 의사결정 기록, 일일 브리핑)
+- [x] PRD v1.3.0: 2차원 분류 체계 (테마 × 콘텐츠유형)
+- [x] PRD v1.3.0: DB 스키마 확장 설계 (10개 신규 테이블)
+- [x] PRD v1.3.0: 기존 DB/시스템 충돌 검토 및 수정 (stocks.updated_at 중복 등 5건)
+- [x] 개발 규칙 최신화: db-lite.mdc (통합 콘텐츠 모델 규칙)
+- [x] 개발 규칙 최신화: backend.mdc (ContentType, 확장 enum, JPA 예시)
+- [x] 개발 규칙 최신화: project.mdc (아키텍처, DB 스키마, 외부 API)
+- [x] 개발 규칙 최신화: frontend.mdc (ContentType, 새 feature 모듈, 종목/관심종목)
+- [x] 개발 규칙 최신화: ai-output.mdc (content_type별 AI 프롬프트/출력 분기)
 
 ### Phase 2.8 완료 내역
 - **PRD**: [Docs/prd/rss-collection-improvement.md](Docs/prd/rss-collection-improvement.md)
@@ -264,6 +513,32 @@ cd frontend && npm install && npm run dev
 | ADR-011 | 수동 수집 forceCollect 바이패스 | 수동 "수집하기" 버튼은 needsScraping() 필터 무시, 스케줄러만 10분 간격 적용 | 2026-03-14 |
 | ADR-012 | RSS XML sanitizeRssXml() 전처리 | HTML 블록 태그 60종+를 XML 파싱 전에 제거, 한국 언론사 RSS 호환성 확보 | 2026-03-14 |
 | ADR-013 | 비작동 RSS 소스 대체 | SBS→MoneyToday, Reuters→Bloomberg, CNBC→MarketWatch, 이데일리→뉴시스 경제 | 2026-03-14 |
+| ADR-014 | 통합 콘텐츠 모델 (Unified Content Model) | 모든 콘텐츠(뉴스/공시/리서치)를 articles 테이블에 content_type으로 구분 저장, AI 파이프라인 단일화 | 2026-03-15 |
+| ADR-015 | Extension 테이블 패턴 | 유형별 전용 필드는 1:1 FK 확장 테이블(disclosure_details, research_details)에 저장, 피드 목록은 articles만으로 충분 | 2026-03-15 |
+| ADR-016 | 2차원 분류 체계 | 테마(1차) × 콘텐츠유형(2차) 조합 필터링, 기존 테마 시스템 유지하면서 콘텐츠 유형 필터 추가 | 2026-03-15 |
+| ADR-017 | content_hash SHA-256 중복 방지 | URL + content_hash 이중 중복 방지, DART는 dart_rcept_no 추가 검증 | 2026-03-15 |
+| ADR-018 | DART OpenAPI 공시 수집 | FSS 인증키 기반 공시 수집, 일 10,000건 제한, KIND는 HTML 파싱 | 2026-03-15 |
+| ADR-019 | 사용자 개인화 + 의사결정 루프 | 관심종목/포트폴리오/커스텀 테마/의사결정 기록/일일 브리핑 5개 개인화 기능 | 2026-03-15 |
+| ADR-020 | 시그널 적중률 자동 추적 | 의사결정 기록 시 시그널 스냅샷 저장, 1/3/7/30일 후 주가와 비교하여 적중률 자동 계산 | 2026-03-15 |
+| ADR-021 | DartCollectorPort 의존성 역전 | Application 레이어의 CollectDartDisclosuresUseCase → DartCollectorPort(포트) ← DartApiClient(어댑터) 구조로 Clean Architecture 의존성 방향 준수 | 2026-03-15 |
+| ADR-022 | 종목 차트×뉴스 시간축 매핑 (byul.ai 레퍼런스) | 캔들 클릭 → 해당 날짜 종목 관련 뉴스/공시/리서치 표시, 기존 articles + article_stock_tags + stocks 테이블 재활용 | 2026-03-15 |
+| ADR-023 | TradingView Lightweight Charts 채택 | 오픈소스(Apache 2.0), 캔들 클릭 이벤트 완전 지원, 커스텀 마커/오버레이 가능, TradingView Widget 대비 커스터마이징 자유도 높음 | 2026-03-15 |
+| ADR-024 | stock_news_daily_summary 캐시 테이블 | 차트 위 뉴스 마커 표시용 종목별·날짜별 뉴스 밀도 미리 집계, 실시간 UPSERT + 일일 배치 재집계 이중 전략 | 2026-03-15 |
+| ADR-025 | 관심종목 localStorage → user_watchlists 점진 통합 | Phase 3.5는 localStorage 기반 비로그인 관심종목(최대 10개), Phase 4에서 user_watchlists 테이블과 동기화 | 2026-03-15 |
+| ADR-026 | 주가 데이터 KRX + Yahoo Finance 이중 소스 | 한국주식: KRX 정보데이터(무료), 해외주식: Yahoo Finance(무료), Alpha Vantage(fallback), 장 마감 후 일 1회 배치 수집 | 2026-03-15 |
+| ADR-027 | 에이전트 기반 투자 시그널 아키텍처 | NewsAgent(0.35) + ChartAgent(0.40) + PortfolioAgent(0.25) 가중 합산, SignalAggregator가 통합 시그널 생성 | 2026-03-16 |
+| ADR-028 | 시그널 점수 기반 자동 분류 | -100~+100 점수 범위, SignalType.fromScore()로 STRONG_BUY/BUY/HOLD/SELL/STRONG_SELL 자동 결정 | 2026-03-16 |
+| ADR-029 | 기술적 지표 캐시 테이블 | RSI, MACD, Bollinger, MA, Volume 5대 지표를 technical_indicators 테이블에 캐시, 일 1회 배치 갱신 | 2026-03-16 |
+| ADR-030 | 시그널 적중률 자동 추적 | 1/3/7/30일 후 주가와 시그널 비교, signal_accuracy_checks 테이블에 기록, 에이전트 성능 평가 기반 | 2026-03-16 |
+| ADR-031 | 2-Layer AI 프롬프트 파이프라인 | Layer 1(정제: refined_context JSON) → Layer 2(포맷 생성: TWITTER/BLOG) 이중 레이어로 품질과 포맷 유연성 확보 | 2026-04-14 |
+| ADR-032 | articles 데이터 재활용 콘텐츠 팩토리 | 기존 수집·AI 요약 파이프라인의 하류(downstream)로 content_generation_jobs 파이프라인 설계, 새 수집 비용 없이 외부 채널 확장 | 2026-04-14 |
+| ADR-033 | content_job_sources 스냅샷 패턴 | 생성 작업 실행 시 articles 원본 데이터를 content_job_sources에 스냅샷 저장 — articles 변경 시에도 생성 콘텐츠 추적 가능 | 2026-04-14 |
+| ADR-034 | generated_contents Soft Delete | 콘텐츠 삭제는 deleted_at 타임스탬프 기반 Soft Delete 적용, 하드 삭제 API 미제공 | 2026-04-14 |
+| ADR-035 | PromptTemplateLoader 3단계 Fallback | Redis → DB → 코드 내장 Fallback 순서로 프롬프트 로드, Redis/DB 장애 시 서비스 중단 없이 기본 프롬프트 사용 | 2026-04-14 |
+| ADR-036 | 프롬프트 버전 불변 이력 보존 | 수정 시 기존 버전을 변경하지 않고 새 버전 INSERT, 롤백은 타겟 버전 내용으로 새 버전 생성 (이력 영구 보존) | 2026-04-14 |
+| ADR-037 | 드라이런 일 20회 제한 | 관리자당 일 20회 드라이런 제한, prompt_dry_run_logs COUNT 쿼리로 검증, 429 응답 | 2026-04-14 |
+| ADR-038 | Yahoo Finance 비공식 API 주가 수집 | API Key 불필요 무료 API 활용, KOSPI→.KS / KOSDAQ→.KQ suffix 변환, 장 마감 후 18:30 평일 cron 수집 | 2026-04-14 |
+| ADR-039 | 주가 중복 날짜 스킵 | existsByCodeAndDate() 로 이미 저장된 날짜는 INSERT 스킵, 재실행 안전 보장 | 2026-04-14 |
 
 ---
 

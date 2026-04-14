@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TeleNews IR Deck — AI 뉴스 기반 실시간 트레이딩</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #FFFFFF;
+      --text: #1A1A1A;
+      --text-light: #6B7280;
+      --accent: #000000;
+      --accent-blue: #2563EB;
+      --accent-green: #059669;
+      --accent-orange: #D97706;
+      --accent-red: #DC2626;
+      --border: #E5E7EB;
+      --card-bg: #F9FAFB;
+      --slide-img: 68%;
+      --slide-text: 32%;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== SLIDE CONTAINER ===== */
+    .deck { position: relative; width: 100%; height: 100%; }
+
+    .slide {
+      position: absolute; inset: 0;
+      display: flex;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    .slide.active { opacity: 1; visibility: visible; }
+
+    /* ===== IMAGE PANEL ===== */
+    .slide-image {
+      width: var(--slide-img);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--card-bg);
+      overflow: hidden;
+      position: relative;
+    }
+    .slide-image img {
+      max-width: 92%;
+      max-height: 88%;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    }
+    .slide-image .graphic {
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem;
+      text-align: center;
+    }
+
+    /* ===== TEXT PANEL ===== */
+    .slide-text {
+      width: var(--slide-text);
+      padding: 3rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+    }
+
+    .slide-text .tag {
+      display: inline-block;
+      padding: 4px 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      margin-bottom: 1.2rem;
+      width: fit-content;
+    }
+
+    .slide-text h2 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-text .desc {
+      font-size: 0.95rem;
+      color: var(--text-light);
+      line-height: 1.7;
+      margin-bottom: 1.5rem;
+    }
+
+    .slide-text ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+    .slide-text ul li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+    .slide-text ul li .bullet {
+      flex-shrink: 0;
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-top: 8px;
+    }
+
+    .slide-text .stat-row {
+      display: flex;
+      gap: 1.2rem;
+      margin-top: 1rem;
+    }
+    .slide-text .stat {
+      text-align: center;
+    }
+    .slide-text .stat .num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .slide-text .stat .label {
+      font-size: 0.7rem;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+
+    /* ===== COVER SLIDE ===== */
+    .cover-graphic {
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #334155 100%);
+      color: #fff;
+    }
+    .cover-graphic .logo { font-size: 3.5rem; margin-bottom: 1rem; }
+    .cover-graphic h1 {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+    .cover-graphic .subtitle {
+      font-size: 1.2rem;
+      opacity: 0.7;
+      font-weight: 400;
+    }
+    .cover-text h2 { font-size: 1.3rem; }
+
+    /* ===== PROBLEM SLIDE ===== */
+    .problem-graphic {
+      background: linear-gradient(135deg, #FEF2F2 0%, #FFF7ED 100%);
+    }
+    .problem-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 80%;
+      max-width: 600px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .problem-card .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .problem-card .item:last-child { border-bottom: none; }
+    .problem-card .item .icon { font-size: 1.8rem; }
+    .problem-card .item h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .problem-card .item p { font-size: 0.85rem; color: var(--text-light); line-height: 1.5; }
+
+    /* ===== VISION PIPELINE ===== */
+    .pipeline-graphic {
+      background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 50%, #F0F9FF 100%);
+    }
+    .pipeline-flow {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 90%;
+    }
+    .pipeline-step {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      min-width: 120px;
+    }
+    .pipeline-step .step-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .pipeline-step .step-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .pipeline-step .step-time { font-size: 0.7rem; color: var(--text-light); }
+    .pipeline-arrow { font-size: 1.5rem; color: var(--text-light); }
+
+    /* ===== MARKET SLIDE ===== */
+    .market-graphic {
+      background: linear-gradient(135deg, #EFF6FF 0%, #F0F9FF 100%);
+    }
+    .market-circles {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      position: relative;
+    }
+    .market-circle {
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fff;
+      font-weight: 700;
+    }
+    .circle-tam {
+      width: 280px; height: 280px;
+      background: rgba(37, 99, 235, 0.15);
+      color: var(--accent-blue);
+      border: 2px solid var(--accent-blue);
+    }
+    .circle-sam {
+      width: 200px; height: 200px;
+      background: rgba(37, 99, 235, 0.25);
+      color: var(--accent-blue);
+      border: 2px solid var(--accent-blue);
+      position: absolute;
+      left: 40px;
+      top: 40px;
+    }
+    .circle-som {
+      width: 120px; height: 120px;
+      background: var(--accent-blue);
+      color: #fff;
+      position: absolute;
+      left: 80px;
+      top: 80px;
+    }
+    .market-circle .size { font-size: 1.3rem; font-weight: 800; }
+    .market-circle .name { font-size: 0.7rem; font-weight: 500; margin-top: 2px; }
+
+    /* ===== REVENUE SLIDE ===== */
+    .revenue-graphic {
+      background: linear-gradient(135deg, #FEFCE8 0%, #FFF7ED 100%);
+    }
+    .revenue-table {
+      background: #fff;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 85%;
+      max-width: 600px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .revenue-table table { width: 100%; border-collapse: collapse; }
+    .revenue-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-light);
+      padding: 0.5rem 0.8rem;
+      border-bottom: 2px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .revenue-table td {
+      padding: 0.8rem;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .revenue-table tr:last-child td { border-bottom: none; }
+    .revenue-table .price {
+      font-weight: 700;
+      color: var(--accent-blue);
+    }
+
+    /* ===== ROADMAP SLIDE ===== */
+    .roadmap-graphic {
+      background: linear-gradient(135deg, #F5F3FF 0%, #FDF2F8 50%, #FFF7ED 100%);
+    }
+    .timeline {
+      display: flex;
+      gap: 0;
+      max-width: 90%;
+    }
+    .timeline-phase {
+      flex: 1;
+      position: relative;
+      padding: 1.5rem 1rem;
+      text-align: center;
+    }
+    .timeline-phase::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0; right: 0;
+      height: 4px;
+      border-radius: 2px;
+    }
+    .timeline-phase.done::before { background: var(--accent-green); }
+    .timeline-phase.current::before { background: var(--accent-blue); }
+    .timeline-phase.upcoming::before { background: var(--border); }
+    .timeline-phase .phase-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+    .timeline-phase.done .phase-label { color: var(--accent-green); }
+    .timeline-phase.current .phase-label { color: var(--accent-blue); }
+    .timeline-phase.upcoming .phase-label { color: var(--text-light); }
+    .timeline-phase .phase-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .timeline-phase .phase-items {
+      font-size: 0.75rem;
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+
+    /* ===== NAVIGATION ===== */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      height: 56px;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      z-index: 100;
+    }
+    .nav-bar button {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 16px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .nav-bar button:hover { background: var(--card-bg); }
+    .nav-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .nav-dots .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .nav-dots .dot.active {
+      background: var(--accent);
+      width: 24px;
+      border-radius: 4px;
+    }
+    .slide-counter {
+      font-size: 0.8rem;
+      color: var(--text-light);
+      font-weight: 500;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      .slide { position: relative; opacity: 1; visibility: visible; page-break-after: always; height: auto; min-height: 100vh; }
+      .nav-bar { display: none; }
+      .deck { height: auto; }
+    }
+
+    /* ===== MOBILE ===== */
+    @media (max-width: 768px) {
+      .slide { flex-direction: column; }
+      .slide-image { width: 100%; height: 55%; }
+      .slide-text { width: 100%; height: 45%; padding: 1.5rem; border-left: none; border-top: 1px solid var(--border); }
+      .slide-text h2 { font-size: 1.3rem; }
+      .cover-graphic h1 { font-size: 2rem; }
+      .pipeline-flow { flex-direction: column; }
+      .pipeline-arrow { transform: rotate(90deg); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ===== SLIDE 1: COVER ===== -->
+  <div class="slide active" data-slide="0">
+    <div class="slide-image">
+      <div class="graphic cover-graphic">
+        <div class="logo">📰</div>
+        <h1>TeleNews</h1>
+        <div class="subtitle">AI 뉴스 기반 실시간 트레이딩 플랫폼</div>
+      </div>
+    </div>
+    <div class="slide-text cover-text">
+      <div class="tag">IR DECK 2026</div>
+      <h2>뉴스가 뜨면 15초 안에<br>종목 매칭부터<br>매수까지 완료됩니다</h2>
+      <p class="desc">AI가 실시간으로 뉴스를 수집·분류·분석하여 투자 의사결정을 자동화하는 플랫폼</p>
+      <div class="stat-row">
+        <div class="stat"><div class="num">20</div><div class="label">뉴스 소스</div></div>
+        <div class="stat"><div class="num">30</div><div class="label">분류 규칙</div></div>
+        <div class="stat"><div class="num">15초</div><div class="label">판단 속도</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 2: PROBLEM ===== -->
+  <div class="slide" data-slide="1">
+    <div class="slide-image">
+      <div class="graphic problem-graphic">
+        <div class="problem-card">
+          <div class="item">
+            <div class="icon">🌊</div>
+            <div>
+              <h3>뉴스 과부하</h3>
+              <p>하루 5,000건+ 금융 뉴스 중 핵심을 찾는 건 불가능에 가깝습니다</p>
+            </div>
+          </div>
+          <div class="item">
+            <div class="icon">⏱️</div>
+            <div>
+              <h3>수동 분석의 한계</h3>
+              <p>기사 → 테마 → 종목 연결에 30분 이상 소요, 이미 기회를 놓칩니다</p>
+            </div>
+          </div>
+          <div class="item">
+            <div class="icon">🏛️</div>
+            <div>
+              <h3>기관과의 속도 격차</h3>
+              <p>블룸버그 터미널은 연 3,000만 원, 개인 투자자는 접근 불가능합니다</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="tag">PROBLEM</div>
+      <h2>개인 투자자의<br>정보 격차 문제</h2>
+      <p class="desc">1,400만 개인 투자자가 매일 쏟아지는 뉴스 속에서 투자 기회를 놓치고 있습니다.</p>
+      <ul>
+        <li><span class="bullet"></span>하루 5,000건+ 뉴스 과부하</li>
+        <li><span class="bullet"></span>기사→종목 연결에 30분+ 소요</li>
+        <li><span class="bullet"></span>기관 대비 정보 반응 5분+ 지연</li>
+        <li><span class="bullet"></span>블룸버그 대안 부재 (₩3,000만/년)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 3: SOLUTION ===== -->
+  <div class="slide" data-slide="2">
+    <div class="slide-image">
+      <img src="../screenshots/07-news-feed-categories.png" alt="뉴스 피드 카테고리">
+    </div>
+    <div class="slide-text">
+      <div class="tag">SOLUTION</div>
+      <h2>AI가 뉴스를 수집하고<br>15초 안에 판단합니다</h2>
+      <p class="desc">20개 소스에서 뉴스를 자동 수집하고, 30개 규칙으로 분류하여 즉시 투자 시그널을 생성합니다.</p>
+      <ul>
+        <li><span class="bullet"></span>12개 카테고리 자동 분류</li>
+        <li><span class="bullet"></span>AI 요약 + 키워드 추출</li>
+        <li><span class="bullet"></span>테마→종목 자동 매칭</li>
+        <li><span class="bullet"></span>15초 내 매매 시그널 생성</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 4: PRODUCT — NEWS FEED ===== -->
+  <div class="slide" data-slide="3">
+    <div class="slide-image">
+      <img src="../screenshots/01-news-feed.png" alt="뉴스 피드">
+    </div>
+    <div class="slide-text">
+      <div class="tag">PRODUCT</div>
+      <h2>실시간 뉴스 피드</h2>
+      <p class="desc">AI가 큐레이션한 금융 뉴스를 카테고리별로 탐색하세요.</p>
+      <ul>
+        <li><span class="bullet"></span>12개 카테고리 필터</li>
+        <li><span class="bullet"></span>무한 스크롤 (220건+)</li>
+        <li><span class="bullet"></span>AI 요약 + 중요도 점수</li>
+        <li><span class="bullet"></span>실시간 업데이트 (10분 주기)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 5: PRODUCT — DASHBOARD ===== -->
+  <div class="slide" data-slide="4">
+    <div class="slide-image">
+      <img src="../screenshots/09-admin-dashboard.png" alt="관리자 대시보드">
+    </div>
+    <div class="slide-text">
+      <div class="tag">PRODUCT</div>
+      <h2>관리자 대시보드</h2>
+      <p class="desc">시스템 전체 현황을 한눈에 모니터링합니다.</p>
+      <ul>
+        <li><span class="bullet"></span>20개 채널 실시간 상태</li>
+        <li><span class="bullet"></span>활성/비활성 채널 관리</li>
+        <li><span class="bullet"></span>시스템 헬스체크</li>
+        <li><span class="bullet"></span>수집 현황 대시보드</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 6: PRODUCT — SOURCE MGMT ===== -->
+  <div class="slide" data-slide="5">
+    <div class="slide-image">
+      <img src="../screenshots/10-source-management.png" alt="소스 관리">
+    </div>
+    <div class="slide-text">
+      <div class="tag">PRODUCT</div>
+      <h2>뉴스 소스 관리</h2>
+      <p class="desc">국내외 20개 뉴스 소스를 통합 관리합니다.</p>
+      <ul>
+        <li><span class="bullet"></span>한국 12개 + 해외 8개 소스</li>
+        <li><span class="bullet"></span>10분 주기 자동 수집</li>
+        <li><span class="bullet"></span>RSS URL 검증 + 미리보기</li>
+        <li><span class="bullet"></span>소스별 테마 매핑 (N:M)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 7: PRODUCT — CLASSIFICATION ===== -->
+  <div class="slide" data-slide="6">
+    <div class="slide-image">
+      <img src="../screenshots/12-classification-rules.png" alt="분류 규칙">
+    </div>
+    <div class="slide-text">
+      <div class="tag">PRODUCT</div>
+      <h2>AI 분류 규칙 엔진</h2>
+      <p class="desc">30개 규칙으로 뉴스를 12개 테마에 자동 분류합니다.</p>
+      <ul>
+        <li><span class="bullet"></span>키워드 매칭 (27개 규칙)</li>
+        <li><span class="bullet"></span>소스 기반 분류 (3개 규칙)</li>
+        <li><span class="bullet"></span>1,991건 기사 자동 분류 완료</li>
+        <li><span class="bullet"></span>일괄 분류 실행 기능</li>
+      </ul>
+      <div class="stat-row">
+        <div class="stat"><div class="num">30</div><div class="label">분류 규칙</div></div>
+        <div class="stat"><div class="num">12</div><div class="label">테마</div></div>
+        <div class="stat"><div class="num">3.8K</div><div class="label">매핑</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 8: PRODUCT — CURATION ===== -->
+  <div class="slide" data-slide="7">
+    <div class="slide-image">
+      <img src="../screenshots/13-news-curation.png" alt="뉴스 큐레이션">
+    </div>
+    <div class="slide-text">
+      <div class="tag">PRODUCT</div>
+      <h2>뉴스 큐레이션 워크플로우</h2>
+      <p class="desc">수집된 뉴스를 검토하고 품질 관리 후 발행합니다.</p>
+      <ul>
+        <li><span class="bullet"></span>7단계 큐레이션 워크플로우</li>
+        <li><span class="bullet"></span>검토 → 발행 / 반려 / 보류</li>
+        <li><span class="bullet"></span>일괄 발행 + 수동 수집</li>
+        <li><span class="bullet"></span>2,693건 기사 관리 중</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 9: VISION PIPELINE ===== -->
+  <div class="slide" data-slide="8">
+    <div class="slide-image">
+      <div class="graphic pipeline-graphic">
+        <div class="pipeline-flow">
+          <div class="pipeline-step">
+            <div class="step-icon">📰</div>
+            <div class="step-title">뉴스 수집</div>
+            <div class="step-time">10분 주기</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-icon">🤖</div>
+            <div class="step-title">AI 분류</div>
+            <div class="step-time">즉시</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-icon">🏷️</div>
+            <div class="step-title">테마 매칭</div>
+            <div class="step-time">즉시</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-icon">📊</div>
+            <div class="step-title">종목 연결</div>
+            <div class="step-time">3초</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-icon">⚡</div>
+            <div class="step-title">매매 실행</div>
+            <div class="step-time">5초</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="tag">VISION</div>
+      <h2>End-to-End<br>자동 트레이딩 파이프라인</h2>
+      <p class="desc">뉴스 수집부터 매매 실행까지 전 과정을 15초 내에 자동 완료합니다.</p>
+      <ul>
+        <li><span class="bullet"></span>Phase 1-2: 뉴스 수집 + AI 분류 ✅</li>
+        <li><span class="bullet"></span>Phase 3: 종목 매칭 + 시그널 생성</li>
+        <li><span class="bullet"></span>Phase 4: 에이전트 자동 매매</li>
+        <li><span class="bullet"></span>목표: 전 과정 15초 이내 완료</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 10: MARKET ===== -->
+  <div class="slide" data-slide="9">
+    <div class="slide-image">
+      <div class="graphic market-graphic">
+        <div class="market-circles">
+          <div class="market-circle circle-tam">
+            <div class="size">₩2.8조</div>
+            <div class="name">TAM</div>
+            <div style="font-size:0.6rem;margin-top:4px">전체 금융 데이터 시장</div>
+          </div>
+          <div class="market-circle circle-sam">
+            <div class="size">₩4,200억</div>
+            <div class="name">SAM</div>
+            <div style="font-size:0.55rem;margin-top:4px">뉴스 기반 트레이딩</div>
+          </div>
+          <div class="market-circle circle-som">
+            <div class="size">₩84억</div>
+            <div class="name">SOM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="tag">MARKET</div>
+      <h2>₩2.8조 금융 데이터<br>시장 기회</h2>
+      <p class="desc">개인 투자자 1,400만+ 시대, 뉴스 기반 트레이딩 시장이 연 20% 성장하고 있습니다.</p>
+      <ul>
+        <li><span class="bullet"></span>개인 투자자 1,400만+ (연 20% 성장)</li>
+        <li><span class="bullet"></span>금융 데이터 시장 ₩2.8조 (TAM)</li>
+        <li><span class="bullet"></span>뉴스 트레이딩 도구 ₩4,200억 (SAM)</li>
+        <li><span class="bullet"></span>초기 타겟 ₩84억 (SOM, Year 3)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 11: REVENUE ===== -->
+  <div class="slide" data-slide="10">
+    <div class="slide-image">
+      <div class="graphic revenue-graphic">
+        <div class="revenue-table">
+          <table>
+            <thead>
+              <tr>
+                <th>플랜</th>
+                <th>가격</th>
+                <th>핵심 기능</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Free</strong></td>
+                <td class="price">₩0</td>
+                <td>뉴스 피드 열람 (12 카테고리)</td>
+              </tr>
+              <tr>
+                <td><strong>Pro</strong></td>
+                <td class="price">₩29,900/월</td>
+                <td>실시간 알림 + 커스텀 필터</td>
+              </tr>
+              <tr>
+                <td><strong>Premium</strong></td>
+                <td class="price">₩49,900/월</td>
+                <td>종목 매칭 + 매매 시그널</td>
+              </tr>
+              <tr>
+                <td><strong>API</strong></td>
+                <td class="price">₩99,000/월</td>
+                <td>뉴스 + 시그널 API (B2B)</td>
+              </tr>
+              <tr>
+                <td><strong>자동매매</strong></td>
+                <td class="price">0.1%</td>
+                <td>에이전트 매매 수수료</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="tag">REVENUE</div>
+      <h2>구독 + 수수료<br>하이브리드 수익 모델</h2>
+      <p class="desc">Freemium → Pro → Premium → 자동매매로 이어지는 수익 성장 경로</p>
+      <ul>
+        <li><span class="bullet"></span>Year 1: ₩108M ARR (300명 유료)</li>
+        <li><span class="bullet"></span>Year 2: ₩1.2B ARR (2,500명)</li>
+        <li><span class="bullet"></span>Year 3: ₩8.4B ARR (14,000명)</li>
+        <li><span class="bullet"></span>자동매매 수수료: 거래금액 0.1%</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 12: ROADMAP & TEAM ===== -->
+  <div class="slide" data-slide="11">
+    <div class="slide-image">
+      <div class="graphic roadmap-graphic">
+        <div class="timeline">
+          <div class="timeline-phase done">
+            <div class="phase-label">Phase 1-2 ✅</div>
+            <div class="phase-title">뉴스 자동화</div>
+            <div class="phase-items">
+              RSS 20개 소스 수집<br>
+              AI 분류 30개 규칙<br>
+              큐레이션 워크플로우<br>
+              카테고리 뉴스 피드
+            </div>
+          </div>
+          <div class="timeline-phase current">
+            <div class="phase-label">Phase 3 🚧</div>
+            <div class="phase-title">종목 매칭</div>
+            <div class="phase-items">
+              종목 DB 구축<br>
+              테마-종목 매핑<br>
+              매매 시그널 생성<br>
+              실시간 알림
+            </div>
+          </div>
+          <div class="timeline-phase upcoming">
+            <div class="phase-label">Phase 4</div>
+            <div class="phase-title">자동 매매</div>
+            <div class="phase-items">
+              증권사 API 연동<br>
+              에이전트 매매 실행<br>
+              리스크 관리<br>
+              포트폴리오 최적화
+            </div>
+          </div>
+          <div class="timeline-phase upcoming">
+            <div class="phase-label">Phase 5</div>
+            <div class="phase-title">Scale-up</div>
+            <div class="phase-items">
+              B2B API 출시<br>
+              글로벌 확장<br>
+              모바일 앱<br>
+              커뮤니티 기능
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="tag">ROADMAP</div>
+      <h2>로드맵 &<br>투자 요청</h2>
+      <p class="desc">Phase 1-2 완료, Phase 3 종목 매칭 개발 진행 중</p>
+      <ul>
+        <li><span class="bullet"></span>Phase 1-2: ✅ 완료 (뉴스 자동화)</li>
+        <li><span class="bullet"></span>Phase 3: 종목 매칭 (2026 Q2~Q3)</li>
+        <li><span class="bullet"></span>Phase 4: 자동 매매 (2026 Q4)</li>
+        <li><span class="bullet"></span>Phase 5: Scale-up (2027~)</li>
+      </ul>
+      <div style="margin-top:1.5rem;padding:1rem;background:var(--card-bg);border-radius:8px;">
+        <div style="font-size:0.75rem;color:var(--text-light);font-weight:600;margin-bottom:0.3rem">투자 요청</div>
+        <div style="font-size:1.4rem;font-weight:800">Seed ₩5억</div>
+        <div style="font-size:0.8rem;color:var(--text-light);margin-top:0.3rem">팀 확장 + 종목 DB + 증권사 API</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== NAVIGATION BAR ===== -->
+<div class="nav-bar">
+  <button id="prevBtn" onclick="goSlide(currentSlide - 1)">← 이전</button>
+  <div class="nav-dots" id="navDots"></div>
+  <span class="slide-counter" id="slideCounter">1 / 12</span>
+  <button id="nextBtn" onclick="goSlide(currentSlide + 1)">다음 →</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlide = 0;
+
+  // Build dots
+  const dotsContainer = document.getElementById('navDots');
+  for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goSlide(i);
+    dotsContainer.appendChild(dot);
+  }
+
+  function goSlide(n) {
+    if (n < 0 || n >= totalSlides) return;
+    slides[currentSlide].classList.remove('active');
+    dotsContainer.children[currentSlide].classList.remove('active');
+    currentSlide = n;
+    slides[currentSlide].classList.add('active');
+    dotsContainer.children[currentSlide].classList.add('active');
+    document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+    window.location.hash = `slide-${currentSlide + 1}`;
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goSlide(currentSlide + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') goSlide(currentSlide - 1);
+  });
+
+  // Touch swipe
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+  document.addEventListener('touchend', (e) => {
+    const diff = touchStartX - e.changedTouches[0].screenX;
+    if (Math.abs(diff) > 50) {
+      diff > 0 ? goSlide(currentSlide + 1) : goSlide(currentSlide - 1);
+    }
+  });
+
+  // Hash navigation
+  if (window.location.hash) {
+    const match = window.location.hash.match(/slide-(\d+)/);
+    if (match) goSlide(parseInt(match[1]) - 1);
+  }
+</script>
+
+</body>
+</html>

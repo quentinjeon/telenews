@@ -3,6 +3,7 @@ package com.telenews.application.scraper.usecase
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
+import com.telenews.domain.article.ContentSource
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.SourceType
@@ -228,30 +229,23 @@ class CollectRssFeedsUseCase(
                 continue
             }
 
-            // ── 기사 본문 추출: RSS 요약이 짧으면 실제 기사 페이지에서 전문 스크래핑 ──
-            val rssContent = item.description ?: ""
-            val fullContent = if (rssContent.length < MIN_CONTENT_LENGTH_FOR_SCRAPE && item.link != null) {
-                try {
-                    val extracted = extractArticleContent(item.link)
-                    if (extracted != null) {
-                        log.debug("기사 본문 추출 성공: ${item.title} (${extracted.length}자)")
-                        extracted
-                    } else {
-                        rssContent
-                    }
-                } catch (e: Exception) {
-                    log.warn("기사 본문 추출 실패: ${item.link} — ${e.message}")
-                    rssContent
-                }
-            } else {
-                rssContent
-            }
+            // ── 전문 수집 전략 ──────────────────────────────────────────────
+            // 1순위: RSS content:encoded가 충분히 길면 그대로 사용
+            // 2순위: 원문 URL 웹 스크래핑
+            // 3순위: RSS description fallback
+            val rssDescription = item.description ?: ""
+            val (fullContent, contentSource) = resolveFullContent(
+                item = item,
+                rssDescription = rssDescription,
+            )
 
             val article = Article.createFromRss(
                 channelId = source.id!!,
                 title = item.title,
-                content = fullContent.ifBlank { item.title },
-                originalUrl = item.link,
+                rssDescription = rssDescription.ifBlank { item.title },
+                fullContent = fullContent,
+                contentSource = contentSource,
+                originalUrl = item.link!!,
                 author = item.author,
                 thumbnailUrl = item.thumbnailUrl,
             )
@@ -269,17 +263,16 @@ class CollectRssFeedsUseCase(
 
     private fun parseRssItem(node: org.w3c.dom.Node): RssItem? {
         if (node !is org.w3c.dom.Element) return null
-        // content:encoded에 기사 전문이 들어있고, description은 짧은 요약문
         val contentEncoded = getChildText(node, "content:encoded")
         val description = getChildText(node, "description")
-        // 전문 우선, 없으면 description 사용
-        val fullContent = contentEncoded ?: description
-        // 썸네일 추출은 원본 HTML에서 (태그 제거 전)
         val htmlForThumbnail = contentEncoded ?: description
         return RssItem(
             title = getChildText(node, "title") ?: return null,
             link = getChildText(node, "link"),
-            description = fullContent?.let { stripHtmlToText(it) },
+            // description: RSS 원본 요약 (반드시 description 태그 사용)
+            description = description?.let { stripHtmlToText(it) },
+            // contentEncoded: content:encoded 전문 (평문 변환)
+            contentEncoded = contentEncoded?.let { stripHtmlToText(it) },
             author = getChildText(node, "dc:creator") ?: getChildText(node, "author"),
             pubDate = getChildText(node, "pubDate"),
             thumbnailUrl = extractThumbnailFromRssItem(node, htmlForThumbnail),
@@ -296,17 +289,80 @@ class CollectRssFeedsUseCase(
                 null
             }
         }
-        // content에 기사 전문이 들어있고, summary는 짧은 요약문 → 전문 우선
-        val fullContent = getChildText(node, "content") ?: getChildText(node, "summary")
-        val htmlForThumbnail = fullContent
+        val atomContent = getChildText(node, "content")
+        val atomSummary = getChildText(node, "summary")
+        val htmlForThumbnail = atomContent ?: atomSummary
         return RssItem(
             title = getChildText(node, "title") ?: return null,
             link = link,
-            description = fullContent?.let { stripHtmlToText(it) },
+            // Atom의 summary = 짧은 요약 (RSS description 역할)
+            description = atomSummary?.let { stripHtmlToText(it) },
+            // Atom의 content = 전문 (content:encoded 역할)
+            contentEncoded = atomContent?.let { stripHtmlToText(it) },
             author = getChildText(node, "name"),
             pubDate = getChildText(node, "published") ?: getChildText(node, "updated"),
             thumbnailUrl = extractThumbnailFromAtomEntry(node, htmlForThumbnail),
         )
+    }
+
+    /**
+     * 전문 콘텐츠 결정 전략
+     *
+     * 우선순위:
+     * 1. RSS content:encoded / Atom content 가 충분히 길면 CONTENT_ENCODED
+     * 2. 원문 URL 웹 스크래핑 시도 → 성공하면 WEB_SCRAPED
+     * 3. paywall 감지 → PAYWALL (rssDescription만 사용)
+     * 4. 스크래핑 실패 → SCRAPE_FAILED (rssDescription fallback)
+     * 5. content:encoded도 없고 description만 있으면 → RSS_FEED
+     *
+     * @return Pair(fullContent: String?, contentSource: ContentSource)
+     *         fullContent가 null이면 rssDescription을 original_content로 사용
+     */
+    private fun resolveFullContent(
+        item: RssItem,
+        rssDescription: String,
+    ): Pair<String?, ContentSource> {
+        // 1순위: content:encoded / Atom content 전문이 충분히 길면 그대로 사용
+        val encodedContent = item.contentEncoded
+        if (encodedContent != null && encodedContent.length >= MIN_FULL_CONTENT_LENGTH) {
+            log.debug("전문 수집 (CONTENT_ENCODED): ${item.title?.take(40)} (${encodedContent.length}자)")
+            return encodedContent to ContentSource.CONTENT_ENCODED
+        }
+
+        // 2순위: 원문 URL 웹 스크래핑
+        val url = item.link ?: return (encodedContent ?: null) to ContentSource.RSS_FEED
+
+        return try {
+            val scraped = extractArticleContent(url)
+            when {
+                scraped != null && scraped.length >= MIN_FULL_CONTENT_LENGTH -> {
+                    log.debug("전문 수집 (WEB_SCRAPED): ${item.title?.take(40)} (${scraped.length}자)")
+                    scraped to ContentSource.WEB_SCRAPED
+                }
+                scraped != null && isPaywallIndicator(scraped) -> {
+                    log.debug("Paywall 감지: ${item.title?.take(40)}")
+                    null to ContentSource.PAYWALL
+                }
+                else -> {
+                    // 스크래핑 결과가 짧음 → RSS description fallback
+                    val fallback = encodedContent?.takeIf { it.isNotBlank() }
+                    fallback to ContentSource.RSS_FEED
+                }
+            }
+        } catch (e: Exception) {
+            log.warn("웹 스크래핑 실패: $url — ${e.message}")
+            val fallback = encodedContent?.takeIf { it.isNotBlank() }
+            fallback to ContentSource.SCRAPE_FAILED
+        }
+    }
+
+    /**
+     * Paywall 가능성 감지 (스크래핑 결과가 너무 짧고 구독 관련 키워드 존재)
+     */
+    private fun isPaywallIndicator(text: String): Boolean {
+        if (text.length > 300) return false
+        val lower = text.lowercase()
+        return PAYWALL_KEYWORDS.any { lower.contains(it) }
     }
 
     /**
@@ -622,17 +678,23 @@ class CollectRssFeedsUseCase(
     }
 
     companion object {
-        /** RSS 요약이 이 길이보다 짧으면 기사 페이지에서 본문 추출 시도 */
-        private const val MIN_CONTENT_LENGTH_FOR_SCRAPE = 200
+        /** 전문으로 인정하는 최소 글자 수 (이 이상이면 CONTENT_ENCODED 또는 WEB_SCRAPED로 판정) */
+        private const val MIN_FULL_CONTENT_LENGTH = 500
 
         /** 추출된 본문이 이 길이 이상이어야 유효 */
         private const val MIN_EXTRACTED_LENGTH = 100
 
         /** 기사 페이지 스크래핑 타임아웃 (ms) */
-        private const val SCRAPE_TIMEOUT_MS = 15_000
+        private const val SCRAPE_TIMEOUT_MS = 10_000
 
         /** 최대 수신 HTML 크기 (2MB) */
         private const val MAX_BODY_SIZE = 2 * 1024 * 1024
+
+        /** Paywall 감지 키워드 */
+        private val PAYWALL_KEYWORDS = listOf(
+            "subscribe", "subscription", "premium", "paywall", "sign in to read",
+            "구독", "유료", "프리미엄", "로그인이 필요", "회원 전용",
+        )
 
         /** 제거할 노이즈 셀렉터 */
         private const val NOISE_SELECTORS =
@@ -681,7 +743,10 @@ class CollectRssFeedsUseCase(
 private data class RssItem(
     val title: String,
     val link: String?,
+    /** RSS <description> 또는 Atom <summary> 원본 요약 */
     val description: String?,
+    /** RSS <content:encoded> 또는 Atom <content> 전문 (없으면 null) */
+    val contentEncoded: String? = null,
     val author: String?,
     val pubDate: String?,
     val thumbnailUrl: String? = null,
