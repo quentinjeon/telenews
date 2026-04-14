@@ -5,8 +5,9 @@ import com.telenews.domain.common.DomainException
 import java.time.Instant
 
 /**
- * 도메인 엔티티: 뉴스 아티클
- * - 텔레그램/신문사 원본을 AI가 요약/분석한 결과물
+ * 도메인 엔티티: 통합 콘텐츠 아티클
+ * - 뉴스/공시/리서치 등 모든 콘텐츠를 통합 관리
+ * - AI 요약/분석 파이프라인의 대상
  * - 순수 Kotlin, 외부 의존성 없음
  */
 data class Article(
@@ -14,9 +15,20 @@ data class Article(
     val rawMessageId: Long? = null,
     val channelId: Long,
     val sourceType: SourceType = SourceType.TELEGRAM,
+    val contentType: ContentType = ContentType.NEWS,
+    val contentHash: String? = null,
     val title: String,
     val summary: String,
+    /** AI 파이프라인에 사용되는 최종 본문 (fullContent 우선, 없으면 rssDescription) */
     val originalContent: String,
+    /** RSS 피드 원본 description/요약 (불변 원본 보존) */
+    val rssDescription: String? = null,
+    /** 전문 수집 결과 — content:encoded 또는 웹 스크래핑 */
+    val fullContent: String? = null,
+    /** 콘텐츠 수집 출처 */
+    val contentSource: ContentSource = ContentSource.LEGACY,
+    /** originalContent 글자 수 (품질 모니터링) */
+    val contentLength: Int = 0,
     val originalUrl: String? = null,
     val author: String? = null,
     val thumbnailUrl: String? = null,
@@ -86,11 +98,16 @@ data class Article(
     }
 
     /**
-     * 아티클 발행
+     * 아티클 발행 (수동 — 뉴스)
      */
     fun publish(): Article {
-        if (!status.canPublish()) {
+        if (status.isPublished()) {
             throw DomainException.ArticleAlreadyPublished(id ?: 0)
+        }
+        if (!status.canPublish()) {
+            throw DomainException.InvalidArticleTransition(
+                id ?: 0, status.name, ArticleStatus.PUBLISHED.name
+            )
         }
         return copy(
             status = ArticleStatus.PUBLISHED,
@@ -98,6 +115,34 @@ data class Article(
             reviewedAt = Instant.now(),
             updatedAt = Instant.now(),
         )
+    }
+
+    /**
+     * 자동 발행 (공시 HIGH / 리서치)
+     * - AI 요약 후 중요도 HIGH 공시 또는 리서치는 큐레이션 스킵
+     */
+    fun autoPublish(): Article {
+        if (!status.canAutoPublish()) {
+            throw DomainException.InvalidArticleTransition(
+                id ?: 0, status.name, ArticleStatus.AUTO_PUBLISHED.name
+            )
+        }
+        return copy(
+            status = ArticleStatus.AUTO_PUBLISHED,
+            publishedAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
+    }
+
+    /**
+     * 자동 발행 대상인지 판단
+     * - DISCLOSURE: 중요도 HIGH (0.8 이상)
+     * - RESEARCH: 항상 자동 발행
+     */
+    fun shouldAutoPublish(): Boolean = when (contentType) {
+        ContentType.DISCLOSURE -> importanceScore >= AUTO_PUBLISH_IMPORTANCE_THRESHOLD
+        ContentType.RESEARCH -> true
+        ContentType.NEWS -> false
     }
 
     /**
@@ -180,6 +225,7 @@ data class Article(
 
     companion object {
         const val HIGH_IMPORTANCE_THRESHOLD = 0.7
+        const val AUTO_PUBLISH_IMPORTANCE_THRESHOLD = 0.8
 
         /**
          * 원본 메시지로부터 초안 아티클 생성 (텔레그램)
@@ -195,28 +241,64 @@ data class Article(
             summary = "",
             originalContent = originalContent,
             sourceType = SourceType.TELEGRAM,
+            contentType = ContentType.NEWS,
             status = ArticleStatus.DRAFT,
         )
 
         /**
          * RSS 뉴스로부터 초안 아티클 생성
+         *
+         * @param rssDescription RSS 피드 원본 요약 (항상 보존)
+         * @param fullContent 웹 스크래핑 또는 content:encoded 전문 (없으면 null)
+         * @param contentSource 콘텐츠 수집 출처
          */
         fun createFromRss(
             channelId: Long,
             title: String,
-            content: String,
+            rssDescription: String,
+            fullContent: String? = null,
+            contentSource: ContentSource = ContentSource.RSS_FEED,
             originalUrl: String,
             author: String? = null,
             thumbnailUrl: String? = null,
+        ): Article {
+            val bestContent = fullContent?.takeIf { it.isNotBlank() } ?: rssDescription
+            return Article(
+                channelId = channelId,
+                title = title,
+                summary = "",
+                originalContent = bestContent,
+                rssDescription = rssDescription,
+                fullContent = fullContent,
+                contentSource = contentSource,
+                contentLength = bestContent.length,
+                originalUrl = originalUrl,
+                author = author,
+                thumbnailUrl = thumbnailUrl,
+                sourceType = SourceType.NEWS_OUTLET,
+                contentType = ContentType.NEWS,
+                status = ArticleStatus.DRAFT,
+            )
+        }
+
+        /**
+         * DART 공시로부터 초안 아티클 생성
+         */
+        fun createFromDisclosure(
+            channelId: Long,
+            title: String,
+            content: String,
+            originalUrl: String,
+            contentHash: String? = null,
         ): Article = Article(
             channelId = channelId,
             title = title,
             summary = "",
             originalContent = content,
             originalUrl = originalUrl,
-            author = author,
-            thumbnailUrl = thumbnailUrl,
-            sourceType = SourceType.NEWS_OUTLET,
+            contentHash = contentHash,
+            sourceType = SourceType.DART,
+            contentType = ContentType.DISCLOSURE,
             status = ArticleStatus.DRAFT,
         )
     }

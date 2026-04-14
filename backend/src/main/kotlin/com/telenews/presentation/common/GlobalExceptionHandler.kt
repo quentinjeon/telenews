@@ -23,7 +23,13 @@ class GlobalExceptionHandler {
             is DomainException.ChannelNotFound,
             is DomainException.MessageNotFound,
             is DomainException.StockNotFound,
-            is DomainException.ThemeNotFound -> HttpStatus.NOT_FOUND
+            is DomainException.ThemeNotFound,
+            is DomainException.CategoryRuleNotFound,
+            is DomainException.PortfolioNotFound,
+            is DomainException.SignalNotFound,
+            is DomainException.UserNotFound,
+            is DomainException.ContentJobNotFound,
+            is DomainException.GeneratedContentNotFound -> HttpStatus.NOT_FOUND
 
             is DomainException.ArticleAlreadyPublished,
             is DomainException.ChannelAlreadyExists,
@@ -32,17 +38,30 @@ class GlobalExceptionHandler {
             is DomainException.StockAlreadyExists,
             is DomainException.ThemeAlreadyExists,
             is DomainException.ThemeSlugAlreadyExists,
-            is DomainException.CategoryRuleAlreadyExists -> HttpStatus.CONFLICT
+            is DomainException.CategoryRuleAlreadyExists,
+            is DomainException.WatchlistAlreadyExists,
+            is DomainException.UserAlreadyExists,
+            is DomainException.ContentJobAlreadyRunning -> HttpStatus.CONFLICT
 
-            is DomainException.CategoryRuleNotFound -> HttpStatus.NOT_FOUND
+            is DomainException.WatchlistLimitExceeded,
+            is DomainException.ContentSourcesEmpty,
+            is DomainException.ContentSourcesTooMany,
+            is DomainException.ContentJobRetryExceeded -> HttpStatus.BAD_REQUEST
 
             is DomainException.InvalidChannelUrl,
             is DomainException.InvalidArticleTransition,
-            is DomainException.InvalidRssUrl -> HttpStatus.BAD_REQUEST
+            is DomainException.InvalidRssUrl,
+            is DomainException.ContentJobInvalidTransition,
+            is DomainException.ContentInvalidTransition -> HttpStatus.BAD_REQUEST
 
             is DomainException.SummarizationFailed -> HttpStatus.INTERNAL_SERVER_ERROR
             is DomainException.Unauthorized -> HttpStatus.UNAUTHORIZED
             is DomainException.AccessDenied -> HttpStatus.FORBIDDEN
+
+            is DomainException.PromptTemplateNotFound -> HttpStatus.NOT_FOUND
+            is DomainException.PromptVersionNotFound -> HttpStatus.NOT_FOUND
+            is DomainException.PromptKeyAlreadyActive -> HttpStatus.CONFLICT
+            is DomainException.DryRunLimitExceeded -> HttpStatus.TOO_MANY_REQUESTS
         }
 
         log.warn("도메인 예외 발생: [${e.errorCode}] ${e.message}")

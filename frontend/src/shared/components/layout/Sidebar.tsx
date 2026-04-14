@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useArticleFilterStore } from '@/features/articles/stores/articleFilterStore';
 import { ALL_CATEGORIES, CATEGORY_MAP, type ArticleCategory } from '@/entities/article';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Rss, FileSearch } from 'lucide-react';
+import { LayoutDashboard, Rss, FileSearch, TrendingUp, BarChart3, Sparkles, Bot } from 'lucide-react';
 
 export const Sidebar = () => {
   const { category: selectedCategory, setCategory } = useArticleFilterStore();
@@ -70,6 +70,30 @@ export const Sidebar = () => {
       {/* 하단 링크 — Link로 SPA 클라이언트 네비게이션 */}
       <div className="mt-auto flex flex-col gap-1 border-t pt-4">
         <Link
+          href="/analysis"
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            pathname === '/analysis'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          <BarChart3 className="h-4 w-4" />
+          종목 분석
+        </Link>
+        <Link
+          href="/stocks"
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            pathname === '/stocks'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          <TrendingUp className="h-4 w-4" />
+          종목 탐색
+        </Link>
+        <Link
           href="/dashboard"
           className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
@@ -88,7 +112,31 @@ export const Sidebar = () => {
           className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <FileSearch className="h-4 w-4" />
-          뉴스 큐레이션
+          콘텐츠 큐레이션
+        </Link>
+        <Link
+          href="/dashboard/contents"
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            pathname?.startsWith('/dashboard/contents')
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          <Sparkles className="h-4 w-4" />
+          콘텐츠 만들기
+        </Link>
+        <Link
+          href="/dashboard/prompts"
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            pathname?.startsWith('/dashboard/prompts')
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          <Bot className="h-4 w-4" />
+          프롬프트 관리
         </Link>
       </div>
     </aside>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useArticleDetail } from '../hooks/useArticleDetail';
-import { CATEGORY_MAP, SENTIMENT_MAP } from '@/entities/article';
+import { CATEGORY_MAP, SENTIMENT_MAP, CONTENT_TYPE_MAP } from '@/entities/article';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate } from '@/shared/lib/dateUtils';
 import { contentToParagraphs } from '@/shared/lib/htmlUtils';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, TrendingUp, Clock, Tag, ExternalLink } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Clock, Tag, ExternalLink, FileText } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -45,6 +45,7 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
 
   const categoryInfo = CATEGORY_MAP[article.category];
   const sentimentInfo = SENTIMENT_MAP[article.sentiment];
+  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType];
   const hasThumbnail = article.thumbnailUrl && !imgError;
 
   return (
@@ -59,6 +60,14 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
 
       {/* 메타 정보 */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        {contentTypeInfo && article.contentType !== 'NEWS' && (
+          <Badge
+            variant="outline"
+            className={cn(contentTypeInfo.color, contentTypeInfo.bgColor)}
+          >
+            {contentTypeInfo.emoji} {contentTypeInfo.label}
+          </Badge>
+        )}
         <Badge variant="secondary">
           {categoryInfo.emoji} {categoryInfo.label}
         </Badge>
@@ -68,7 +77,7 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
         {article.importanceScore >= 0.7 && (
           <Badge variant="destructive">
             <TrendingUp className="mr-1 h-3 w-3" />
-            중요 뉴스
+            중요
           </Badge>
         )}
       </div>
@@ -115,6 +124,50 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
           <p className="leading-relaxed text-foreground">{article.summary}</p>
         </CardContent>
       </Card>
+
+      {/* 공시 상세 정보 (DISCLOSURE 타입일 때) */}
+      {article.contentType === 'DISCLOSURE' && article.disclosureDetail && (
+        <Card className="mb-6 border-amber-200 bg-amber-50/50">
+          <CardContent className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-amber-700">
+              <FileText className="h-4 w-4" />
+              공시 상세 정보
+            </h2>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {article.disclosureDetail.reportName && (
+                <div>
+                  <span className="text-xs text-muted-foreground">보고서명</span>
+                  <p className="text-sm font-medium">{article.disclosureDetail.reportName}</p>
+                </div>
+              )}
+              {article.disclosureDetail.dartRceptNo && (
+                <div>
+                  <span className="text-xs text-muted-foreground">DART 접수번호</span>
+                  <p className="text-sm font-medium">{article.disclosureDetail.dartRceptNo}</p>
+                </div>
+              )}
+              {article.disclosureDetail.rceptDt && (
+                <div>
+                  <span className="text-xs text-muted-foreground">접수일자</span>
+                  <p className="text-sm font-medium">{article.disclosureDetail.rceptDt}</p>
+                </div>
+              )}
+              {article.disclosureDetail.flrNm && (
+                <div>
+                  <span className="text-xs text-muted-foreground">제출인</span>
+                  <p className="text-sm font-medium">{article.disclosureDetail.flrNm}</p>
+                </div>
+              )}
+              {article.disclosureDetail.rm && (
+                <div className="sm:col-span-2">
+                  <span className="text-xs text-muted-foreground">비고</span>
+                  <p className="text-sm font-medium">{article.disclosureDetail.rm}</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* 키워드 */}
       {article.keywords.length > 0 && (

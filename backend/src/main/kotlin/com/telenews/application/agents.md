@@ -2,7 +2,7 @@
 
 **레이어**: 애플리케이션 (유즈케이스)  
 **의존성**: Domain 레이어만 의존 (Infrastructure, Presentation 의존 금지)  
-**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 안정화 + forceCollect + XML sanitize)
+**최종 업데이트**: 2026-04-14 (Phase 4.5 예정 — AI 콘텐츠 생성 UseCase + Port 추가)
 
 ---
 
@@ -302,3 +302,240 @@ IDLE → RUNNING → COMPLETED → (5분 후) → IDLE
 | `ClassificationResult` | 분류 결과 | totalProcessed, classified, unclassified, byTheme(Map) |
 | `ClassificationStats` | 분류 통계 | totalRules, activeRules, totalClassified(유니크), unclassifiedArticles, totalMappings(1:N), byTheme |
 | `ThemeClassificationStat` | 테마별 통계 | themeId, themeName, ruleCount, classifiedCount |
+
+---
+
+## content/ — AI 콘텐츠 생성 유즈케이스 📋 (Phase 4.5 예정)
+
+> **PRD**: `Docs/prd/contents-make-prd.md` (v1.0.1)
+
+### usecase/CreateContentJobUseCase.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 콘텐츠 생성 작업 시작 (소스 선택 → Job 저장 → 비동기 처리 트리거) |
+| **의존성** | `ContentGenerationJobRepository`, `ContentJobSourceRepository`, `ArticleRepository`, `ContentRefinerPort`, `ContentGeneratorPort` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `createManualJob(command)` | MANUAL 모드: 지정된 articleIds로 소스 선택 → Job 생성 → 비동기 처리 시작 (202) |
+| `createLatestNJob(command)` | LATEST_N 모드: 필터 조건으로 최신 N개 자동 선택 → Job 생성 → 비동기 처리 시작 (202) |
+| `executeJob(jobId)` | @Async: REFINING(Layer 1) → GENERATING(Layer 2) → COMPLETED/FAILED |
+
+**처리 파이프라인:**
+```
+1. 소스 선택 (MANUAL: articleIds 직접 / LATEST_N: 필터 조건으로 ArticleRepository 조회)
+2. ContentJobSource 스냅샷 저장 (N개 기사)
+3. ContentGenerationJob PENDING 상태로 저장
+4. @Async로 executeJob(jobId) 호출
+5. Layer 1: ContentRefinerPort.refine(sources) → refined_context 저장, REFINING → GENERATING
+6. Layer 2: ContentGeneratorPort.generate(refinedContext, outputFormat) → GeneratedContent 저장, GENERATING → COMPLETED
+7. 실패 시: canRetry() 확인 → PENDING 재시도 or FAILED 처리
+```
+
+**비즈니스 규칙:**
+- 사용자당 동시 진행 중(PENDING/REFINING/GENERATING) Job 최대 3개 제한
+- MANUAL 모드: 최소 1개, 최대 20개 소스
+- LATEST_N 모드: filterN 1~20, filterMinScore 0.0~1.0
+
+### usecase/PreviewSourcesUseCase.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 소스 선택 조건으로 기사 후보 미리보기 (Job 생성 없음) |
+| **의존성** | `ArticleRepository` |
+| **어노테이션** | `@Service`, `@Transactional(readOnly = true)` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `previewSources(filter)` | 필터 조건으로 PUBLISHED/AUTO_PUBLISHED 기사 최대 20개 반환 |
+
+### usecase/GetContentJobsUseCase.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 콘텐츠 생성 작업 목록/상세/상태 조회 |
+| **의존성** | `ContentGenerationJobRepository`, `ContentJobSourceRepository`, `GeneratedContentRepository` |
+| **어노테이션** | `@Service`, `@Transactional(readOnly = true)` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `getJobs(userId, page, size)` | 사용자별 작업 목록 (최신순) |
+| `getJobById(jobId)` | 작업 상세 (소스 목록 + 생성 콘텐츠 포함) |
+| `getJobStatus(jobId)` | 상태 폴링용 경량 응답 |
+
+### usecase/ApproveContentUseCase.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 생성 콘텐츠 승인/반려/수정 워크플로우 |
+| **의존성** | `GeneratedContentRepository`, `UserRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `approve(contentId, approvedBy)` | DRAFT → APPROVED |
+| `reject(contentId, reason)` | DRAFT → REJECTED (reason 필수) |
+| `editContent(contentId, editedBody)` | editedBody 업데이트 + isEdited=true |
+
+### port/ContentRefinerPort.kt 📋 (인터페이스)
+
+| 메서드 | 설명 | 구현체 |
+|--------|------|--------|
+| `refine(sources, outputFormat?)` | 기사 목록 → `RefinedContext` (Layer 1) | `OpenAiContentRefinerAdapter` |
+| `isAvailable()` | OpenAI API 상태 확인 | `OpenAiContentRefinerAdapter` |
+
+**RefinedContext VO:**
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `coreMessage` | `String` | 핵심 메시지 1~2문장 |
+| `keyPoints` | `List<KeyPoint>` | 핵심 포인트 + 소스 인덱스 + 중요도 |
+| `marketImpact` | `String` | 시장 영향 분석 |
+| `riskFactors` | `List<String>` | 리스크 요인 목록 |
+| `stockMentions` | `List<StockMention>` | 언급 종목 목록 |
+| `overallSentiment` | `Sentiment` | 종합 감성 |
+| `overallImportance` | `Double` | 종합 중요도 (0.0~1.0) |
+| `suggestedTags` | `List<String>` | 해시태그 제안 |
+
+### port/ContentGeneratorPort.kt 📋 (인터페이스)
+
+| 메서드 | 설명 | 구현체 |
+|--------|------|--------|
+| `generate(refinedContext, outputFormat)` | `RefinedContext` → `GeneratedContentResult` (Layer 2) | `OpenAiContentGeneratorAdapter` |
+
+**GeneratedContentResult VO:**
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `contentBody` | `String` | 생성된 콘텐츠 본문 |
+| `contentMeta` | `Map<String, Any>?` | 포맷별 메타 (tweet_count, seo_keywords 등) |
+| `qualityScore` | `Double?` | AI 자체 품질 점수 (0.0~1.0) |
+| `warnings` | `List<String>` | Fallback 처리 경고 목록 |
+
+### dto/ContentDtos.kt 📋
+
+| DTO | 용도 | 핵심 필드 |
+|-----|------|-----------|
+| `CreateManualContentJobRequest` | 수동 작업 생성 | title, outputFormat, articleIds |
+| `CreateLatestNContentJobRequest` | 자동 작업 생성 | title, outputFormat, filterContentType?, filterCategory?, filterMinScore, filterHoursAgo, filterN |
+| `ContentJobResponse` | 작업 응답 | id, title, outputFormat, selectionMode, status, sources, refinedContext?, generatedContent?, createdAt |
+| `ContentJobStatusResponse` | 상태 폴링 | jobId, status, estimatedSeconds? |
+| `PreviewSourcesRequest` | 소스 미리보기 요청 | filterContentType?, filterCategory?, filterMinScore, filterHoursAgo, filterN |
+| `PreviewSourcesResponse` | 소스 미리보기 응답 | sources(List<ArticleSummary>), totalCount |
+| `GeneratedContentResponse` | 생성 콘텐츠 응답 | id, outputFormat, contentBody, contentMeta?, qualityScore?, status, isEdited, editedBody?, approvedAt? |
+| `ApproveContentRequest` | 승인 요청 | — |
+| `RejectContentRequest` | 반려 요청 | reason (필수) |
+| `EditContentRequest` | 수정 요청 | editedBody |
+
+---
+
+## agent/ — 에이전트 시그널 유즈케이스 ✅ (Phase 4)
+
+### usecase/NewsAgentUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 뉴스 기반 투자 시그널 생성 (뉴스 감성·중요도·밀도 분석) |
+| **의존성** | `ArticleRepository`, `StockTagRepository`, `StockRepository`, `StockNewsSummaryRepository`, `AgentSignalRepository`, `SignalFactorRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `analyze(stockCode, userId?, days)` | 종목 관련 뉴스 분석 → NewsAgentResult |
+
+**분석 파이프라인:**
+1. 종목 관련 기사 조회 (article_stock_tags)
+2. 감성 분석 (POSITIVE/NEUTRAL/NEGATIVE 비율)
+3. 중요도 분석 (importanceScore 가중 평균)
+4. 뉴스 밀도 분석 (일별 뉴스 건수 추이)
+5. 공시 영향도 분석 (disclosure impactLevel)
+6. 종합 점수 산출 → AgentSignal + SignalFactor 저장
+
+### usecase/ChartAgentUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 기술적 분석 기반 투자 시그널 생성 (RSI, MACD, Bollinger, MA, Volume) |
+| **의존성** | `StockPriceRepository`, `TechnicalIndicatorRepository`, `AgentSignalRepository`, `SignalFactorRepository`, `TechnicalIndicatorService` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `analyze(stockCode, userId?)` | 종목 기술적 분석 → ChartAgentResult |
+
+**분석 파이프라인:**
+1. 최근 120일 주가 데이터 조회
+2. 기술적 지표 조회/계산 (RSI14, MACD, Bollinger, MA정렬, 거래량비율)
+3. RSI 점수 (과매수/과매도)
+4. MACD 점수 (크로스/다이버전스)
+5. Bollinger Band 점수 (밴드 위치)
+6. 이동평균 정배열/역배열 점수
+7. 거래량 점수
+8. 가중 평균 → AgentSignal + SignalFactor 저장
+
+### usecase/PortfolioAgentUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 포트폴리오 기반 투자 시그널 생성 (보유 비중, 수익률, 리스크 분석) |
+| **의존성** | `UserPortfolioRepository`, `StockPriceRepository`, `AgentSignalRepository`, `SignalFactorRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `analyze(stockCode, userId)` | 사용자 포트폴리오 분석 → PortfolioAgentResult |
+
+**분석 파이프라인:**
+1. 사용자 포트폴리오 전체 조회
+2. 해당 종목 보유 여부 + 비중 분석
+3. 미실현 손익 계산 (현재가 vs 평균 매수가)
+4. 포트폴리오 집중도 위험 분석
+5. 종합 점수 산출 → AgentSignal + SignalFactor 저장
+
+### usecase/SignalAggregatorUseCase.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 3개 에이전트 시그널 통합 → 최종 투자 의견 생성 |
+| **의존성** | `NewsAgentUseCase`, `ChartAgentUseCase`, `PortfolioAgentUseCase`, `AgentSignalRepository`, `SignalFactorRepository` |
+| **어노테이션** | `@Service`, `@Transactional` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `generateSignal(stockCode, userId)` | 종합 시그널 생성 → AggregatedSignalResponse |
+| `getLatestSignal(stockCode)` | 최신 종합 시그널 조회 |
+| `getSignalHistory(stockCode)` | 시그널 히스토리 조회 |
+
+**통합 파이프라인:**
+1. NewsAgent → score × 0.35 (뉴스 가중치)
+2. ChartAgent → score × 0.40 (차트 가중치)
+3. PortfolioAgent → score × 0.25 (포트폴리오 가중치)
+4. 가중 합산 → 최종 score
+5. 신뢰도 계산 (3개 에이전트 일치도)
+6. AGGREGATOR 타입 AgentSignal 저장
+
+### service/TechnicalIndicatorService.kt ✅
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | 기술적 지표 계산 서비스 (RSI, MACD, Bollinger, MA, Volume) |
+| **의존성** | `StockPriceRepository`, `TechnicalIndicatorRepository` |
+| **어노테이션** | `@Service` |
+
+| 메서드 | 설명 |
+|--------|------|
+| `calculateAndSave(stockCode, date)` | 지표 계산 + 저장 |
+| `calculateRsi(prices, period)` | RSI 계산 (기본 14일) |
+| `calculateMacd(prices, fast, slow, signal)` | MACD 계산 (12, 26, 9) |
+| `calculateBollingerBands(prices, period)` | Bollinger Bands (20일, 2σ) |
+| `calculateVolumeRatio(prices, period)` | 거래량 비율 (20일 평균 대비) |
+
+### dto/AgentSignalDtos.kt ✅
+
+| DTO | 용도 | 핵심 필드 |
+|-----|------|-----------|
+| `GenerateSignalRequest` | 시그널 생성 요청 | stockCode, userId? |
+| `SignalResponse` | 시그널 응답 | id, stockCode, agentType, signalType, score, confidence, rationale, factors, generatedAt |
+| `SignalFactorResponse` | 요인 응답 | factorType, factorName, factorValue, factorScore, weight, description |
+| `AggregatedSignalResponse` | 통합 시그널 응답 | signal, newsSignal?, chartSignal?, portfolioSignal?, agentAgreement |
+| `SignalHistoryResponse` | 시그널 히스토리 | signals, stockCode, totalCount |

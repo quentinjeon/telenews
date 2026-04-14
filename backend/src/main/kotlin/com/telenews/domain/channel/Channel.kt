@@ -104,6 +104,20 @@ data class Channel(
             logoUrl = logoUrl,
         )
 
+        /**
+         * DART 전자공시 소스 생성 팩토리 메서드
+         */
+        fun createDartSource(): Channel = Channel(
+            telegramId = null,
+            name = "DART 전자공시",
+            username = null,
+            description = "금융감독원 전자공시시스템 (DART OpenAPI)",
+            status = ChannelStatus.ACTIVE,
+            sourceType = SourceType.DART,
+            websiteUrl = "https://dart.fss.or.kr",
+            scrapeIntervalSeconds = 600,
+        )
+
         private fun extractUsername(url: String): String {
             val regex = Regex("(?:https?://)?(?:t\\.me|telegram\\.me)/([a-zA-Z0-9_]+)")
             return regex.find(url)?.groupValues?.get(1)

@@ -5,6 +5,8 @@ alwaysApply: true
 
 # 🤖 AI-OUTPUT 규칙
 
+## 공통 규칙
+
 - AI(GPT-4o-mini 등)가 생성하는 출력은 반드시 정해진 구조(JSON 스키마)를 따른다.
 - AI 출력에는 title, summary, keywords, category, importanceScore, sentiment 필드가 포함되어야 한다.
 - AI 요약은 3~5문장으로 제한하고, 핵심 정보를 우선 배치한다.
@@ -15,3 +17,56 @@ alwaysApply: true
 - AI 출력이 스키마에 맞지 않으면 fallback 로직으로 기본값을 사용한다.
 - AI 호출에는 반드시 timeout(30초)과 retry(최대 2회)를 설정한다.
 - AI 비용 최적화: 불필요한 긴 프롬프트를 지양하고, max_tokens를 적절히 제한한다.
+
+## content_type별 AI 프롬프트 분기 규칙
+
+### NEWS (뉴스)
+- 표준 뉴스 요약 프롬프트 사용
+- 핵심 사실, 영향, 전망 순서로 요약
+- 종목 언급 시 stockTags 자동 추출 (종목코드 + 종목명)
+- category 분류: 기존 테마 기반 분류 규칙 적용
+
+### DISCLOSURE (공시)
+- 공시 전용 프롬프트 사용 — 법적 용어를 쉬운 표현으로 변환
+- importanceScore 산출 기준:
+  - HIGH (0.8~1.0): 합병/분할, 대규모 유상증자, 최대주주 변경, 상장폐지 사유, 감사의견 거절
+  - MEDIUM (0.5~0.8): 실적 공시(분기/연간), 전환사채 발행, 자기주식 취득/처분
+  - LOW (0.0~0.5): 정기 보고서, 소액 계약, 임원 변경
+- stockTags 필수 추출 (DART 종목코드 자동 매핑)
+- HIGH 중요도 공시는 AUTO_PUBLISHED 대상
+
+### RESEARCH (증권사 리서치)
+- 리서치 전용 프롬프트 — 투자의견, 목표가, 핵심 근거 추출
+- 추가 필드 추출: targetPrice, investmentOpinion (BUY/SELL/HOLD/NEUTRAL)
+- stockTags 필수 추출 (리서치 대상 종목)
+- 리서치 리포트는 기본적으로 AUTO_PUBLISHED 대상
+
+## AI 출력 JSON 스키마 (통합)
+
+```json
+{
+  "title": "요약 제목 (원문 제목 기반 정제)",
+  "summary": "3~5문장 핵심 요약",
+  "keywords": ["키워드1", "키워드2", "..."],
+  "category": "ECONOMY | TECH | POLITICS | ...",
+  "importanceScore": 0.0~1.0,
+  "sentiment": "POSITIVE | NEUTRAL | NEGATIVE",
+  "stockTags": [
+    { "stockCode": "005930", "stockName": "삼성전자", "relevanceScore": 0.95 }
+  ],
+  "contentTypeSpecific": {
+    "disclosureType": "유상증자 | 합병 | ...",
+    "targetPrice": 85000,
+    "investmentOpinion": "BUY | SELL | HOLD | NEUTRAL"
+  }
+}
+```
+
+## 인사이트 엔진 AI 출력 (Phase 4+)
+
+- 종목별 투자 인사이트 생성 시 별도 프롬프트 사용
+- signalType: BUY / SELL / NEUTRAL / WATCH
+- score: 0.0~1.0 (종합 시그널 강도)
+- confidence: 0.0~1.0 (판단 확신도)
+- rationale: 2~3문장 근거 설명
+- factors: JSON 배열 (뉴스/공시/리서치/수급 각 요인별 점수)

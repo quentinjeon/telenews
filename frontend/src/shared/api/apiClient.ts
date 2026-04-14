@@ -3,8 +3,14 @@ import axios from 'axios';
 /**
  * Axios 인스턴스 — 백엔드 REST API 통신용
  */
+/**
+ * baseURL 결정 로직:
+ * 1. NEXT_PUBLIC_API_BASE_URL 환경변수가 있으면 사용 (프로덕션)
+ * 2. 없으면 빈 문자열 → Next.js rewrites 프록시 사용 (/api/* → localhost:8080/api/*)
+ *    이렇게 하면 같은 오리진이므로 CORS 문제 없음
+ */
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080',
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || '',
   timeout: 10_000,
   headers: {
     'Content-Type': 'application/json',

@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable
 
 /**
  * 아티클 Repository 포트 (인터페이스)
+ * - 통합 콘텐츠 모델: contentType 필터 지원
  */
 interface ArticleRepository {
     fun findById(id: Long): Article?
@@ -16,12 +17,52 @@ interface ArticleRepository {
     fun findBySourceType(sourceType: SourceType, pageable: Pageable): Page<Article>
     fun findByStatus(status: ArticleStatus, pageable: Pageable): Page<Article>
     fun findByStatusIn(statuses: List<ArticleStatus>, pageable: Pageable): Page<Article>
+    fun findByStatusInAndContentType(statuses: List<ArticleStatus>, contentType: ContentType, pageable: Pageable): Page<Article>
+    fun findByStatusAndContentType(status: ArticleStatus, contentType: ContentType, pageable: Pageable): Page<Article>
     fun findDrafts(): List<Article>
+    fun findDraftsBySourceType(sourceType: SourceType, limit: Int): List<Article>
     fun findAllByStatusIn(statuses: List<ArticleStatus>): List<Article>
     fun save(article: Article): Article
     fun saveAll(articles: List<Article>): List<Article>
     fun deleteById(id: Long)
     fun existsByRawMessageId(rawMessageId: Long): Boolean
     fun existsByOriginalUrl(originalUrl: String): Boolean
+    fun existsByContentHash(contentHash: String): Boolean
     fun countByStatus(status: ArticleStatus): Long
+
+    // 통합 콘텐츠 모델: contentType 기반 조회
+    fun findAllPublishedByContentType(contentType: ContentType, pageable: Pageable): Page<Article>
+    fun findByCategoryAndContentType(
+        category: ArticleCategory,
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<Article>
+    fun findByKeywordAndContentType(
+        keyword: String,
+        contentType: ContentType?,
+        pageable: Pageable,
+    ): Page<Article>
+    fun countByContentType(contentType: ContentType): Long
+    fun countByStatusAndContentType(status: ArticleStatus, contentType: ContentType): Long
+
+    // 종목 차트 × 뉴스 분석: 종목코드 + 날짜 기반 조회
+    fun findByStockCodeAndDate(
+        stockCode: String,
+        date: java.time.LocalDate,
+        contentType: ContentType? = null,
+        statuses: List<ArticleStatus> = listOf(ArticleStatus.PUBLISHED, ArticleStatus.AUTO_PUBLISHED),
+        minRelevance: Double = 0.3,
+    ): List<Article>
+
+    // 콘텐츠 생성 소스 후보 조회 (LATEST_N 모드)
+    fun findForContentGeneration(
+        contentType: ContentType? = null,
+        category: ArticleCategory? = null,
+        minImportanceScore: Double = 0.5,
+        hoursAgo: Int = 24,
+        limit: Int = 5,
+        statuses: List<ArticleStatus> = listOf(ArticleStatus.PUBLISHED, ArticleStatus.AUTO_PUBLISHED),
+    ): List<Article>
+
+    fun findByIds(ids: List<Long>): List<Article>
 }

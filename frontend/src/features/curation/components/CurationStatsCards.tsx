@@ -10,6 +10,7 @@ import {
   XCircle,
   Pause,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import type { CurationStats } from '@/entities/article';
 
@@ -39,9 +40,15 @@ const statsConfig = [
   },
   {
     key: 'publishedCount' as const,
-    label: '발행됨',
+    label: '수동 발행',
     icon: <CheckCircle className="h-5 w-5 text-green-500" />,
-    description: '뉴스피드에 게시',
+    description: '수동 큐레이션 발행',
+  },
+  {
+    key: 'autoPublishedCount' as const,
+    label: '자동 발행',
+    icon: <Zap className="h-5 w-5 text-emerald-500" />,
+    description: '공시/리서치 자동 발행',
   },
   {
     key: 'rejectedCount' as const,
@@ -65,7 +72,7 @@ const statsConfig = [
 
 export function CurationStatsCards({ stats, isLoading }: CurationStatsCardsProps) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
       {statsConfig.map((config) => (
         <Card key={config.key}>
           <CardContent className="pt-4 pb-4">

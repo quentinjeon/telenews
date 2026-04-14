@@ -5,6 +5,8 @@ import com.telenews.application.article.dto.ArticleResponse
 import com.telenews.application.article.dto.ArticleSearchQuery
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
+import com.telenews.domain.article.ContentType
+import com.telenews.domain.article.DisclosureDetailRepository
 import com.telenews.domain.common.DomainException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -12,20 +14,30 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 /**
- * 아티클 조회 UseCase
- * - 발행된 뉴스 목록 조회, 검색, 상세 조회
+ * 아티클 조회 UseCase (통합 콘텐츠 모델)
+ * - 발행된 뉴스/공시/리서치 목록 조회, 검색, 상세 조회
+ * - contentType 2차 필터 지원
  */
 @Service
 @Transactional(readOnly = true)
 class GetArticlesUseCase(
     private val articleRepository: ArticleRepository,
+    private val disclosureDetailRepository: DisclosureDetailRepository,
 ) {
     /**
-     * 발행된 아티클 목록 조회 (페이지네이션)
+     * 발행된 아티클 목록 조회 (페이지네이션 + contentType 필터)
      */
-    fun getPublishedArticles(page: Int, size: Int): ArticleListResponse {
+    fun getPublishedArticles(
+        page: Int,
+        size: Int,
+        contentType: ContentType? = null,
+    ): ArticleListResponse {
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"))
-        val result = articleRepository.findAllPublished(pageable)
+        val result = if (contentType != null) {
+            articleRepository.findAllPublishedByContentType(contentType, pageable)
+        } else {
+            articleRepository.findAllPublished(pageable)
+        }
         return ArticleListResponse(
             articles = result.content.map { ArticleResponse.from(it) },
             totalElements = result.totalElements,
@@ -36,11 +48,20 @@ class GetArticlesUseCase(
     }
 
     /**
-     * 카테고리별 발행된 아티클 목록 조회 (페이지네이션)
+     * 카테고리별 발행된 아티클 목록 조회 (+ contentType 2차 필터)
      */
-    fun getPublishedArticles(page: Int, size: Int, category: ArticleCategory): ArticleListResponse {
+    fun getPublishedArticles(
+        page: Int,
+        size: Int,
+        category: ArticleCategory,
+        contentType: ContentType? = null,
+    ): ArticleListResponse {
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"))
-        val result = articleRepository.findByCategory(category, pageable)
+        val result = if (contentType != null) {
+            articleRepository.findByCategoryAndContentType(category, contentType, pageable)
+        } else {
+            articleRepository.findByCategory(category, pageable)
+        }
         return ArticleListResponse(
             articles = result.content.map { ArticleResponse.from(it) },
             totalElements = result.totalElements,
@@ -51,14 +72,20 @@ class GetArticlesUseCase(
     }
 
     /**
-     * 아티클 검색
+     * 아티클 검색 (contentType 필터 포함)
      */
     fun searchArticles(query: ArticleSearchQuery): ArticleListResponse {
         val pageable = PageRequest.of(query.page, query.size, Sort.by(Sort.Direction.DESC, "publishedAt"))
 
         val result = when {
-            query.keyword != null -> articleRepository.findByKeyword(query.keyword, pageable)
+            query.keyword != null -> articleRepository.findByKeywordAndContentType(
+                query.keyword, query.contentType, pageable,
+            )
+            query.category != null && query.contentType != null ->
+                articleRepository.findByCategoryAndContentType(query.category, query.contentType, pageable)
             query.category != null -> articleRepository.findByCategory(query.category, pageable)
+            query.contentType != null ->
+                articleRepository.findAllPublishedByContentType(query.contentType, pageable)
             query.channelId != null -> articleRepository.findByChannelId(query.channelId, pageable)
             else -> articleRepository.findAllPublished(pageable)
         }
@@ -73,11 +100,19 @@ class GetArticlesUseCase(
     }
 
     /**
-     * 아티클 상세 조회
+     * 아티클 상세 조회 (공시 상세 포함)
      */
     fun getArticleById(id: Long): ArticleResponse {
         val article = articleRepository.findById(id)
             ?: throw DomainException.ArticleNotFound(id)
-        return ArticleResponse.from(article)
+
+        // DISCLOSURE 타입이면 상세 정보 조회
+        val disclosureDetail = if (article.contentType == ContentType.DISCLOSURE) {
+            disclosureDetailRepository.findByArticleId(id)
+        } else {
+            null
+        }
+
+        return ArticleResponse.from(article, disclosureDetail)
     }
 }

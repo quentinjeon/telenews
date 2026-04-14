@@ -2,7 +2,7 @@
 
 **레이어**: 인프라스트럭처 (외부 시스템 연결)  
 **의존성**: Domain, Application 레이어 의존  
-**최종 업데이트**: 2026-03-14 (Phase 2.8 — RSS 수집 안정화, 스케줄러 10분, 소스 교체)
+**최종 업데이트**: 2026-04-14 (Phase 4.5 예정 — AI 콘텐츠 생성 어댑터 + persistence 추가)
 
 ---
 
@@ -239,6 +239,173 @@
 | **역할** | MVP 관리자 인증 정보 (Phase 2에서 DB User 전환 예정) |
 | **프로퍼티** | `username` (기본: admin), `password` (기본: admin1234!) |
 | **환경변수** | `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
+
+---
+
+### persistence/agent/ ✅ (Phase 4)
+
+| 파일 | 역할 |
+|------|------|
+| `AgentSignalEntity.kt` | JPA `@Entity` (agent_signals 테이블) |
+| `AgentSignalJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `AgentSignalRepositoryImpl.kt` | `AgentSignalRepository` 포트 구현체 |
+| `SignalFactorEntity.kt` | JPA `@Entity` (agent_signal_factors 테이블) |
+| `SignalFactorJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `SignalFactorRepositoryImpl.kt` | `SignalFactorRepository` 포트 구현체 |
+| `SignalAccuracyCheckEntity.kt` | JPA `@Entity` (signal_accuracy_checks 테이블) |
+| `SignalAccuracyCheckJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `SignalAccuracyCheckRepositoryImpl.kt` | `SignalAccuracyCheckRepository` 포트 구현체 |
+| `TechnicalIndicatorEntity.kt` | JPA `@Entity` (technical_indicators 테이블) |
+| `TechnicalIndicatorJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `TechnicalIndicatorRepositoryImpl.kt` | `TechnicalIndicatorRepository` 포트 구현체 |
+
+**AgentSignalEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `stockCode` | `stock_code` | `VARCHAR(20)` |
+| `agentType` | `agent_type` | `VARCHAR(30)` ENUM |
+| `signalType` | `signal_type` | `VARCHAR(30)` ENUM |
+| `score` | `score` | `DOUBLE` |
+| `confidence` | `confidence` | `DOUBLE` |
+| `rationale` | `rationale` | `TEXT` |
+| `sessionId` | `session_id` | `VARCHAR(50)` |
+| `userId` | `user_id` | `BIGINT` FK nullable |
+| `dataWindowStart` | `data_window_start` | `DATE` |
+| `dataWindowEnd` | `data_window_end` | `DATE` |
+| `isAccuracyChecked` | `is_accuracy_checked` | `BOOLEAN` |
+| `generatedAt` | `generated_at` | `TIMESTAMP` |
+| `expiresAt` | `expires_at` | `TIMESTAMP` |
+
+**SignalFactorEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `signalId` | `signal_id` | `BIGINT` FK |
+| `factorType` | `factor_type` | `VARCHAR(30)` ENUM |
+| `factorName` | `factor_name` | `VARCHAR(100)` |
+| `factorValue` | `factor_value` | `VARCHAR(200)` |
+| `factorScore` | `factor_score` | `DOUBLE` |
+| `weight` | `weight` | `DOUBLE` |
+| `description` | `description` | `TEXT` |
+| `relatedIndicator` | `related_indicator` | `VARCHAR(50)` |
+
+### persistence/user/ ✅ (Phase 4)
+
+| 파일 | 역할 |
+|------|------|
+| `UserEntity.kt` | JPA `@Entity` (users 테이블) |
+| `UserJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `UserRepositoryImpl.kt` | `UserRepository` 포트 구현체 |
+| `UserPortfolioEntity.kt` | JPA `@Entity` (user_portfolios 테이블) |
+| `UserPortfolioJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `UserDecisionEntity.kt` | JPA `@Entity` (user_decisions 테이블) |
+| `UserDecisionJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `UserWatchlistEntity.kt` | JPA `@Entity` (user_watchlists 테이블) |
+| `UserWatchlistJpaRepository.kt` | Spring Data JPA 인터페이스 |
+
+**UserEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `email` | `email` | `VARCHAR(255)` UNIQUE |
+| `username` | `username` | `VARCHAR(100)` UNIQUE |
+| `passwordHash` | `password_hash` | `VARCHAR(255)` |
+| `role` | `role` | `VARCHAR(20)` ENUM |
+| `isActive` | `is_active` | `BOOLEAN` |
+
+---
+
+## ai/content/ — AI 콘텐츠 생성 어댑터 📋 (Phase 4.5 예정)
+
+### OpenAiContentRefinerAdapter.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | `ContentRefinerPort` 구현 — Prompt Layer 1 실행 |
+| **의존성** | OpenAI API (`gpt-4o-mini`), `ContentRefinerPort` |
+| **어노테이션** | `@Component` |
+| **Timeout** | 30초 |
+| **Retry** | 최대 2회 |
+| **max_tokens** | 800 |
+
+**Fallback 처리:**
+- JSON 파싱 실패 → 재시도 1회, 이후 `coreMessage`에 첫 소스 제목 사용
+- `keyPoints` 누락 → 빈 리스트 주입
+- `overallImportance` 0.3 하한 보정
+
+### OpenAiContentGeneratorAdapter.kt 📋
+
+| 항목 | 설명 |
+|------|------|
+| **역할** | `ContentGeneratorPort` 구현 — Prompt Layer 2 실행 (TWITTER/BLOG 분기) |
+| **의존성** | OpenAI API (`gpt-4o-mini`), `ContentGeneratorPort` |
+| **어노테이션** | `@Component` |
+| **Timeout** | 45초 |
+| **Retry** | 최대 2회 |
+| **max_tokens** | 1,500 |
+
+**OutputFormat별 분기:**
+| OutputFormat | 프롬프트 특성 | contentMeta 구조 |
+|---|---|---|
+| TWITTER | 스레드 형식, 280자 제한, JSON 배열 | `tweet_count`, `tweets[]`, `hashtags[]`, `estimated_engagement` |
+| BLOG | 마크다운 SEO 최적화, 700~1500자 | `title`, `meta_description`, `seo_keywords[]`, `word_count`, `reading_time_min` |
+
+**Fallback 처리:**
+- JSON 파싱 실패 → `contentBody`에 원시 텍스트 저장, `contentMeta = null`
+- 트위터 280자 초과 → `contentMeta.warnings`에 해당 인덱스 기록 (자동 절단 금지)
+
+## persistence/content/ — 콘텐츠 생성 영속성 어댑터 📋 (Phase 4.5 예정)
+
+### persistence/content/ 📋
+
+| 파일 | 역할 |
+|------|------|
+| `ContentGenerationJobEntity.kt` | JPA `@Entity` (content_generation_jobs 테이블) |
+| `ContentGenerationJobJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `ContentGenerationJobRepositoryImpl.kt` | `ContentGenerationJobRepository` 포트 구현체 |
+| `ContentJobSourceEntity.kt` | JPA `@Entity` (content_job_sources 테이블) |
+| `ContentJobSourceJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `ContentJobSourceRepositoryImpl.kt` | `ContentJobSourceRepository` 포트 구현체 |
+| `GeneratedContentEntity.kt` | JPA `@Entity` (generated_contents 테이블) |
+| `GeneratedContentJpaRepository.kt` | Spring Data JPA 인터페이스 |
+| `GeneratedContentRepositoryImpl.kt` | `GeneratedContentRepository` 포트 구현체 |
+
+**ContentGenerationJobEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `title` | `title` | `VARCHAR(200)` |
+| `outputFormat` | `output_format` | `VARCHAR(30)` ENUM |
+| `selectionMode` | `selection_mode` | `VARCHAR(30)` ENUM |
+| `filterContentType` | `filter_content_type` | `VARCHAR(20)` NULL |
+| `filterCategory` | `filter_category` | `VARCHAR(30)` NULL |
+| `filterMinScore` | `filter_min_score` | `DECIMAL(3,2)` |
+| `filterHoursAgo` | `filter_hours_ago` | `INT` |
+| `filterN` | `filter_n` | `INT` |
+| `status` | `status` | `VARCHAR(20)` ENUM |
+| `refinedContext` | `refined_context` | `JSON` NULL |
+| `errorMessage` | `error_message` | `TEXT` NULL |
+| `retryCount` | `retry_count` | `INT` DEFAULT 0 |
+| `createdBy` | `created_by` | `BIGINT` FK → users.id |
+| `deletedAt` | `deleted_at` | `DATETIME` NULL |
+
+**GeneratedContentEntity 매핑:**
+| 필드 | DB 컬럼 | 타입 |
+|------|---------|------|
+| `id` | `id` | `BIGINT` AUTO_INCREMENT |
+| `jobId` | `job_id` | `BIGINT` FK → content_generation_jobs.id CASCADE |
+| `outputFormat` | `output_format` | `VARCHAR(30)` ENUM |
+| `contentBody` | `content_body` | `LONGTEXT` |
+| `contentMeta` | `content_meta` | `JSON` NULL |
+| `qualityScore` | `quality_score` | `DECIMAL(3,2)` NULL |
+| `status` | `status` | `VARCHAR(20)` ENUM DEFAULT 'DRAFT' |
+| `approvedBy` | `approved_by` | `BIGINT` FK → users.id NULL |
+| `approvedAt` | `approved_at` | `DATETIME` NULL |
+| `rejectionReason` | `rejection_reason` | `TEXT` NULL |
+| `editedBody` | `edited_body` | `LONGTEXT` NULL |
+| `isEdited` | `is_edited` | `BOOLEAN` DEFAULT FALSE |
+| `deletedAt` | `deleted_at` | `DATETIME` NULL |
 
 ---
 

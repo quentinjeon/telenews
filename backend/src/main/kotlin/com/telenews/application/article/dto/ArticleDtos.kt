@@ -2,10 +2,12 @@ package com.telenews.application.article.dto
 
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
+import com.telenews.domain.article.ContentType
+import com.telenews.domain.article.DisclosureDetail
 import java.time.Instant
 
 /**
- * 아티클 응답 DTO
+ * 아티클 응답 DTO (통합 콘텐츠 모델)
  */
 data class ArticleResponse(
     val id: Long,
@@ -18,16 +20,20 @@ data class ArticleResponse(
     val keywords: List<String>,
     val category: String,
     val categoryDisplayName: String,
+    val contentType: String,
+    val contentTypeDisplayName: String,
     val importanceScore: Double,
     val sentiment: String,
     val sentimentDisplayName: String,
     val sourceType: String,
+    val status: String,
     val channelId: Long,
     val publishedAt: Instant?,
     val createdAt: Instant,
+    val disclosureDetail: DisclosureDetailResponse? = null,
 ) {
     companion object {
-        fun from(article: Article): ArticleResponse = ArticleResponse(
+        fun from(article: Article, disclosureDetail: DisclosureDetail? = null): ArticleResponse = ArticleResponse(
             id = article.id ?: 0,
             title = article.title,
             summary = article.summary,
@@ -38,13 +44,42 @@ data class ArticleResponse(
             keywords = article.keywords,
             category = article.category.name,
             categoryDisplayName = article.category.displayName,
+            contentType = article.contentType.name,
+            contentTypeDisplayName = article.contentType.displayName,
             importanceScore = article.importanceScore,
             sentiment = article.sentiment.name,
             sentimentDisplayName = article.sentiment.displayName,
             sourceType = article.sourceType.name,
+            status = article.status.name,
             channelId = article.channelId,
             publishedAt = article.publishedAt,
             createdAt = article.createdAt,
+            disclosureDetail = disclosureDetail?.let { DisclosureDetailResponse.from(it) },
+        )
+    }
+}
+
+/**
+ * 공시 상세 응답 DTO
+ */
+data class DisclosureDetailResponse(
+    val dartRceptNo: String?,
+    val dartCorpCode: String?,
+    val disclosureType: String?,
+    val filingDate: String?,
+    val reporterName: String?,
+    val stockCode: String?,
+    val stockName: String?,
+) {
+    companion object {
+        fun from(detail: DisclosureDetail): DisclosureDetailResponse = DisclosureDetailResponse(
+            dartRceptNo = detail.dartRceptNo,
+            dartCorpCode = detail.dartCorpCode,
+            disclosureType = detail.disclosureType,
+            filingDate = detail.filingDate?.toString(),
+            reporterName = detail.reporterName,
+            stockCode = detail.stockCode,
+            stockName = detail.stockName,
         )
     }
 }
@@ -61,11 +96,12 @@ data class ArticleListResponse(
 )
 
 /**
- * 아티클 검색 요청 DTO
+ * 아티클 검색 요청 DTO (통합 콘텐츠 모델: contentType 필터)
  */
 data class ArticleSearchQuery(
     val keyword: String? = null,
     val category: ArticleCategory? = null,
+    val contentType: ContentType? = null,
     val channelId: Long? = null,
     val page: Int = 0,
     val size: Int = 20,

@@ -57,9 +57,10 @@ class ProcessArticleUseCase(
             return
         }
 
-        // 1. AI 요약 요청
+        // 1. AI 요약 요청 — content_type별 프롬프트 분기
+        val contentType = com.telenews.domain.article.ContentType.NEWS // 텔레그램 메시지는 뉴스
         val result = try {
-            aiSummarizer.summarize(message.content)
+            aiSummarizer.summarize(message.content, contentType)
         } catch (e: Exception) {
             throw DomainException.SummarizationFailed(e.message ?: "unknown error")
         }

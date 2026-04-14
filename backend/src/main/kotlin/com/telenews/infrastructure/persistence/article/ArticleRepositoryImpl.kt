@@ -4,6 +4,7 @@ import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ArticleStatus
+import com.telenews.domain.article.ContentType
 import com.telenews.domain.channel.SourceType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -12,25 +13,31 @@ import org.springframework.stereotype.Component
 
 /**
  * ArticleRepository 포트의 JPA 구현체
+ * - 통합 콘텐츠 모델: PUBLISHED + AUTO_PUBLISHED 모두 공개 노출
  */
 @Component
 class ArticleRepositoryImpl(
     private val jpaRepository: ArticleJpaRepository,
 ) : ArticleRepository {
 
+    companion object {
+        /** 사용자 피드에 노출되는 상태 목록 */
+        val PUBLISHED_STATUSES = listOf(ArticleStatus.PUBLISHED, ArticleStatus.AUTO_PUBLISHED)
+    }
+
     override fun findById(id: Long): Article? =
         jpaRepository.findByIdOrNull(id)?.toDomain()
 
     override fun findAllPublished(pageable: Pageable): Page<Article> =
-        jpaRepository.findAllByStatus(ArticleStatus.PUBLISHED, pageable)
+        jpaRepository.findAllByStatusIn(PUBLISHED_STATUSES, pageable)
             .map { it.toDomain() }
 
     override fun findByCategory(category: ArticleCategory, pageable: Pageable): Page<Article> =
-        jpaRepository.findAllByCategoryAndStatus(category, ArticleStatus.PUBLISHED, pageable)
+        jpaRepository.findAllByCategoryAndStatusIn(category, PUBLISHED_STATUSES, pageable)
             .map { it.toDomain() }
 
     override fun findByKeyword(keyword: String, pageable: Pageable): Page<Article> =
-        jpaRepository.searchByKeyword(keyword, pageable)
+        jpaRepository.searchByKeywordAndStatuses(keyword, PUBLISHED_STATUSES, pageable)
             .map { it.toDomain() }
 
     override fun findByChannelId(channelId: Long, pageable: Pageable): Page<Article> =
@@ -49,8 +56,28 @@ class ArticleRepositoryImpl(
         jpaRepository.findAllByStatusIn(statuses, pageable)
             .map { it.toDomain() }
 
+    override fun findByStatusInAndContentType(
+        statuses: List<ArticleStatus>,
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<Article> =
+        jpaRepository.findAllByStatusInAndContentType(statuses, contentType, pageable)
+            .map { it.toDomain() }
+
+    override fun findByStatusAndContentType(
+        status: ArticleStatus,
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<Article> =
+        jpaRepository.findAllByStatusAndContentType(status, contentType, pageable)
+            .map { it.toDomain() }
+
     override fun findDrafts(): List<Article> =
         jpaRepository.findAllByStatus(ArticleStatus.DRAFT)
+            .map { it.toDomain() }
+
+    override fun findDraftsBySourceType(sourceType: SourceType, limit: Int): List<Article> =
+        jpaRepository.findByStatusAndSourceType(ArticleStatus.DRAFT, sourceType, limit)
             .map { it.toDomain() }
 
     override fun findAllByStatusIn(statuses: List<ArticleStatus>): List<Article> =
@@ -75,6 +102,81 @@ class ArticleRepositoryImpl(
     override fun existsByOriginalUrl(originalUrl: String): Boolean =
         jpaRepository.existsByOriginalUrl(originalUrl)
 
+    override fun existsByContentHash(contentHash: String): Boolean =
+        jpaRepository.existsByContentHash(contentHash)
+
     override fun countByStatus(status: ArticleStatus): Long =
         jpaRepository.countByStatus(status)
+
+    // === 통합 콘텐츠 모델: contentType 기반 조회 ===
+
+    override fun findAllPublishedByContentType(contentType: ContentType, pageable: Pageable): Page<Article> =
+        jpaRepository.findAllByStatusInAndContentType(PUBLISHED_STATUSES, contentType, pageable)
+            .map { it.toDomain() }
+
+    override fun findByCategoryAndContentType(
+        category: ArticleCategory,
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<Article> =
+        jpaRepository.findAllByCategoryAndContentTypeAndStatusIn(
+            category, contentType, PUBLISHED_STATUSES, pageable,
+        ).map { it.toDomain() }
+
+    override fun findByKeywordAndContentType(
+        keyword: String,
+        contentType: ContentType?,
+        pageable: Pageable,
+    ): Page<Article> = if (contentType != null) {
+        jpaRepository.searchByKeywordAndContentType(keyword, contentType, PUBLISHED_STATUSES, pageable)
+            .map { it.toDomain() }
+    } else {
+        jpaRepository.searchByKeywordAndStatuses(keyword, PUBLISHED_STATUSES, pageable)
+            .map { it.toDomain() }
+    }
+
+    override fun countByContentType(contentType: ContentType): Long =
+        jpaRepository.countByContentType(contentType)
+
+    override fun countByStatusAndContentType(status: ArticleStatus, contentType: ContentType): Long =
+        jpaRepository.countByStatusAndContentType(status, contentType)
+
+    // === 종목 차트 × 뉴스 분석 ===
+
+    override fun findByStockCodeAndDate(
+        stockCode: String,
+        date: java.time.LocalDate,
+        contentType: ContentType?,
+        statuses: List<ArticleStatus>,
+        minRelevance: Double,
+    ): List<Article> = if (contentType != null) {
+        jpaRepository.findByStockCodeAndDateAndContentType(stockCode, date, contentType, statuses, minRelevance)
+            .map { it.toDomain() }
+    } else {
+        jpaRepository.findByStockCodeAndDate(stockCode, date, statuses, minRelevance)
+            .map { it.toDomain() }
+    }
+
+    // === 콘텐츠 생성 소스 후보 조회 ===
+
+    override fun findForContentGeneration(
+        contentType: ContentType?,
+        category: ArticleCategory?,
+        minImportanceScore: Double,
+        hoursAgo: Int,
+        limit: Int,
+        statuses: List<ArticleStatus>,
+    ): List<Article> {
+        val cutoffAt = java.time.Instant.now().minus(hoursAgo.toLong(), java.time.temporal.ChronoUnit.HOURS)
+        return jpaRepository.findForContentGeneration(
+            contentType = contentType,
+            category = category,
+            minImportanceScore = minImportanceScore,
+            cutoffAt = cutoffAt,
+            statuses = statuses,
+        ).take(limit).map { it.toDomain() }
+    }
+
+    override fun findByIds(ids: List<Long>): List<Article> =
+        jpaRepository.findAllById(ids).map { it.toDomain() }
 }

@@ -99,12 +99,12 @@ class ArticleTest : DescribeSpec({
                 }
             }
 
-            it("DRAFT 상태에서는 발행할 수 없다") {
+            it("DRAFT 상태에서 바로 발행할 수 있다") {
                 val draft = Article.createDraft(1, 2, "원본")
+                val published = draft.publish()
 
-                shouldThrow<DomainException.ArticleAlreadyPublished> {
-                    draft.publish()
-                }
+                published.status shouldBe ArticleStatus.PUBLISHED
+                published.publishedAt shouldNotBe null
             }
         }
 

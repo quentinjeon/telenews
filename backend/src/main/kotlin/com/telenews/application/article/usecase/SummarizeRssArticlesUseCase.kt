@@ -1,0 +1,127 @@
+package com.telenews.application.article.usecase
+
+import com.telenews.application.scraper.port.AiSummarizerPort
+import com.telenews.domain.article.Article
+import com.telenews.domain.article.ArticleRepository
+import com.telenews.domain.article.ArticleStatus
+import com.telenews.domain.article.ContentType
+import com.telenews.domain.channel.SourceType
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+/**
+ * RSS 기사 AI 요약 UseCase
+ *
+ * 처리 흐름:
+ *   DRAFT (NEWS_OUTLET) → AI 요약 → SUMMARIZED → REVIEW_PENDING
+ *
+ * - 2분 주기 배치로 실행 (ScrapingScheduler)
+ * - 한 번에 최대 [batchSize]건 처리
+ * - AI 실패 시 DRAFT 유지 → 다음 배치에서 재처리
+ * - 영문 기사도 한국어 요약으로 변환 (프롬프트 지시)
+ */
+@Service
+class SummarizeRssArticlesUseCase(
+    private val articleRepository: ArticleRepository,
+    private val aiSummarizer: AiSummarizerPort,
+) {
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    /**
+     * DRAFT 상태의 RSS 기사를 배치로 AI 요약 처리
+     *
+     * @param batchSize 한 번에 처리할 최대 기사 수
+     * @return 처리 결과 요약
+     */
+    @Transactional
+    suspend fun processDraftRssArticles(batchSize: Int = 20): BatchResult {
+        val drafts = articleRepository.findDraftsBySourceType(
+            sourceType = SourceType.NEWS_OUTLET,
+            limit = batchSize,
+        )
+
+        if (drafts.isEmpty()) {
+            log.debug("RSS DRAFT 기사 없음, 요약 스킵")
+            return BatchResult(total = 0, succeeded = 0, failed = 0)
+        }
+
+        log.info("RSS AI 요약 배치 시작: {}건", drafts.size)
+
+        var succeeded = 0
+        var failed = 0
+
+        for (article in drafts) {
+            try {
+                summarizeArticle(article)
+                succeeded++
+            } catch (e: Exception) {
+                log.error("RSS 기사 요약 실패 [id={}]: {}", article.id, e.message)
+                failed++
+            }
+        }
+
+        log.info("RSS AI 요약 배치 완료: 성공={}건, 실패={}건", succeeded, failed)
+        return BatchResult(total = drafts.size, succeeded = succeeded, failed = failed)
+    }
+
+    private suspend fun summarizeArticle(article: Article) {
+        val articleId = article.id ?: return
+
+        val inputText = buildAiInput(article)
+        if (inputText.isBlank()) {
+            log.warn("AI 입력 텍스트 없음, 기사 스킵 [id={}]", articleId)
+            return
+        }
+
+        val result = aiSummarizer.summarize(inputText, ContentType.NEWS)
+
+        val summarized = article.applySummary(
+            title = result.title.takeIf { it.isNotBlank() } ?: article.title,
+            summary = result.summary,
+            keywords = result.keywords,
+            category = result.category,
+            importanceScore = result.importanceScore,
+            sentiment = result.sentiment,
+        ).submitForReview()
+
+        articleRepository.save(summarized)
+
+        log.debug(
+            "RSS 기사 요약 완료 [id={}]: 제목=\"{}\", 중요도={}, 감성={}",
+            articleId,
+            summarized.title.take(40),
+            "%.2f".format(summarized.importanceScore),
+            summarized.sentiment,
+        )
+    }
+
+    /**
+     * AI에 전달할 입력 텍스트 구성
+     *
+     * - 제목 + 전문(originalContent) 조합
+     * - 최대 4,000자로 트림 (OpenAI 비용 제어)
+     * - 영문 기사는 한국어 번역을 프롬프트에서 지시하므로 별도 처리 불필요
+     */
+    private fun buildAiInput(article: Article): String {
+        val content = article.originalContent
+            .take(MAX_INPUT_CHARS)
+            .trim()
+
+        return if (article.title.isBlank()) {
+            content
+        } else {
+            "${article.title}\n\n$content"
+        }
+    }
+
+    companion object {
+        private const val MAX_INPUT_CHARS = 4_000
+    }
+}
+
+data class BatchResult(
+    val total: Int,
+    val succeeded: Int,
+    val failed: Int,
+)

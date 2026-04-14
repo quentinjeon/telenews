@@ -92,26 +92,28 @@ export interface EditorNoteRequest {
  * 어드민 큐레이션 API 함수
  */
 export const curationApi = {
-  /** 큐레이션 대기 아티클 목록 */
-  getCurationQueue: (page = 0, size = 20) =>
+  /** 큐레이션 대기 아티클 목록 (contentType 필터 지원) */
+  getCurationQueue: (page = 0, size = 20, contentType?: string) =>
     apiClient
       .get<ApiResponse<CurationQueueResponse>>('/api/v1/admin/articles/curation', {
-        params: { page, size },
+        params: { page, size, ...(contentType ? { contentType } : {}) },
       })
       .then((res) => res.data),
 
-  /** 상태별 아티클 목록 */
-  getByStatus: (status: string, page = 0, size = 20) =>
+  /** 상태별 아티클 목록 (contentType 필터 지원) */
+  getByStatus: (status: string, page = 0, size = 20, contentType?: string) =>
     apiClient
       .get<ApiResponse<CurationQueueResponse>>('/api/v1/admin/articles/by-status', {
-        params: { status, page, size },
+        params: { status, page, size, ...(contentType ? { contentType } : {}) },
       })
       .then((res) => res.data),
 
-  /** 큐레이션 통계 */
-  getCurationStats: () =>
+  /** 큐레이션 통계 (contentType 필터 지원) */
+  getCurationStats: (contentType?: string) =>
     apiClient
-      .get<ApiResponse<CurationStats>>('/api/v1/admin/articles/stats')
+      .get<ApiResponse<CurationStats>>('/api/v1/admin/articles/stats', {
+        params: contentType ? { contentType } : {},
+      })
       .then((res) => res.data),
 
   /** 검토 시작 */

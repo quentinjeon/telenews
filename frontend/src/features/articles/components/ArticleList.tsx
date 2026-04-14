@@ -12,17 +12,18 @@ import { LoadingSpinner } from '@/shared/components/common/LoadingSpinner';
 import type { Article } from '@/entities/article';
 
 export const ArticleList = () => {
-  const { category, keyword } = useArticleFilterStore();
+  const { category, contentType, keyword } = useArticleFilterStore();
 
   // 키워드 검색만 별도 모드
   const isKeywordSearchMode = !!keyword;
 
-  // 무한 스크롤 모드 (전체 뉴스 + 카테고리 필터 모두 지원)
-  const infiniteQuery = useArticleInfiniteList(20, category);
+  // 무한 스크롤 모드 (전체 뉴스 + 카테고리/콘텐츠 타입 필터 모두 지원)
+  const infiniteQuery = useArticleInfiniteList(20, category, contentType);
 
-  // 키워드 검색 모드 (카테고리는 무한 스크롤에서 처리하므로 여기서 제외)
+  // 키워드 검색 모드
   const searchQuery = useArticleSearch({
     keyword: keyword || undefined,
+    contentType: contentType ?? undefined,
   });
 
   // 무한 스크롤 감지
@@ -99,8 +100,16 @@ export const ArticleList = () => {
   if (articles.length === 0) {
     return (
       <EmptyState
-        title={category ? '해당 카테고리에 뉴스가 없습니다' : undefined}
-        description={category ? '다른 카테고리를 선택해보세요.' : undefined}
+        title={
+          category || contentType
+            ? '해당 조건에 맞는 콘텐츠가 없습니다'
+            : undefined
+        }
+        description={
+          category || contentType
+            ? '다른 카테고리나 콘텐츠 유형을 선택해보세요.'
+            : undefined
+        }
       />
     );
   }

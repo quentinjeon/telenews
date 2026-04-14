@@ -12,6 +12,7 @@ data class Stock(
     val name: String,
     val market: Market = Market.KOSPI,
     val sector: String? = null,
+    val dartCorpCode: String? = null,
     val isActive: Boolean = true,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
@@ -25,11 +26,13 @@ data class Stock(
             name: String,
             market: Market = Market.KOSPI,
             sector: String? = null,
+            dartCorpCode: String? = null,
         ): Stock = Stock(
             code = code.trim().uppercase(),
             name = name.trim(),
             market = market,
             sector = sector,
+            dartCorpCode = dartCorpCode,
         )
     }
 }
@@ -40,6 +43,7 @@ data class Stock(
 enum class Market(val displayName: String) {
     KOSPI("코스피"),
     KOSDAQ("코스닥"),
+    KONEX("코넥스"),
     NYSE("뉴욕증권거래소"),
     NASDAQ("나스닥"),
     ;

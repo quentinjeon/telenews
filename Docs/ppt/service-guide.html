@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TeleNews 서비스 가이드 — 사용자 안내서</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #FFFFFF;
+      --text: #1A1A1A;
+      --text-light: #6B7280;
+      --text-lighter: #9CA3AF;
+      --accent: #2563EB;
+      --accent-light: #DBEAFE;
+      --accent-dark: #1D4ED8;
+      --green: #059669;
+      --green-light: #D1FAE5;
+      --orange: #D97706;
+      --orange-light: #FEF3C7;
+      --red: #DC2626;
+      --border: #E5E7EB;
+      --card-bg: #F9FAFB;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== SLIDE SYSTEM ===== */
+    .deck { position: relative; width: 100%; height: 100%; }
+    .slide {
+      position: absolute; inset: 0;
+      display: flex;
+      opacity: 0; visibility: hidden;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .slide.active { opacity: 1; visibility: visible; }
+
+    /* ===== IMAGE PANEL (좌측 70%) ===== */
+    .slide-image {
+      width: 68%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--card-bg);
+      overflow: hidden;
+      position: relative;
+    }
+    .slide-image img {
+      max-width: 92%;
+      max-height: 88%;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    }
+    .slide-image .graphic {
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem;
+      text-align: center;
+    }
+
+    /* ===== TEXT PANEL (우측 30%) ===== */
+    .slide-text {
+      width: 32%;
+      padding: 2.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+    }
+
+    .slide-text .section-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 700;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+      width: fit-content;
+    }
+
+    .slide-text h2 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1.35;
+      margin-bottom: 0.8rem;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-text .desc {
+      font-size: 0.88rem;
+      color: var(--text-light);
+      line-height: 1.7;
+      margin-bottom: 1.2rem;
+    }
+
+    /* ===== STEP LIST ===== */
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      counter-reset: step;
+    }
+    .step-list li {
+      counter-increment: step;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+    .step-list li::before {
+      content: counter(step);
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      border-radius: 50%;
+      margin-top: 2px;
+    }
+
+    /* ===== BULLET LIST ===== */
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .bullet-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+    .bullet-list li .dot {
+      flex-shrink: 0;
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-top: 8px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      background: var(--accent-light);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--accent-dark);
+    }
+    .tip-box .tip-label {
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .warning-box {
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      background: var(--orange-light);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--orange);
+    }
+
+    /* ===== COVER ===== */
+    .cover-bg {
+      background: linear-gradient(135deg, #1E40AF 0%, #2563EB 50%, #3B82F6 100%);
+      color: #fff;
+    }
+    .cover-bg .logo { font-size: 3rem; margin-bottom: 1rem; }
+    .cover-bg h1 { font-size: 2.8rem; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 0.5rem; }
+    .cover-bg .sub { font-size: 1.1rem; opacity: 0.8; }
+
+    /* ===== FAQ ===== */
+    .faq-graphic {
+      background: linear-gradient(135deg, #F0F9FF 0%, #EFF6FF 100%);
+    }
+    .faq-list {
+      width: 85%;
+      max-width: 600px;
+    }
+    .faq-item {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      margin-bottom: 0.8rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .faq-item .q {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .faq-item .q::before {
+      content: 'Q';
+      flex-shrink: 0;
+      width: 20px; height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.6rem;
+      font-weight: 800;
+      border-radius: 4px;
+      margin-top: 1px;
+    }
+    .faq-item .a {
+      font-size: 0.82rem;
+      color: var(--text-light);
+      line-height: 1.6;
+      padding-left: 1.6rem;
+    }
+
+    /* ===== NAV BAR ===== */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      height: 52px;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      z-index: 100;
+    }
+    .nav-bar button {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 14px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .nav-bar button:hover { background: var(--card-bg); }
+    .nav-dots { display: flex; gap: 5px; }
+    .nav-dots .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--border);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .nav-dots .dot.active {
+      background: var(--accent);
+      width: 22px;
+      border-radius: 4px;
+    }
+    .slide-counter {
+      font-size: 0.75rem;
+      color: var(--text-light);
+      min-width: 50px;
+      text-align: center;
+    }
+
+    /* ===== TOC ===== */
+    .toc-graphic {
+      background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+    }
+    .toc-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 2rem 2.5rem;
+      width: 80%;
+      max-width: 550px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .toc-card h3 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 1.5rem;
+      color: var(--accent);
+    }
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toc-item:last-child { border-bottom: none; }
+    .toc-item:hover { background: var(--card-bg); margin: 0 -0.5rem; padding: 0.7rem 0.5rem; border-radius: 8px; }
+    .toc-item .toc-num {
+      width: 28px; height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .toc-item .toc-label { font-size: 0.9rem; font-weight: 600; }
+
+    /* ===== PRINT ===== */
+    @media print {
+      .slide { position: relative; opacity: 1; visibility: visible; page-break-after: always; height: auto; min-height: 100vh; }
+      .nav-bar { display: none; }
+      .deck { height: auto; }
+    }
+
+    /* ===== MOBILE ===== */
+    @media (max-width: 768px) {
+      .slide { flex-direction: column; }
+      .slide-image { width: 100%; height: 50%; }
+      .slide-text { width: 100%; height: 50%; padding: 1.5rem; border-left: none; border-top: 1px solid var(--border); }
+      .slide-text h2 { font-size: 1.2rem; }
+      .cover-bg h1 { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ===== SLIDE 1: COVER ===== -->
+  <div class="slide active" data-slide="0">
+    <div class="slide-image">
+      <div class="graphic cover-bg">
+        <div class="logo">📰</div>
+        <h1>TeleNews</h1>
+        <div class="sub">서비스 사용 가이드</div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">📘 SERVICE GUIDE</div>
+      <h2>TeleNews<br>사용자 가이드</h2>
+      <p class="desc">AI 기반 뉴스 수집·분류·큐레이션 플랫폼의 주요 기능과 사용법을 안내합니다.</p>
+      <ul class="bullet-list">
+        <li><span class="dot"></span>뉴스 피드 & 카테고리 필터</li>
+        <li><span class="dot"></span>관리자 대시보드 & 소스 관리</li>
+        <li><span class="dot"></span>AI 분류 규칙 & 큐레이션</li>
+        <li><span class="dot"></span>테마 관리 & 소스-테마 매핑</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 2: TOC ===== -->
+  <div class="slide" data-slide="1">
+    <div class="slide-image">
+      <div class="graphic toc-graphic">
+        <div class="toc-card">
+          <h3>📋 목차</h3>
+          <div class="toc-item" onclick="goSlide(2)">
+            <div class="toc-num">1</div>
+            <div class="toc-label">뉴스 피드 사용법</div>
+          </div>
+          <div class="toc-item" onclick="goSlide(3)">
+            <div class="toc-num">2</div>
+            <div class="toc-label">뉴스 상세 보기</div>
+          </div>
+          <div class="toc-item" onclick="goSlide(4)">
+            <div class="toc-num">3</div>
+            <div class="toc-label">관리자 로그인</div>
+          </div>
+          <div class="toc-item" onclick="goSlide(5)">
+            <div class="toc-num">4</div>
+            <div class="toc-label">대시보드</div>
+          </div>
+          <div class="toc-item" onclick="goSlide(6)">
+            <div class="toc-num">5</div>
+            <div class="toc-label">소스 관리</div>
+          </div>
+          <div class="toc-item" onclick="goSlide(7)">
+            <div class="toc-num">6</div>
+            <div class="toc-label">테마 관리</div>
+          </div>
+          <div class="toc-item" onclick="goSlide(8)">
+            <div class="toc-num">7</div>
+            <div class="toc-label">분류 규칙</div>
+          </div>
+          <div class="toc-item" onclick="goSlide(9)">
+            <div class="toc-num">8</div>
+            <div class="toc-label">뉴스 큐레이션</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">📋 목차</div>
+      <h2>가이드 구성</h2>
+      <p class="desc">좌측 목차를 클릭하면 해당 페이지로 바로 이동합니다.</p>
+      <ul class="bullet-list">
+        <li><span class="dot"></span>일반 사용자: 1~2번 참고</li>
+        <li><span class="dot"></span>관리자: 3~8번 모두 참고</li>
+      </ul>
+      <div class="tip-box">
+        <div class="tip-label">💡 팁</div>
+        키보드 ← → 화살표 또는 하단 버튼으로 슬라이드를 전환할 수 있습니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 3: NEWS FEED ===== -->
+  <div class="slide" data-slide="2">
+    <div class="slide-image">
+      <img src="../screenshots/07-news-feed-categories.png" alt="뉴스 피드">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">📰 뉴스 피드</div>
+      <h2>뉴스 피드 사용법</h2>
+      <p class="desc">AI가 큐레이션한 뉴스를 카테고리별로 탐색하세요.</p>
+      <ol class="step-list">
+        <li>좌측 사이드바에서 원하는 <strong>카테고리</strong>를 선택합니다</li>
+        <li>상단 탭에서 <strong>전체/경제/주식/IT</strong> 등 빠른 필터를 사용합니다</li>
+        <li>뉴스 카드를 클릭하면 <strong>상세 페이지</strong>로 이동합니다</li>
+        <li>스크롤을 내리면 <strong>더 많은 뉴스</strong>가 자동 로드됩니다</li>
+      </ol>
+      <div class="tip-box">
+        <div class="tip-label">💡 팁</div>
+        12개 카테고리 (경제, 주식, 암호화폐, 외환, 부동산, IT/기술, 스타트업, 정치, 해외, 기타 등)로 필터링 가능합니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 4: ARTICLE DETAIL ===== -->
+  <div class="slide" data-slide="3">
+    <div class="slide-image">
+      <img src="../screenshots/02-article-detail.png" alt="뉴스 상세">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">📄 뉴스 상세</div>
+      <h2>뉴스 상세 보기</h2>
+      <p class="desc">개별 뉴스의 AI 요약, 원문, 키워드를 확인합니다.</p>
+      <ol class="step-list">
+        <li>뉴스 카드를 클릭하여 <strong>상세 페이지</strong>에 진입합니다</li>
+        <li><strong>AI 요약</strong> 섹션에서 핵심 내용을 빠르게 파악합니다</li>
+        <li><strong>원본 메시지</strong>에서 전체 기사 내용을 확인합니다</li>
+        <li>상단의 <strong>카테고리 태그</strong>와 <strong>감성 분석</strong> 결과를 참고합니다</li>
+      </ol>
+      <ul class="bullet-list" style="margin-top:1rem">
+        <li><span class="dot"></span><strong>중요도 점수</strong>: AI가 산출한 뉴스 가치</li>
+        <li><span class="dot"></span><strong>← 뉴스 목록</strong> 클릭으로 피드 복귀</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 5: LOGIN ===== -->
+  <div class="slide" data-slide="4">
+    <div class="slide-image">
+      <img src="../screenshots/08-login.png" alt="로그인">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">🔐 관리자</div>
+      <h2>관리자 로그인</h2>
+      <p class="desc">관리자 기능을 사용하려면 로그인이 필요합니다.</p>
+      <ol class="step-list">
+        <li>좌측 하단 <strong>관리자 대시보드</strong> 메뉴를 클릭합니다</li>
+        <li><strong>아이디</strong>와 <strong>비밀번호</strong>를 입력합니다</li>
+        <li><strong>로그인</strong> 버튼을 클릭합니다</li>
+        <li>관리자 대시보드로 자동 이동합니다</li>
+      </ol>
+      <div class="warning-box">
+        <strong>⚠️ 주의</strong><br>
+        관리자 계정은 시스템 관리자에게 발급받아야 합니다. 비밀번호는 안전하게 관리하세요.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 6: DASHBOARD ===== -->
+  <div class="slide" data-slide="5">
+    <div class="slide-image">
+      <img src="../screenshots/09-admin-dashboard.png" alt="대시보드">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">📊 대시보드</div>
+      <h2>관리자 대시보드</h2>
+      <p class="desc">시스템 전체 현황을 한눈에 모니터링합니다.</p>
+      <ul class="bullet-list">
+        <li><span class="dot"></span><strong>전체 채널</strong>: 등록된 뉴스 소스 수</li>
+        <li><span class="dot"></span><strong>활성 채널</strong>: 현재 수집 중인 소스</li>
+        <li><span class="dot"></span><strong>비활성 채널</strong>: 일시 중지된 소스</li>
+        <li><span class="dot"></span><strong>수집된 뉴스</strong>: 총 아티클 수</li>
+      </ul>
+      <div style="margin-top:1rem">
+        <p class="desc" style="margin-bottom:0.5rem"><strong>시스템 상태</strong></p>
+        <ul class="bullet-list">
+          <li><span class="dot"></span>백엔드 API: Spring Boot 3.4.3</li>
+          <li><span class="dot"></span>데이터베이스: MySQL 8.4.4</li>
+          <li><span class="dot"></span>메시지 큐: Kafka 3.9.0 (예정)</li>
+          <li><span class="dot"></span>캐시: Redis 7.4 (예정)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 7: SOURCE MANAGEMENT ===== -->
+  <div class="slide" data-slide="6">
+    <div class="slide-image">
+      <img src="../screenshots/10-source-management.png" alt="소스 관리">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">📡 소스 관리</div>
+      <h2>뉴스 소스 관리</h2>
+      <p class="desc">뉴스를 수집할 소스를 등록하고 관리합니다.</p>
+      <ol class="step-list">
+        <li><strong>소스·테마 관리</strong> 메뉴에서 <strong>소스 목록</strong> 탭 선택</li>
+        <li><strong>+ RSS 소스 추가</strong> 버튼으로 새 소스를 등록합니다</li>
+        <li>각 소스의 <strong>활성/비활성</strong> 토글로 수집 ON/OFF</li>
+        <li><strong>수집 주기</strong>를 확인하고 필요시 조정합니다</li>
+      </ol>
+      <div class="tip-box">
+        <div class="tip-label">💡 팁</div>
+        RSS URL을 입력하면 자동으로 유효성을 검증하고 미리보기를 보여줍니다. 현재 20개 소스 (한국 12 + 해외 8)가 등록되어 있습니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 8: THEME MANAGEMENT ===== -->
+  <div class="slide" data-slide="7">
+    <div class="slide-image">
+      <img src="../screenshots/11-theme-management.png" alt="테마 관리">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">🏷️ 테마 관리</div>
+      <h2>테마 관리</h2>
+      <p class="desc">뉴스 분류의 기준이 되는 테마를 생성하고 관리합니다.</p>
+      <ol class="step-list">
+        <li><strong>테마 관리</strong> 탭에서 전체 테마를 확인합니다</li>
+        <li><strong>+ 새 테마 추가</strong>로 커스텀 테마를 생성합니다</li>
+        <li>각 테마의 <strong>활성/비활성</strong> 토글로 분류 적용 여부를 설정합니다</li>
+        <li><strong>소스-테마 매핑</strong> 탭에서 소스와 테마를 연결합니다</li>
+      </ol>
+      <ul class="bullet-list" style="margin-top:1rem">
+        <li><span class="dot"></span>현재 12개 테마 운영 중</li>
+        <li><span class="dot"></span>경제, 주식/증권, 암호화폐, IT/기술, 정치, 글로벌, 부동산, 스타트업, 반도체, AI/인공지능, 에너지, 바이오/헬스</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 9: CLASSIFICATION RULES ===== -->
+  <div class="slide" data-slide="8">
+    <div class="slide-image">
+      <img src="../screenshots/12-classification-rules.png" alt="분류 규칙">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">🤖 분류 규칙</div>
+      <h2>AI 분류 규칙 설정</h2>
+      <p class="desc">뉴스를 테마별로 자동 분류하는 규칙을 설정합니다.</p>
+      <ol class="step-list">
+        <li><strong>+ 규칙 추가</strong> 버튼으로 새 규칙을 생성합니다</li>
+        <li><strong>키워드 매칭</strong> 또는 <strong>소스 기반</strong> 규칙 유형을 선택합니다</li>
+        <li>분류할 <strong>테마</strong>와 <strong>우선순위</strong>를 지정합니다</li>
+        <li><strong>일괄 분류 실행</strong>으로 전체 기사에 규칙을 적용합니다</li>
+      </ol>
+      <div class="tip-box">
+        <div class="tip-label">💡 규칙 유형</div>
+        <strong>키워드 매칭</strong>: 기사 제목/내용에 키워드가 포함되면 자동 분류<br>
+        <strong>소스 기반</strong>: 특정 소스에서 수집된 기사를 자동 분류
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 10: NEWS CURATION ===== -->
+  <div class="slide" data-slide="9">
+    <div class="slide-image">
+      <img src="../screenshots/13-news-curation.png" alt="뉴스 큐레이션">
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">✅ 큐레이션</div>
+      <h2>뉴스 큐레이션</h2>
+      <p class="desc">수집된 뉴스를 검토하고 발행 여부를 결정합니다.</p>
+      <ol class="step-list">
+        <li>상단 <strong>통계 카드</strong>에서 현재 큐레이션 현황을 확인합니다</li>
+        <li>탭으로 <strong>전체 대기/수집됨/검토 대기</strong> 등을 필터링합니다</li>
+        <li>각 기사에서 <strong>검토 시작 → 발행 / 반려 / 보류</strong> 를 선택합니다</li>
+        <li><strong>수집하기</strong> 버튼으로 즉시 RSS 뉴스를 수동 수집합니다</li>
+      </ol>
+      <ul class="bullet-list" style="margin-top:1rem">
+        <li><span class="dot"></span><strong>발행</strong>: 사용자 뉴스 피드에 노출</li>
+        <li><span class="dot"></span><strong>반려</strong>: 사유와 함께 제외 처리</li>
+        <li><span class="dot"></span><strong>보류</strong>: 추후 재검토 대기</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 11: FAQ ===== -->
+  <div class="slide" data-slide="10">
+    <div class="slide-image">
+      <div class="graphic faq-graphic">
+        <div class="faq-list">
+          <div class="faq-item">
+            <div class="q">뉴스 수집 주기는 어떻게 되나요?</div>
+            <div class="a">RSS 소스는 10분 주기로 자동 수집되며, 관리자가 '수집하기' 버튼으로 즉시 수집할 수도 있습니다.</div>
+          </div>
+          <div class="faq-item">
+            <div class="q">분류 규칙은 어떻게 작동하나요?</div>
+            <div class="a">키워드 매칭과 소스 기반 두 가지 방식으로 작동합니다. 뉴스가 수집되면 규칙에 따라 자동으로 테마가 지정됩니다.</div>
+          </div>
+          <div class="faq-item">
+            <div class="q">발행된 뉴스만 사용자에게 보이나요?</div>
+            <div class="a">네, 큐레이션에서 '발행' 처리된 뉴스만 사용자 뉴스 피드에 표시됩니다.</div>
+          </div>
+          <div class="faq-item">
+            <div class="q">새로운 뉴스 소스를 추가하려면?</div>
+            <div class="a">소스·테마 관리 > + RSS 소스 추가에서 RSS URL을 입력하면 자동 검증 후 등록됩니다.</div>
+          </div>
+          <div class="faq-item">
+            <div class="q">기술 지원은 어떻게 받나요?</div>
+            <div class="a">관리자에게 문의하거나, 프로젝트 리포지토리의 Issues 탭에 등록해 주세요.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-text">
+      <div class="section-badge">❓ FAQ</div>
+      <h2>자주 묻는 질문</h2>
+      <p class="desc">서비스 이용 중 궁금한 사항을 확인하세요.</p>
+      <ul class="bullet-list">
+        <li><span class="dot"></span>수집 주기, 분류 규칙 동작 원리</li>
+        <li><span class="dot"></span>발행/비발행 뉴스 구분</li>
+        <li><span class="dot"></span>소스 추가 방법</li>
+        <li><span class="dot"></span>기술 지원 문의 방법</li>
+      </ul>
+      <div class="tip-box">
+        <div class="tip-label">📧 지원 문의</div>
+        추가 문의사항은 시스템 관리자에게 연락하거나 GitHub Issues에 등록해 주세요.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== NAVIGATION BAR ===== -->
+<div class="nav-bar">
+  <button onclick="goSlide(currentSlide - 1)">← 이전</button>
+  <div class="nav-dots" id="navDots"></div>
+  <span class="slide-counter" id="slideCounter">1 / 11</span>
+  <button onclick="goSlide(currentSlide + 1)">다음 →</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlide = 0;
+
+  const dotsContainer = document.getElementById('navDots');
+  for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goSlide(i);
+    dotsContainer.appendChild(dot);
+  }
+
+  function goSlide(n) {
+    if (n < 0 || n >= totalSlides) return;
+    slides[currentSlide].classList.remove('active');
+    dotsContainer.children[currentSlide].classList.remove('active');
+    currentSlide = n;
+    slides[currentSlide].classList.add('active');
+    dotsContainer.children[currentSlide].classList.add('active');
+    document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+    window.location.hash = `slide-${currentSlide + 1}`;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goSlide(currentSlide + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') goSlide(currentSlide - 1);
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+  document.addEventListener('touchend', (e) => {
+    const diff = touchStartX - e.changedTouches[0].screenX;
+    if (Math.abs(diff) > 50) {
+      diff > 0 ? goSlide(currentSlide + 1) : goSlide(currentSlide - 1);
+    }
+  });
+
+  if (window.location.hash) {
+    const match = window.location.hash.match(/slide-(\d+)/);
+    if (match) goSlide(parseInt(match[1]) - 1);
+  }
+</script>
+
+</body>
+</html>

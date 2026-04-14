@@ -2,16 +2,16 @@
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { articleApi } from '../api/articleApi';
-import type { ArticleSearchQuery } from '@/entities/article';
+import type { ArticleSearchQuery, ContentType } from '@/entities/article';
 
 /**
  * TanStack Query Key 팩토리
  */
 export const articleKeys = {
   all: ['articles'] as const,
-  lists: (category?: string | null) =>
-    category
-      ? ([...articleKeys.all, 'list', { category }] as const)
+  lists: (category?: string | null, contentType?: ContentType | null) =>
+    category || contentType
+      ? ([...articleKeys.all, 'list', { category, contentType }] as const)
       : ([...articleKeys.all, 'list'] as const),
   list: (page: number, size: number) => [...articleKeys.all, 'list', { page, size }] as const,
   search: (query: ArticleSearchQuery) => [...articleKeys.all, 'search', query] as const,
@@ -20,13 +20,17 @@ export const articleKeys = {
 };
 
 /**
- * 뉴스 목록 무한 스크롤 hook (카테고리 필터 지원)
+ * 뉴스 목록 무한 스크롤 hook (카테고리 + 콘텐츠 타입 필터 지원)
  */
-export const useArticleInfiniteList = (size = 20, category?: string | null) => {
+export const useArticleInfiniteList = (
+  size = 20,
+  category?: string | null,
+  contentType?: ContentType | null,
+) => {
   return useInfiniteQuery({
-    queryKey: articleKeys.lists(category),
+    queryKey: articleKeys.lists(category, contentType),
     queryFn: ({ pageParam = 0 }) =>
-      articleApi.getList(pageParam, size, category ?? undefined),
+      articleApi.getList(pageParam, size, category ?? undefined, contentType ?? undefined),
     getNextPageParam: (lastPage) => {
       const data = lastPage.data;
       if (!data) return undefined;
@@ -59,7 +63,7 @@ export const useArticleSearch = (query: ArticleSearchQuery) => {
   return useQuery({
     queryKey: articleKeys.search(query),
     queryFn: () => articleApi.search(query),
-    enabled: !!(query.keyword || query.category || query.channelId),
+    enabled: !!(query.keyword || query.category || query.channelId || query.contentType),
     staleTime: 1000 * 60 * 1,
   });
 };
