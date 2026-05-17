@@ -6,26 +6,32 @@ alwaysApply: true
 
 # 🖥️ BACKEND.MDC — Spring Boot Kotlin 개발 규칙
 
-## 기술 스택 (2026년 3월 확정)
+## 기술 스택 (2026-05-18 갱신 — 실제 `backend/build.gradle.kts` 기준)
 
-| 기술 | 버전 |
-|------|------|
-| Spring Boot | 3.4.3 |
-| Kotlin | 2.1.20 |
-| Java | 21 LTS |
-| Gradle | 8.13 (Kotlin DSL) |
-| Spring Data JPA | 3.4.3 (내장) |
-| Hibernate | 6.6.x (내장) |
-| Spring Security | 6.4.x (내장) |
-| Spring Kafka | 3.3.x (내장) |
-| Spring Cache (Redis) | Lettuce 기반 |
-| SpringDoc OpenAPI | 2.8.x |
-| JJWT | 0.12.6 |
-| Flyway | 10.x |
-| MockK | 1.13.16 |
-| Kotest | 5.9.x |
-| Testcontainers | 1.20.x |
-| ArchUnit | 1.3.x |
+| 기술 | 사용 버전 | 비고 |
+|------|----------|------|
+| Spring Boot | 3.4.3 | 🟡 3.5.x LTS 마이그레이션 계획 — `Docs/methodology/2026-05-18-spring-boot-3.5-migration-plan.md` |
+| Kotlin | 2.1.20 | — |
+| Java | 21 LTS | Temurin 21 |
+| Gradle | 8.x (Kotlin DSL) | — |
+| Spring Data JPA | 3.4.3 (내장) | — |
+| Hibernate | 6.6.x (내장) | — |
+| Spring Security | 6.4.x (내장) | — |
+| Spring Kafka | 3.3.x (내장) | — |
+| Spring Cache (Redis) | Lettuce 기반 | — |
+| SpringDoc OpenAPI | 2.8.4 | — |
+| JJWT | 0.12.6 | RS256/HS512 |
+| MySQL Connector | 9.1.0 | — |
+| Flyway | 10.x (mysql) | 현재 V28까지 작성 — V25 미존재 (V26~V28 직렬) |
+| Jsoup | 1.18.3 | RSS 본문 파싱 |
+| MockK | 1.13.16 | — |
+| Kotest | 5.9.1 | — |
+| Testcontainers | 1.20.4 | — |
+| ArchUnit | 1.3.0 | — |
+| ktlint | 1.5.0 | `./gradlew ktlintCheck` |
+| detekt | 1.23.8 | `./gradlew detekt` |
+
+> 📌 본 표는 `backend/build.gradle.kts` 와 1:1 동기화되어야 한다. 의존성 변경 시 본 표 + `AGENTS.md` ADR 함께 갱신.
 
 ---
 

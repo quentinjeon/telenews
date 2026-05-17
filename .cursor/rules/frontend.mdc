@@ -1,32 +1,34 @@
 ---
-description: Next.js 15.2 + TypeScript 5.8 프론트엔드 개발 규칙
+description: Next.js 16.1 + TypeScript 5 프론트엔드 개발 규칙
 globs: ["frontend/**/*"]
 alwaysApply: true
 ---
 
 # 🌐 FRONTEND.MDC — Next.js 프론트엔드 개발 규칙
 
-## 기술 스택 (2026년 3월 확정)
+## 기술 스택 (2026-05-18 갱신 — 실제 `frontend/package.json` 기준)
 
-| 기술 | 버전 |
-|------|------|
-| Node.js | 22.14.0 LTS |
-| Next.js | 15.2.x (App Router) |
-| React | 19.0.0 |
-| TypeScript | 5.8.x (strict mode) |
-| TanStack Query | 5.70.x |
-| Zustand | 5.0.x |
-| Axios | 1.8.x |
-| React Hook Form | 7.54.x |
-| Zod | 3.24.x |
-| Tailwind CSS | 4.0.9 |
-| shadcn/ui | latest (Radix UI 기반) |
-| Sonner | latest (Toast 알림) |
-| Vitest | 3.0.x |
-| Testing Library | 16.0.x |
-| Playwright | 1.51.x |
-| ESLint | 9.x |
-| Prettier | 3.4.x |
+| 기술 | 사용 버전 | 비고 |
+|------|----------|------|
+| Node.js | 22.14.0 LTS | CI 동일 |
+| Next.js | **16.1.6** | App Router (rules 갱신: 15.2.x → 16.1.6) |
+| React | **19.2.3** | (rules 갱신: 19.0.0 → 19.2.3) |
+| TypeScript | 5.x | strict mode |
+| TanStack Query | 5.90.21 | — |
+| Zustand | 5.0.11 | persist 사용 |
+| Axios | 1.13.6 | — |
+| React Hook Form | 7.71.2 | — |
+| **Zod** | **4.3.6** | ⚠️ 3.x → 4.x 메이저 점프 — 신규 스키마는 4.x API 사용 |
+| Tailwind CSS | 4.x | — |
+| shadcn/ui | 4.0.5 | Base UI 기반 |
+| Sonner | 2.0.7 | Toast |
+| Vitest | 2.1.8 | 단위 테스트 (`npm run test:unit`) |
+| Testing Library | 16.1.0 | React 19 호환 |
+| Playwright | 1.60.0 | E2E (`npm run test:e2e`) |
+| ESLint | 9.x | `eslint-config-next` 16.1.6 |
+
+> 📌 본 표는 `frontend/package.json` 과 1:1 동기화되어야 한다. 의존성 변경 시 본 표 + `AGENTS.md` ADR 함께 갱신.
+> 📌 Zod 4 마이그레이션 가이드: `Docs/methodology/2026-05-18-zod4-impact.md` (별도 분석 리포트).
 
 ---
 
