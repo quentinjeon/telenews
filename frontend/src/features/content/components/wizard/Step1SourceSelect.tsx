@@ -228,7 +228,7 @@ const ManualSourceSelector: FC = () => {
       if (selectedArticles.some((a) => a.id === id)) continue;
       try {
         const res = await articleApi.getById(id);
-        const a = res.data.data;
+        const a = res?.data;
         if (!a) {
           failed++;
           continue;
