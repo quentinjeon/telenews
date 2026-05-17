@@ -10,6 +10,7 @@ import com.telenews.application.cluster.usecase.RecomputeClusterTrendingScoreUse
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
 import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
 import com.telenews.application.feed.usecase.AutoPublishUseCase
+import com.telenews.application.insight.usecase.TrackSignalAccuracyUseCase
 import com.telenews.application.scraper.usecase.RssCollectionJobService
 import com.telenews.application.scraper.usecase.ScrapeChannelsUseCase
 import com.telenews.application.stock.usecase.AggregateNewsDensityUseCase
@@ -17,6 +18,7 @@ import com.telenews.application.stock.usecase.CollectStockPricesUseCase
 import com.telenews.domain.article.ArticleRepository
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
@@ -44,7 +46,11 @@ class ScrapingScheduler(
     private val recomputeClusterTrendingScoreUseCase: RecomputeClusterTrendingScoreUseCase,
     private val embedCategoryAnchorsUseCase: EmbedCategoryAnchorsUseCase,
     private val hybridClassifyArticleUseCase: HybridClassifyArticleUseCase,
+    private val trackSignalAccuracyUseCase: TrackSignalAccuracyUseCase,
     private val articleRepository: ArticleRepository,
+    @Value("\${signal.accuracy-tracking.enabled:true}") private val signalAccuracyTrackingEnabled: Boolean,
+    @Value("\${clustering.embedding.batch-size:200}") private val embeddingBatchSize: Int,
+    @Value("\${classification.hybrid.batch-size:300}") private val hybridBatchSize: Int,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -178,16 +184,18 @@ class ScrapingScheduler(
 
     /**
      * 1분마다 신규 SUMMARIZED 기사 임베딩 생성 (Phase 4.8)
-     * - batchSize 60 (이전 20 → 3배 상향) — PENDING 다수 빠르게 처리
+     * - batchSize 200 (Metal GPU 가속 적용 후 50k PENDING 백로그 빠르게 해소)
+     * - 환경변수 `clustering.embedding.batch-size` 로 운영 중 조정 가능
      */
     @Scheduled(fixedDelayString = "\${clustering.embedding.interval-ms:60000}", initialDelay = 60000)
     fun scheduleEmbeddingGeneration() {
         log.info("===== 임베딩 생성 스케줄러 실행 =====")
         try {
-            val batchSize = 60
+            val batchSize = embeddingBatchSize
             val result = generateEmbeddingUseCase.processPendingEmbeddings(batchSize)
             if (result.total > 0) {
-                log.info("임베딩 생성 완료: 총={}, 성공={}, 실패={}", result.total, result.succeeded, result.failed)
+                log.info("임베딩 생성 완료: 총={}, 성공={}, 실패={} (batchSize={})",
+                    result.total, result.succeeded, result.failed, batchSize)
             }
         } catch (e: Exception) {
             log.error("임베딩 생성 스케줄러 에러: ${e.message}", e)
@@ -262,19 +270,48 @@ class ScrapingScheduler(
 
     /**
      * 2분마다 임베딩 완료 + 미분류(또는 OTHERS) 기사를 하이브리드 분류 (Phase 4.9)
-     * - batchSize 200 (3분 → 2분 간격 단축 + 4배 처리량)
+     * - 기본 batchSize 300 — 환경변수 `classification.hybrid.batch-size` 로 조정
+     * - OTHERS 비율(목표 15%) 압축을 위한 백필 가속
      */
     @Scheduled(fixedDelayString = "\${classification.hybrid.interval-ms:120000}", initialDelay = 120000)
     fun scheduleHybridClassification() {
         try {
-            val batchSize = 200
-            val candidateIds = articleRepository.findPendingHybridClassificationIds(batchSize)
+            val candidateIds = articleRepository.findPendingHybridClassificationIds(hybridBatchSize)
             if (candidateIds.isEmpty()) return
             val result = hybridClassifyArticleUseCase.classifyBatch(candidateIds)
-            log.info("하이브리드 분류 스케줄러: total={}, classified={}, others={}, skipped={}",
-                result.total, result.classified, result.lowConfidenceOrOthers, result.skipped)
+            log.info("하이브리드 분류 스케줄러: total={}, classified={}, others={}, skipped={} (batchSize={})",
+                result.total, result.classified, result.lowConfidenceOrOthers, result.skipped, hybridBatchSize)
         } catch (e: Exception) {
             log.error("하이브리드 분류 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 평일 19:30 KST 시그널 적중률 추적 (DEV-BE-INF-005, ADR-030)
+     * - 주가 수집 스케줄(18:30) 이후 동작하여 P1 주가가 DB에 반영된 상태에서 평가
+     * - 각 horizon (D1/D3/D7/D30) 별로 evaluatedOn - N일 시점의 시그널 중 미평가 건만 처리
+     * - SIGNAL_ACCURACY_TRACKING_ENABLED=false 로 비활성 가능 (테스트 환경 충돌 방지)
+     */
+    @Scheduled(cron = "\${signal.accuracy-tracking.cron:0 30 19 * * MON-FRI}", zone = "Asia/Seoul")
+    fun scheduleSignalAccuracyTracking() {
+        if (!signalAccuracyTrackingEnabled) {
+            log.debug("시그널 적중률 추적 비활성화됨 — SKIP")
+            return
+        }
+        log.info("===== 시그널 적중률 추적 스케줄러 실행 =====")
+        try {
+            val result = trackSignalAccuracyUseCase.trackForToday()
+            log.info(
+                "시그널 적중률 추적 완료: evaluatedOn={}, total={}, hits={}, misses={}, neutrals={}, insufficient={}",
+                result.evaluatedOn,
+                result.totalSignals,
+                result.totalHits,
+                result.totalMisses,
+                result.totalNeutrals,
+                result.totalInsufficient,
+            )
+        } catch (e: Exception) {
+            log.error("시그널 적중률 추적 스케줄러 에러: ${e.message}", e)
         }
     }
 
