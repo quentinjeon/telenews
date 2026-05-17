@@ -56,14 +56,33 @@ class RssCollectionJobService(
     companion object {
         /** 결과 유지 시간 (5분) */
         private const val RESULT_RETENTION_SECONDS = 300L
+
+        /** Job 최대 실행 허용 시간 (30분) — 초과 시 자동 FAILED 처리 */
+        private const val MAX_RUNNING_SECONDS = 1800L
     }
 
     /**
      * 현재 Job 상태 조회
+     * - RUNNING 상태에서 30분 초과 → FAILED로 자동 전환 (hang 방지)
      * - COMPLETED/FAILED 상태에서 5분 경과 시 IDLE로 자동 전환
      */
     fun getStatus(): RssCollectionJob {
         val job = currentJob.get()
+
+        // RUNNING 상태에서 30분 초과 → 강제 FAILED (hang 방지)
+        if (job.status == RssJobStatus.RUNNING && job.startedAt != null) {
+            val elapsed = Instant.now().epochSecond - job.startedAt.epochSecond
+            if (elapsed >= MAX_RUNNING_SECONDS) {
+                val failed = job.copy(
+                    status = RssJobStatus.FAILED,
+                    completedAt = Instant.now(),
+                    errorMessage = "최대 실행 시간(30분) 초과 — 강제 종료",
+                )
+                currentJob.compareAndSet(job, failed)
+                log.warn("RSS 수집 Job 강제 종료: ${job.jobId} (${elapsed}초 실행)")
+                return failed
+            }
+        }
 
         // COMPLETED/FAILED 상태에서 5분 경과 → IDLE 전환
         if ((job.status == RssJobStatus.COMPLETED || job.status == RssJobStatus.FAILED) &&
@@ -73,7 +92,7 @@ class RssCollectionJobService(
             if (elapsed >= RESULT_RETENTION_SECONDS) {
                 val idle = RssCollectionJob(
                     status = RssJobStatus.IDLE,
-                    result = job.result, // 마지막 결과는 lastResult로 유지
+                    result = job.result,
                 )
                 currentJob.compareAndSet(job, idle)
                 return idle
@@ -97,9 +116,14 @@ class RssCollectionJobService(
         )
 
         // CAS로 IDLE/COMPLETED/FAILED 상태에서만 RUNNING으로 전환
+        // RUNNING이어도 30분 초과 시 강제 재시작 허용
         val current = currentJob.get()
         if (current.status == RssJobStatus.RUNNING) {
-            return null // 이미 실행 중
+            val elapsed = current.startedAt?.let { Instant.now().epochSecond - it.epochSecond } ?: 0
+            if (elapsed < MAX_RUNNING_SECONDS) {
+                return null // 정상 실행 중
+            }
+            log.warn("RSS 수집 Job hang 감지 — 강제 재시작: ${current.jobId} (${elapsed}초 경과)")
         }
 
         if (!currentJob.compareAndSet(current, newJob)) {

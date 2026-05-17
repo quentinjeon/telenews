@@ -4,27 +4,34 @@ import com.telenews.application.article.dto.ArticleListResponse
 import com.telenews.application.article.dto.ArticleResponse
 import com.telenews.application.article.dto.ArticleSearchQuery
 import com.telenews.application.article.usecase.GetArticlesUseCase
+import com.telenews.application.feed.usecase.ArticleViewResult
+import com.telenews.application.feed.usecase.RecordArticleViewUseCase
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ContentType
+import com.telenews.domain.article.ViewReferrer
+import com.telenews.domain.article.ViewerType
 import com.telenews.presentation.common.ApiResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
 /**
  * 통합 콘텐츠 REST API (뉴스 + 공시 + 리서치)
  * - 테마(category) × 콘텐츠유형(contentType) 2차원 필터 지원
+ * - 정렬: latest(기본), ranked(피드점수), popular(조회수), important(중요도)
  */
 @Tag(name = "Articles", description = "통합 콘텐츠 API (뉴스/공시/리서치)")
 @RestController
 @RequestMapping("/api/v1/articles")
 class ArticleController(
     private val getArticlesUseCase: GetArticlesUseCase,
+    private val recordArticleViewUseCase: RecordArticleViewUseCase,
 ) {
 
-    @Operation(summary = "발행된 콘텐츠 목록 조회 (테마 × 콘텐츠유형 2차원 필터)")
+    @Operation(summary = "발행된 콘텐츠 목록 조회 (테마 × 콘텐츠유형 2차원 필터 + 정렬)")
     @GetMapping
     fun getArticles(
         @RequestParam(defaultValue = "0") page: Int,
@@ -33,16 +40,47 @@ class ArticleController(
         @RequestParam(required = false) category: String?,
         @Parameter(description = "2차 필터: 콘텐츠 유형 (NEWS, DISCLOSURE, RESEARCH)")
         @RequestParam(required = false) contentType: String?,
+        @Parameter(description = "정렬: latest(최신순), ranked(피드점수순), popular(조회수순), important(중요도순)")
+        @RequestParam(defaultValue = "latest") sort: String,
     ): ResponseEntity<ApiResponse<ArticleListResponse>> {
         val categoryEnum = category?.let { ArticleCategory.fromString(it) }
         val contentTypeEnum = contentType?.let { ContentType.fromString(it) }
 
         val result = when {
             categoryEnum != null -> getArticlesUseCase.getPublishedArticles(
-                page, size, categoryEnum, contentTypeEnum,
+                page, size, categoryEnum, contentTypeEnum, sort,
             )
-            else -> getArticlesUseCase.getPublishedArticles(page, size, contentTypeEnum)
+            else -> getArticlesUseCase.getPublishedArticles(page, size, contentTypeEnum, sort)
         }
+        return ResponseEntity.ok(ApiResponse.success(result))
+    }
+
+    @Operation(summary = "기사 열람 기록", description = "기사 상세 페이지 진입 시 호출 — 조회수 증가 + 히스토리 저장")
+    @PostMapping("/{id}/view")
+    fun recordView(
+        @PathVariable id: Long,
+        @RequestBody(required = false) request: RecordViewRequest?,
+        httpRequest: HttpServletRequest,
+    ): ResponseEntity<ApiResponse<ArticleViewResult>> {
+        val viewerId = request?.viewerId
+            ?: httpRequest.getHeader("X-Viewer-Id")
+            ?: httpRequest.remoteAddr
+            ?: "anonymous"
+
+        val viewerType = runCatching {
+            request?.viewerType?.let { ViewerType.valueOf(it.uppercase()) } ?: ViewerType.ANONYMOUS
+        }.getOrDefault(ViewerType.ANONYMOUS)
+
+        val referrer = runCatching {
+            request?.referrer?.let { ViewReferrer.valueOf(it.uppercase()) }
+        }.getOrNull()
+
+        val result = recordArticleViewUseCase.record(
+            articleId = id,
+            viewerId = viewerId,
+            viewerType = viewerType,
+            referrer = referrer,
+        )
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 
@@ -76,3 +114,10 @@ class ArticleController(
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 }
+
+// ─── DTOs ───
+data class RecordViewRequest(
+    val viewerId: String? = null,
+    val viewerType: String? = null,
+    val referrer: String? = null,
+)

@@ -135,4 +135,12 @@ sealed class DomainException(
 
     class DryRunLimitExceeded(createdBy: String) :
         DomainException("오늘 드라이런 한도를 초과했습니다: $createdBy (최대 20회/일)", "DRY_RUN_LIMIT_EXCEEDED")
+
+    // 자동 발행 규칙 관련 예외
+    class PublishRuleNotFound(id: Long) :
+        DomainException("자동 발행 규칙을 찾을 수 없습니다: $id", "PUBLISH_RULE_NOT_FOUND")
+
+    // 일반 리소스
+    class ResourceNotFound(resourceType: String, key: String) :
+        DomainException("$resourceType not found: $key", "${resourceType.uppercase()}_NOT_FOUND")
 }

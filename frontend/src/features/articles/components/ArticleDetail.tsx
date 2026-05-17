@@ -1,8 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useArticleDetail } from '../hooks/useArticleDetail';
-import { CATEGORY_MAP, SENTIMENT_MAP, CONTENT_TYPE_MAP } from '@/entities/article';
+import { useRecordArticleView } from '../hooks/useArticleList';
+import {
+  CATEGORY_MAP,
+  SENTIMENT_MAP,
+  CONTENT_TYPE_MAP,
+  FALLBACK_CATEGORY_INFO,
+  FALLBACK_SENTIMENT_INFO,
+  FALLBACK_CONTENT_TYPE_INFO,
+} from '@/entities/article';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -11,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate } from '@/shared/lib/dateUtils';
 import { contentToParagraphs } from '@/shared/lib/htmlUtils';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, TrendingUp, Clock, Tag, ExternalLink, FileText } from 'lucide-react';
+import { ArrowLeft, Eye, TrendingUp, Clock, Tag, ExternalLink, FileText } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -19,10 +27,33 @@ interface ArticleDetailProps {
   articleId: number;
 }
 
+/** localStorage 기반 viewerId 생성 (익명 사용자 추적) */
+function getOrCreateViewerId(): string {
+  if (typeof window === 'undefined') return 'ssr';
+  const key = 'tele_viewer_id';
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = `anon_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
 export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
   const { data, isLoading, isError } = useArticleDetail(articleId);
   const article = data?.data;
   const [imgError, setImgError] = useState(false);
+  const recordView = useRecordArticleView();
+  const hasRecorded = useRef(false);
+
+  // 기사 로드 완료 시 열람 기록 (한 번만)
+  useEffect(() => {
+    if (article && !hasRecorded.current) {
+      hasRecorded.current = true;
+      const viewerId = getOrCreateViewerId();
+      recordView.mutate({ id: articleId, viewerId, referrer: 'DIRECT' });
+    }
+  }, [article, articleId, recordView]);
 
   if (isLoading) {
     return <ArticleDetailSkeleton />;
@@ -43,9 +74,9 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
     );
   }
 
-  const categoryInfo = CATEGORY_MAP[article.category];
-  const sentimentInfo = SENTIMENT_MAP[article.sentiment];
-  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType];
+  const categoryInfo = CATEGORY_MAP[article.category] ?? FALLBACK_CATEGORY_INFO;
+  const sentimentInfo = SENTIMENT_MAP[article.sentiment] ?? FALLBACK_SENTIMENT_INFO;
+  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType] ?? FALLBACK_CONTENT_TYPE_INFO;
   const hasThumbnail = article.thumbnailUrl && !imgError;
 
   return (
@@ -87,12 +118,18 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
         {article.title}
       </h1>
 
-      {/* 시간 정보 */}
+      {/* 시간 정보 + 조회수 */}
       <div className="mb-6 flex items-center gap-4 text-sm text-muted-foreground">
         <div className="flex items-center gap-1">
           <Clock className="h-4 w-4" />
           {formatDate(article.publishedAt)}
         </div>
+        {article.viewCount > 0 && (
+          <div className="flex items-center gap-1">
+            <Eye className="h-4 w-4" />
+            {article.viewCount.toLocaleString()}회 열람
+          </div>
+        )}
         <span>중요도 {Math.round(article.importanceScore * 100)}%</span>
       </div>
 
@@ -134,10 +171,10 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
               공시 상세 정보
             </h2>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {article.disclosureDetail.reportName && (
+              {article.disclosureDetail.disclosureType && (
                 <div>
-                  <span className="text-xs text-muted-foreground">보고서명</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.reportName}</p>
+                  <span className="text-xs text-muted-foreground">공시 유형</span>
+                  <p className="text-sm font-medium">{article.disclosureDetail.disclosureType}</p>
                 </div>
               )}
               {article.disclosureDetail.dartRceptNo && (
@@ -146,22 +183,29 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
                   <p className="text-sm font-medium">{article.disclosureDetail.dartRceptNo}</p>
                 </div>
               )}
-              {article.disclosureDetail.rceptDt && (
+              {article.disclosureDetail.filingDate && (
                 <div>
-                  <span className="text-xs text-muted-foreground">접수일자</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.rceptDt}</p>
+                  <span className="text-xs text-muted-foreground">제출일자</span>
+                  <p className="text-sm font-medium">{article.disclosureDetail.filingDate}</p>
                 </div>
               )}
-              {article.disclosureDetail.flrNm && (
+              {article.disclosureDetail.reporterName && (
                 <div>
                   <span className="text-xs text-muted-foreground">제출인</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.flrNm}</p>
+                  <p className="text-sm font-medium">{article.disclosureDetail.reporterName}</p>
                 </div>
               )}
-              {article.disclosureDetail.rm && (
+              {(article.disclosureDetail.stockCode || article.disclosureDetail.stockName) && (
                 <div className="sm:col-span-2">
-                  <span className="text-xs text-muted-foreground">비고</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.rm}</p>
+                  <span className="text-xs text-muted-foreground">대상 종목</span>
+                  <p className="text-sm font-medium">
+                    {article.disclosureDetail.stockName ?? ''}
+                    {article.disclosureDetail.stockCode && (
+                      <span className="ml-1 text-muted-foreground">
+                        ({article.disclosureDetail.stockCode})
+                      </span>
+                    )}
+                  </p>
                 </div>
               )}
             </div>

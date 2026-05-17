@@ -28,6 +28,7 @@ class GlobalExceptionHandler {
             is DomainException.PortfolioNotFound,
             is DomainException.SignalNotFound,
             is DomainException.UserNotFound,
+            is DomainException.PublishRuleNotFound,
             is DomainException.ContentJobNotFound,
             is DomainException.GeneratedContentNotFound -> HttpStatus.NOT_FOUND
 
@@ -62,6 +63,7 @@ class GlobalExceptionHandler {
             is DomainException.PromptVersionNotFound -> HttpStatus.NOT_FOUND
             is DomainException.PromptKeyAlreadyActive -> HttpStatus.CONFLICT
             is DomainException.DryRunLimitExceeded -> HttpStatus.TOO_MANY_REQUESTS
+            is DomainException.ResourceNotFound -> HttpStatus.NOT_FOUND
         }
 
         log.warn("도메인 예외 발생: [${e.errorCode}] ${e.message}")

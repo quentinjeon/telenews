@@ -2,7 +2,14 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { CONTENT_TYPE_MAP, CATEGORY_MAP, SENTIMENT_MAP } from '@/entities/article';
+import {
+  CONTENT_TYPE_MAP,
+  CATEGORY_MAP,
+  SENTIMENT_MAP,
+  FALLBACK_CATEGORY_INFO,
+  FALLBACK_SENTIMENT_INFO,
+  FALLBACK_CONTENT_TYPE_INFO,
+} from '@/entities/article';
 import { MARKET_MAP } from '@/entities/stock';
 import type { StockMarket } from '@/entities/stock';
 import { useStockDetail, useStockTimeline } from '../hooks/useStocks';
@@ -145,9 +152,9 @@ export const StockTimeline = ({ code }: StockTimelineProps) => {
             <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
 
             {allArticles.map((article, index) => {
-              const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType];
-              const categoryInfo = CATEGORY_MAP[article.category];
-              const sentimentInfo = SENTIMENT_MAP[article.sentiment];
+              const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType] ?? FALLBACK_CONTENT_TYPE_INFO;
+              const categoryInfo = CATEGORY_MAP[article.category] ?? FALLBACK_CATEGORY_INFO;
+              const sentimentInfo = SENTIMENT_MAP[article.sentiment] ?? FALLBACK_SENTIMENT_INFO;
 
               const Icon =
                 article.contentType === 'DISCLOSURE'

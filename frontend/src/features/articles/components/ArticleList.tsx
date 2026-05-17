@@ -12,13 +12,13 @@ import { LoadingSpinner } from '@/shared/components/common/LoadingSpinner';
 import type { Article } from '@/entities/article';
 
 export const ArticleList = () => {
-  const { category, contentType, keyword } = useArticleFilterStore();
+  const { category, contentType, keyword, sort } = useArticleFilterStore();
 
   // 키워드 검색만 별도 모드
   const isKeywordSearchMode = !!keyword;
 
-  // 무한 스크롤 모드 (전체 뉴스 + 카테고리/콘텐츠 타입 필터 모두 지원)
-  const infiniteQuery = useArticleInfiniteList(20, category, contentType);
+  // 무한 스크롤 모드 (전체 뉴스 + 카테고리/콘텐츠 타입 필터 + 정렬)
+  const infiniteQuery = useArticleInfiniteList(20, category, contentType, sort);
 
   // 키워드 검색 모드
   const searchQuery = useArticleSearch({

@@ -179,4 +179,35 @@ class ArticleRepositoryImpl(
 
     override fun findByIds(ids: List<Long>): List<Article> =
         jpaRepository.findAllById(ids).map { it.toDomain() }
+
+    // === 자동 발행 대상 조회 ===
+
+    override fun findSummarizedNewsOutletArticles(limit: Int): List<Article> =
+        jpaRepository.findSummarizedNewsOutletArticles(limit).map { it.toDomain() }
+
+    // === 랭킹 정렬 (feed_score 내림차순) ===
+
+    override fun findAllPublishedRanked(pageable: Pageable): Page<Article> =
+        jpaRepository.findAllByStatusIn(PUBLISHED_STATUSES, pageable)
+            .map { it.toDomain() }
+
+    override fun findByCategoryRanked(category: ArticleCategory, pageable: Pageable): Page<Article> =
+        jpaRepository.findAllByCategoryAndStatusIn(category, PUBLISHED_STATUSES, pageable)
+            .map { it.toDomain() }
+
+    // === 피드 통계 ===
+
+    override fun findMaxViewCount(): Int =
+        jpaRepository.findMaxViewCount(PUBLISHED_STATUSES)
+
+    override fun findTopByViewCount(limit: Int): List<Article> =
+        jpaRepository.findTopByViewCount(PUBLISHED_STATUSES, limit).map { it.toDomain() }
+
+    // === 하이브리드 분류 (Phase 4.9) ===
+
+    override fun findPendingHybridClassificationIds(limit: Int): List<Long> =
+        jpaRepository.findPendingHybridClassificationIds(limit)
+
+    override fun findAllReclassifyTargetIds(): List<Long> =
+        jpaRepository.findAllReclassifyTargetIds()
 }

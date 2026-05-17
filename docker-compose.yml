@@ -133,6 +133,29 @@ services:
     networks:
       - telenews-network
 
+  # ===== Ollama (로컬 임베딩 모델 서빙) =====
+  # bge-m3 모델로 뉴스 임베딩 생성 (Phase 4.8 클러스터링)
+  # 최초 1회: docker exec telenews-ollama ollama pull bge-m3
+  ollama:
+    image: ollama/ollama:latest
+    container_name: telenews-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_HOST=0.0.0.0:11434
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - telenews-network
+
 # ===== 볼륨 =====
 volumes:
   mysql-data:
@@ -144,6 +167,8 @@ volumes:
   zookeeper-log:
     driver: local
   kafka-data:
+    driver: local
+  ollama-data:
     driver: local
 
 # ===== 네트워크 =====

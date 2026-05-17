@@ -15,11 +15,13 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestTemplate
 
 /**
- * OpenAI GPT-4o-mini 기반 AI 요약 어댑터
- * - content_type별 프롬프트 분기 지원
- * - 프롬프트는 PromptTemplateLoader를 통해 DB에서 동적 로드 (Fallback 지원)
+ * OpenAI GPT-4o-mini 기반 AI 요약 어댑터 (유료, Fallback 전용)
+ * - 기본 동작은 OllamaSummarizerAdapter(@Primary)가 담당
+ * - OpenAI API 키가 설정된 경우에만 활성화되며, ai.use-openai-fallback=true 일 때만 빈 등록
+ *
+ * 단, 빈은 등록되지만 Spring Primary 충돌을 피하기 위해 별도 qualifier로만 주입 가능하게 함
  */
-@Component
+@Component("openAiSummarizerAdapter")
 class OpenAiSummarizerAdapter(
     @Value("\${openai.api-key:}")
     private val apiKey: String,

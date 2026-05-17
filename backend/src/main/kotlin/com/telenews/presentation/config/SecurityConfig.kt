@@ -55,6 +55,11 @@ class SecurityConfig(
                     .requestMatchers("/api/v1/auth/**").permitAll()
                     // 공개 API — 뉴스 조회
                     .requestMatchers("/api/v1/articles/**").permitAll()
+                    // 공개 API — 트렌딩 클러스터 조회
+                    .requestMatchers(
+                        org.springframework.http.HttpMethod.GET,
+                        "/api/v1/clusters/**",
+                    ).permitAll()
                     // 공개 API — 종목 조회 (GET만 공개)
                     .requestMatchers(
                         org.springframework.http.HttpMethod.GET,

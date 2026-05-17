@@ -2,22 +2,31 @@ package com.telenews.infrastructure.scheduler
 
 import com.telenews.application.article.usecase.ProcessArticleUseCase
 import com.telenews.application.article.usecase.SummarizeRssArticlesUseCase
+import com.telenews.application.classification.usecase.EmbedCategoryAnchorsUseCase
+import com.telenews.application.classification.usecase.HybridClassifyArticleUseCase
+import com.telenews.application.cluster.usecase.ApplyClusterPublishRulesUseCase
+import com.telenews.application.cluster.usecase.AssignArticleToClusterUseCase
+import com.telenews.application.cluster.usecase.RecomputeClusterTrendingScoreUseCase
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
+import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
+import com.telenews.application.feed.usecase.AutoPublishUseCase
 import com.telenews.application.scraper.usecase.RssCollectionJobService
 import com.telenews.application.scraper.usecase.ScrapeChannelsUseCase
 import com.telenews.application.stock.usecase.AggregateNewsDensityUseCase
 import com.telenews.application.stock.usecase.CollectStockPricesUseCase
+import com.telenews.domain.article.ArticleRepository
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
 /**
- * 스크래핑 + AI 처리 + RSS 수집 + DART 공시 수집 + 주가 수집 스케줄러
+ * 스크래핑 + AI 처리 + RSS 수집 + DART 공시 수집 + 주가 수집 + 자동 발행 스케줄러
  * - 주기적으로 텔레그램 채널을 스크래핑하고, 미처리 메시지를 AI로 요약
  * - 주기적으로 RSS 피드에서 새 기사를 수집
  * - 주기적으로 DART 전자공시를 수집
  * - 장 마감 후(18:30) 주가 데이터를 Yahoo Finance에서 수집
+ * - 5분마다 SUMMARIZED RSS 기사를 AUTO_PUBLISHED로 자동 발행
  */
 @Component
 class ScrapingScheduler(
@@ -28,6 +37,14 @@ class ScrapingScheduler(
     private val dartCollectionJobService: DartCollectionJobService,
     private val aggregateNewsDensityUseCase: AggregateNewsDensityUseCase,
     private val collectStockPricesUseCase: CollectStockPricesUseCase,
+    private val autoPublishUseCase: AutoPublishUseCase,
+    private val generateEmbeddingUseCase: GenerateEmbeddingUseCase,
+    private val assignArticleToClusterUseCase: AssignArticleToClusterUseCase,
+    private val applyClusterPublishRulesUseCase: ApplyClusterPublishRulesUseCase,
+    private val recomputeClusterTrendingScoreUseCase: RecomputeClusterTrendingScoreUseCase,
+    private val embedCategoryAnchorsUseCase: EmbedCategoryAnchorsUseCase,
+    private val hybridClassifyArticleUseCase: HybridClassifyArticleUseCase,
+    private val articleRepository: ArticleRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -73,7 +90,8 @@ class ScrapingScheduler(
         log.info("===== AI 처리 스케줄러 실행 (텔레그램) =====")
         runBlocking {
             try {
-                processArticleUseCase.processUnprocessedMessages(batchSize = 10)
+                // Ollama 네이티브(Metal GPU): 한 건당 25~40s. 2분 사이클 안에 안전한 batchSize=3
+                processArticleUseCase.processUnprocessedMessages(batchSize = 3)
             } catch (e: Exception) {
                 log.error("AI 처리 스케줄러 에러: ${e.message}", e)
             }
@@ -90,7 +108,9 @@ class ScrapingScheduler(
         log.info("===== RSS AI 요약 스케줄러 실행 =====")
         runBlocking {
             try {
-                val result = summarizeRssArticlesUseCase.processDraftRssArticles(batchSize = 20)
+                // Ollama 네이티브(Metal GPU): 한 건당 25~40s (600 토큰 응답).
+                // 2분 사이클 안에 안전한 batchSize=4. 잔여는 다음 사이클에서 계속 처리.
+                val result = summarizeRssArticlesUseCase.processDraftRssArticles(batchSize = 4)
                 if (result.total > 0) {
                     log.info("RSS AI 요약 완료: 총={}건, 성공={}건, 실패={}건", result.total, result.succeeded, result.failed)
                 }
@@ -135,6 +155,126 @@ class ScrapingScheduler(
             )
         } catch (e: Exception) {
             log.error("뉴스 밀도 집계 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 5분마다 RSS 뉴스 자동 발행 (SUMMARIZED → AUTO_PUBLISHED)
+     * - AI 요약 완료된 RSS NEWS_OUTLET 기사를 자동으로 발행
+     * - RSS AI 요약 스케줄러(scheduleRssSummarization) 이후 동작 보장을 위해 initialDelay 조정
+     */
+    @Scheduled(fixedDelayString = "\${feed.auto-publish.interval-ms:300000}", initialDelay = 90000)
+    fun scheduleAutoPublish() {
+        log.info("===== 뉴스 자동 발행 스케줄러 실행 =====")
+        try {
+            val result = autoPublishUseCase.execute()
+            if (result.published > 0) {
+                log.info("자동 발행 완료: 발행={}건, 스킵={}건, 실패={}건", result.published, result.skipped, result.failed)
+            }
+        } catch (e: Exception) {
+            log.error("자동 발행 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 1분마다 신규 SUMMARIZED 기사 임베딩 생성 (Phase 4.8)
+     * - batchSize 60 (이전 20 → 3배 상향) — PENDING 다수 빠르게 처리
+     */
+    @Scheduled(fixedDelayString = "\${clustering.embedding.interval-ms:60000}", initialDelay = 60000)
+    fun scheduleEmbeddingGeneration() {
+        log.info("===== 임베딩 생성 스케줄러 실행 =====")
+        try {
+            val batchSize = 60
+            val result = generateEmbeddingUseCase.processPendingEmbeddings(batchSize)
+            if (result.total > 0) {
+                log.info("임베딩 생성 완료: 총={}, 성공={}, 실패={}", result.total, result.succeeded, result.failed)
+            }
+        } catch (e: Exception) {
+            log.error("임베딩 생성 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 2분마다 신규 임베딩 완료 기사를 클러스터에 할당 (Phase 4.8)
+     */
+    @Scheduled(fixedDelayString = "\${clustering.cluster.interval-ms:120000}", initialDelay = 75000)
+    fun scheduleArticleClustering() {
+        log.info("===== 클러스터링 스케줄러 실행 =====")
+        try {
+            val batchSize = 50
+            val result = assignArticleToClusterUseCase.assignBatch(batchSize)
+            if (result.total > 0) {
+                log.info(
+                    "클러스터링 완료: 총={}, 흡수={}, 신규={}, 스킵={}",
+                    result.total, result.absorbed, result.createdNew, result.skipped,
+                )
+            }
+        } catch (e: Exception) {
+            log.error("클러스터링 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 5분마다 트렌딩 점수 재계산 (시간 감쇠 반영) — Phase 4.8
+     */
+    @Scheduled(fixedDelayString = "\${clustering.trending.interval-ms:300000}", initialDelay = 90000)
+    fun scheduleRecomputeTrendingScore() {
+        try {
+            val result = recomputeClusterTrendingScoreUseCase.execute(lookbackHours = 48L, batchSize = 1000)
+            if (result.totalUpdated > 0) {
+                log.info("트렌딩 점수 재계산: 스캔={}, 업데이트={}", result.totalScanned, result.totalUpdated)
+            }
+        } catch (e: Exception) {
+            log.error("트렌딩 점수 재계산 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 10분마다 비활성 클러스터 보관 (12시간 미갱신) — Phase 4.8
+     */
+    @Scheduled(fixedDelayString = "PT10M", initialDelay = 180000)
+    fun scheduleClusterArchive() {
+        log.debug("===== 비활성 클러스터 보관 스케줄러 실행 =====")
+        try {
+            val archived = applyClusterPublishRulesUseCase.archiveInactiveClusters(100)
+            if (archived > 0) log.info("비활성 클러스터 보관: {}건", archived)
+        } catch (e: Exception) {
+            log.error("클러스터 보관 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 부팅 후 30초에 한 번 — PENDING 상태 카테고리 anchor 임베딩 자동 생성 (Phase 4.9)
+     * - 이후 5분마다 PENDING anchor가 생기면 자동 임베딩
+     */
+    @Scheduled(fixedDelayString = "PT5M", initialDelay = 30000)
+    fun scheduleCategoryAnchorEmbedding() {
+        try {
+            val result = embedCategoryAnchorsUseCase.execute(forceAll = false)
+            if (result.total > 0) {
+                log.info("카테고리 anchor 임베딩 스케줄러: total={}, succeeded={}, failed={}",
+                    result.total, result.succeeded, result.failed)
+            }
+        } catch (e: Exception) {
+            log.error("카테고리 anchor 임베딩 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 2분마다 임베딩 완료 + 미분류(또는 OTHERS) 기사를 하이브리드 분류 (Phase 4.9)
+     * - batchSize 200 (3분 → 2분 간격 단축 + 4배 처리량)
+     */
+    @Scheduled(fixedDelayString = "\${classification.hybrid.interval-ms:120000}", initialDelay = 120000)
+    fun scheduleHybridClassification() {
+        try {
+            val batchSize = 200
+            val candidateIds = articleRepository.findPendingHybridClassificationIds(batchSize)
+            if (candidateIds.isEmpty()) return
+            val result = hybridClassifyArticleUseCase.classifyBatch(candidateIds)
+            log.info("하이브리드 분류 스케줄러: total={}, classified={}, others={}, skipped={}",
+                result.total, result.classified, result.lowConfidenceOrOthers, result.skipped)
+        } catch (e: Exception) {
+            log.error("하이브리드 분류 스케줄러 에러: ${e.message}", e)
         }
     }
 

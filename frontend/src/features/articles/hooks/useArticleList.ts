@@ -1,18 +1,16 @@
 'use client';
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { articleApi } from '../api/articleApi';
-import type { ArticleSearchQuery, ContentType } from '@/entities/article';
+import type { ArticleSearchQuery, ArticleSortOption, ContentType } from '@/entities/article';
 
 /**
  * TanStack Query Key 팩토리
  */
 export const articleKeys = {
   all: ['articles'] as const,
-  lists: (category?: string | null, contentType?: ContentType | null) =>
-    category || contentType
-      ? ([...articleKeys.all, 'list', { category, contentType }] as const)
-      : ([...articleKeys.all, 'list'] as const),
+  lists: (category?: string | null, contentType?: ContentType | null, sort?: ArticleSortOption) =>
+    ([...articleKeys.all, 'list', { category, contentType, sort }] as const),
   list: (page: number, size: number) => [...articleKeys.all, 'list', { page, size }] as const,
   search: (query: ArticleSearchQuery) => [...articleKeys.all, 'search', query] as const,
   details: () => [...articleKeys.all, 'detail'] as const,
@@ -20,17 +18,18 @@ export const articleKeys = {
 };
 
 /**
- * 뉴스 목록 무한 스크롤 hook (카테고리 + 콘텐츠 타입 필터 지원)
+ * 뉴스 목록 무한 스크롤 hook (카테고리 + 콘텐츠 타입 필터 + 정렬 지원)
  */
 export const useArticleInfiniteList = (
   size = 20,
   category?: string | null,
   contentType?: ContentType | null,
+  sort: ArticleSortOption = 'latest',
 ) => {
   return useInfiniteQuery({
-    queryKey: articleKeys.lists(category, contentType),
+    queryKey: articleKeys.lists(category, contentType, sort),
     queryFn: ({ pageParam = 0 }) =>
-      articleApi.getList(pageParam, size, category ?? undefined, contentType ?? undefined),
+      articleApi.getList(pageParam, size, category ?? undefined, contentType ?? undefined, sort),
     getNextPageParam: (lastPage) => {
       const data = lastPage.data;
       if (!data) return undefined;
@@ -39,8 +38,18 @@ export const useArticleInfiniteList = (
         : undefined;
     },
     initialPageParam: 0,
-    staleTime: 1000 * 30,        // 30초 — 새 기사 빠르게 반영
-    refetchOnWindowFocus: true,   // 탭 전환 시 자동 갱신
+    staleTime: 1000 * 30,
+    refetchOnWindowFocus: true,
+  });
+};
+
+/**
+ * 기사 열람 기록 mutation hook
+ */
+export const useRecordArticleView = () => {
+  return useMutation({
+    mutationFn: ({ id, viewerId, referrer }: { id: number; viewerId: string; referrer?: string }) =>
+      articleApi.recordView(id, viewerId, referrer),
   });
 };
 

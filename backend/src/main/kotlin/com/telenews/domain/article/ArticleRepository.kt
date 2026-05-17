@@ -65,4 +65,21 @@ interface ArticleRepository {
     ): List<Article>
 
     fun findByIds(ids: List<Long>): List<Article>
+
+    // 자동 발행 대상 조회 (SUMMARIZED 상태의 NEWS_OUTLET 기사)
+    fun findSummarizedNewsOutletArticles(limit: Int): List<Article>
+
+    // 랭킹 정렬 (feed_score 내림차순)
+    fun findAllPublishedRanked(pageable: Pageable): Page<Article>
+    fun findByCategoryRanked(category: ArticleCategory, pageable: Pageable): Page<Article>
+
+    // 조회수 최댓값 조회 (랭킹 점수 정규화용)
+    fun findMaxViewCount(): Int
+
+    // 피드 통계: 인기 기사 Top N
+    fun findTopByViewCount(limit: Int): List<Article>
+
+    // 하이브리드 분류 (Phase 4.9)
+    fun findPendingHybridClassificationIds(limit: Int): List<Long>
+    fun findAllReclassifyTargetIds(): List<Long>
 }

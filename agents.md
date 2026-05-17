@@ -2,8 +2,8 @@
 
 **프로젝트**: TeleNews — 다중 소스 투자 인사이트 플랫폼  
 **최초 작성**: 2026-03-13  
-**최종 업데이트**: 2026-04-14 (Phase 4.6 완료 — AI 프롬프트 템플릿 관리 시스템 구현)  
-**버전**: v5.3.0 (Phase 4.6 — AI 프롬프트 템플릿 관리 시스템)
+**최종 업데이트**: 2026-05-17 (macOS 네이티브 Ollama 전환 — Metal GPU 가속 적용)  
+**버전**: v5.3.2 (Phase 4.10 완성형 — qwen2.5:3b 네이티브 Ollama)
 
 > 📌 이 문서는 **전체 프로젝트 인덱스**입니다.  
 > 각 폴더별 상세 `agents.md`를 참조하세요.
@@ -106,6 +106,8 @@ snu_eng_study_grade1/
 | `GeneratedContent` | 생성된 최종 콘텐츠 (TWITTER/BLOG) (Phase 4.5) | `domain/agents.md` |
 | `PromptTemplate` | AI 프롬프트 버전 관리 엔티티 (Phase 4.6) | `domain/agents.md` |
 | `PromptDryRunLog` | 드라이런 실행 이력 (Phase 4.6) | `domain/agents.md` |
+| `CategoryAnchor` | 카테고리별 anchor 텍스트 + bge-m3 임베딩 + 가중치 (Phase 4.9) | `domain/agents.md` |
+| `CategoryScore` | 단일 기사 × 카테고리 점수 (디버그/저신뢰 추적) (Phase 4.9) | `domain/agents.md` |
 
 ### 핵심 유즈케이스
 
@@ -134,6 +136,9 @@ snu_eng_study_grade1/
 | `ActivatePromptVersionUseCase` | 특정 버전 활성화 + Redis 캐시 무효화 (Phase 4.6) | `application/agents.md` |
 | `RollbackPromptVersionUseCase` | 이전 버전으로 롤백 (Phase 4.6) | `application/agents.md` |
 | `DryRunPromptUseCase` | 프롬프트 드라이런 실행 + 일일 횟수 제한 (Phase 4.6) | `application/agents.md` |
+| `EmbedCategoryAnchorsUseCase` | 카테고리 anchor → bge-m3 임베딩 자동 생성 (Phase 4.9) | `application/agents.md` |
+| `HybridClassifyArticleUseCase` | 키워드 + 임베딩 + 소스 가중 합산 분류 (Phase 4.9) | `application/agents.md` |
+| `ManageCategoryAnchorUseCase` | anchor 텍스트/가중치 CRUD + 즉시 재임베딩 (Phase 4.9) | `application/agents.md` |
 
 ---
 
@@ -213,6 +218,11 @@ cd frontend && npm install && npm run dev
 | **Phase 4** | 🔧 진행 중 | 에이전트 기반 트레이딩 시스템 (NewsAgent, ChartAgent, PortfolioAgent, SignalAggregator) |
 | **Phase 4.5** | ✅ 완료 | AI 콘텐츠 생성 시스템 (contents-make) — 수집 데이터 → 트위터/블로그 자동 생성 |
 | **Phase 4.6** | ✅ 완료 | AI 프롬프트 템플릿 관리 시스템 — 배포 없이 프롬프트 편집/버전관리/드라이런 |
+| **Phase 4.7** | ✅ 완료 | 뉴스피드 자동 발행 + 열람 히스토리 시스템 (PRD newsfeed-auto-publish-prd.md) |
+| **Phase 4.10** | ✅ 완료 | 무료 AI 전면 적용 — macOS 네이티브 Ollama(qwen2.5:3b, Metal GPU) 로컬 LLM으로 요약/정제/생성 전환. OpenAI 의존 제거. 워밍업 791ms, RSS 요약 26~36s/건 실측 (Docker CPU 대비 ~10배 향상). PRD `20260517-free-ai-only-prd.md` v1.1.0 |
+| **Hotfix 2026-05-17** | ✅ 완료 | RSS 수집 hang 버그 수정 (@Transactional 범위 분리 + Job 30분 타임아웃) + DART API Key .env 동기화 |
+| **Phase 4.8** | ✅ 완료 | 클러스터링 + 트렌딩 시스템 (bge-m3 임베딩, Online Greedy Threshold, trending_score) |
+| **Phase 4.9** | 🔧 진행 중 | 하이브리드 카테고리 분류 시스템 (KEYWORD + EMBEDDING + 가중치 + 신뢰도, OTHERS ≤ 15% 목표) |
 | **Phase 5** | 📋 예정 | 증권사 리서치 + 시장 수급 + 의사결정 기록 + 일일 브리핑 |
 | **Phase 6** | 📋 예정 | 성능 최적화 (Kafka, Redis 캐시) + CI/CD + AWS 배포 |
 | **Phase 7** | 📋 예정 | MiroFish 연동 준비 (지식 그래프, 멀티 에이전트 시뮬레이션) |
@@ -284,6 +294,72 @@ cd frontend && npm install && npm run dev
 - [x] 백엔드: ScrapingScheduler 주가 수집 스케줄 추가 (평일 18:30 cron)
 - [x] 백엔드: AdminStockController (수동 수집 트리거 API 2개)
 - [x] 백엔드: AggregateNewsDensityUseCase (뉴스 밀도 캐시 갱신 — 30분 스케줄)
+
+### Phase 4.9 진행 내역 (하이브리드 카테고리 분류 시스템)
+- **PRD**: [Docs/prd/20260517-hybrid-classification-prd.md](Docs/prd/20260517-hybrid-classification-prd.md) (v1.0.0)
+- **핵심 목표**: OTHERS 31.9% → 15% 이하, TECH 22.9% → 15% 이하, SPORTS/ENTERTAINMENT/SOCIETY/FOREX/CRYPTO 합계 ≥ 5%
+- **하이브리드 점수 모델**: `score = w_kw × keyword + w_emb × embedding(cosine) + w_src × source + w_ai × ai`
+- **결정 로직**: top1 ≥ 0.55 → HYBRID 결정 / 0.30 + gap ≥ 0.10 → HYBRID / 0.20 미만 → OTHERS
+- [x] 백엔드: V24 마이그레이션 — category_anchors + article_category_scores + articles 확장 (category_confidence/classified_by/classified_at)
+- [x] 백엔드: 12개 카테고리(ECONOMY ~ FOREX) anchor 텍스트 시드
+- [x] 백엔드: CategoryAnchor 도메인 + CategoryScore + AnchorWeights + ClassifiedBy enum
+- [x] 백엔드: CategoryAnchorRepository + JPA + JPA Repository 구현체
+- [x] 백엔드: ArticleCategoryScoreEntity + JPA Repository + 구현체 (저신뢰 추적용)
+- [x] 백엔드: Article 도메인 확장 (categoryConfidence/classifiedBy/classifiedAt + applyClassification())
+- [x] 백엔드: ArticleEntity 확장 + ArticleJpaRepository.findPendingHybridClassificationIds/findAllReclassifyTargetIds
+- [x] 백엔드: EmbedCategoryAnchorsUseCase (PENDING anchor 텍스트 → bge-m3 임베딩 자동 생성)
+- [x] 백엔드: HybridClassifyArticleUseCase (단일/배치 분류 + 카테고리별 13점수 계산)
+- [x] 백엔드: ManageCategoryAnchorUseCase (CRUD + 가중치 관리 + 즉시 재임베딩)
+- [x] 백엔드: AnchorDtos (CategoryAnchorResponse / UpdateAnchorRequest / CategoryScoreResponse / HybridClassificationStatsResponse)
+- [x] 백엔드: AdminCategoryAnchorController (7개 엔드포인트 — list/get/update/reembed-all/reclassify/article-scores/stats)
+- [x] 백엔드: ScrapingScheduler 통합 — 5분마다 anchor 임베딩 + 2분마다 200건 하이브리드 분류
+- [x] 백엔드: 임베딩 batchSize 20→60 (3배 상향) + 분류 batchSize 50→200 (4배 상향)
+- [x] 백엔드: DomainException.ResourceNotFound 추가 + GlobalExceptionHandler 처리
+- [x] 프론트엔드: features/classification/api/anchorApi.ts (7개 API 클라이언트)
+- [x] 프론트엔드: features/classification/hooks/useAnchors.ts (TanStack Query 훅 5개)
+- [x] 프론트엔드: CategoryAnchorCard (편집/저장/가중치 4종 + 합계 검증)
+- [x] 프론트엔드: CategoryAnchorManager (통계 카드 + 카테고리별 막대그래프 + 신뢰도 색상 표시)
+- [x] 프론트엔드: /dashboard/category-anchors 페이지
+- [x] 프론트엔드: 관리자 사이드바 "AI 분류 anchor" 메뉴 추가 (Target 아이콘)
+- [x] 검증: 12개 anchor 임베딩 100% 성공, 하이브리드 분류 정상 작동
+- [x] 초기 결과: SPORTS +13건(conf 0.67) / ENTERTAINMENT +14건 / SOCIETY +13건 — 이전 빈 카테고리에 정확한 기사 배치 시작
+- [ ] Tier 3 AI 백업 (GPT-4o-mini, 저신뢰 기사 보강) — M4 추후 작업
+- [ ] 전체 임베딩 완료 후 OTHERS ≤ 15% 검증 (현재 PENDING 57k건, 처리 중)
+
+### Phase 4.7 완료 내역 (뉴스피드 자동 발행 + 열람 히스토리 시스템)
+- **PRD**: [Docs/prd/newsfeed-auto-publish-prd.md](Docs/prd/newsfeed-auto-publish-prd.md) (v1.1.0)
+- **핵심 목표**: RSS 수집 기사 자동 발행 + 조회수 추적 + 피드 랭킹 정렬
+- [x] 백엔드: V21 마이그레이션 — articles 확장(view_count/published_by/feed_score) + publish_rules + article_view_history + feed_settings 테이블
+- [x] 백엔드: PublishedBy enum (AUTO, SEMI_AUTO, MANUAL)
+- [x] 백엔드: PublishRule 도메인 엔티티 + PublishRuleType enum + PublishRuleRepository 포트
+- [x] 백엔드: ArticleViewHistory 도메인 엔티티 + ViewerType/ViewReferrer enum + ArticleViewHistoryRepository 포트
+- [x] 백엔드: Article 도메인 확장 (viewCount, publishedBy, feedScore 필드 + autoPublishNews() + incrementViewCount() + computeFeedScore())
+- [x] 백엔드: ArticleRepository 포트 확장 (findSummarizedNewsOutletArticles, findAllPublishedRanked, findTopByViewCount)
+- [x] 백엔드: ArticleEntity + ArticleJpaRepository 확장 (view_count, published_by, feed_score 컬럼)
+- [x] 백엔드: PublishRuleEntity + JpaRepository + RepositoryImpl (feed 패키지)
+- [x] 백엔드: ArticleViewHistoryEntity + JpaRepository + RepositoryImpl (feed 패키지)
+- [x] 백엔드: AutoPublishUseCase — SUMMARIZED NEWS_OUTLET 기사 → AUTO_PUBLISHED 자동 전환
+- [x] 백엔드: RecordArticleViewUseCase — 열람 기록 UPSERT + articles.view_count 증가
+- [x] 백엔드: GetFeedStatsUseCase — 인기 기사 Top 10, 카테고리별 통계
+- [x] 백엔드: ManagePublishRulesUseCase — 발행 규칙 CRUD + 활성/비활성 토글
+- [x] 백엔드: GetArticlesUseCase 정렬 지원 (latest/ranked/popular/important)
+- [x] 백엔드: ArticleResponse DTO에 viewCount/publishedBy/feedScore 추가
+- [x] 백엔드: AdminFeedController — 자동 발행 트리거, 피드 통계, 발행 규칙 CRUD
+- [x] 백엔드: ArticleController — POST /{id}/view 열람 기록 API + sort 파라미터
+- [x] 백엔드: ScrapingScheduler — 5분 주기 자동 발행 스케줄 추가
+- [x] 백엔드: DomainException.PublishRuleNotFound 추가 + GlobalExceptionHandler 처리
+- [x] 백엔드: 기본 발행 규칙 4개 시드 + 피드 설정 9개 시드
+- [x] 프론트엔드: Article 타입에 viewCount/publishedBy/feedScore/ArticleSortOption 추가
+- [x] 프론트엔드: articleApi — recordView() + sort 파라미터
+- [x] 프론트엔드: articleFilterStore — sort 상태 추가
+- [x] 프론트엔드: useArticleInfiniteList — sort 파라미터 지원
+- [x] 프론트엔드: useRecordArticleView — 열람 기록 mutation hook
+- [x] 프론트엔드: SortSelector 컴포넌트 (최신/추천/인기/중요도순 토글)
+- [x] 프론트엔드: ArticleCard — 조회수 표시(Eye 아이콘) + 자동 발행 뱃지(Zap)
+- [x] 프론트엔드: ArticleDetail — 진입 시 자동 열람 기록(localStorage viewerId) + 조회수 표시
+- [x] 프론트엔드: 메인 피드 페이지 — SortSelector 통합
+- [x] 프론트엔드: /dashboard/feed 피드 관리 페이지 (발행 규칙 관리 + 인기 기사 통계 + 카테고리별 열람 통계)
+- [x] 프론트엔드: 관리자 사이드바 "피드 관리" 메뉴 추가 (Rss 아이콘)
 
 ### Phase 4.6 완료 내역 (AI 프롬프트 템플릿 관리 시스템)
 - **PRD**: [Docs/prd/20260414-prompt-template-management-prd.md](Docs/prd/20260414-prompt-template-management-prd.md) (v1.0.1)
@@ -539,6 +615,21 @@ cd frontend && npm install && npm run dev
 | ADR-037 | 드라이런 일 20회 제한 | 관리자당 일 20회 드라이런 제한, prompt_dry_run_logs COUNT 쿼리로 검증, 429 응답 | 2026-04-14 |
 | ADR-038 | Yahoo Finance 비공식 API 주가 수집 | API Key 불필요 무료 API 활용, KOSPI→.KS / KOSDAQ→.KQ suffix 변환, 장 마감 후 18:30 평일 cron 수집 | 2026-04-14 |
 | ADR-039 | 주가 중복 날짜 스킵 | existsByCodeAndDate() 로 이미 저장된 날짜는 INSERT 스킵, 재실행 안전 보장 | 2026-04-14 |
+| ADR-040 | RSS 뉴스 자동 발행 (AutoPublishUseCase) | NEWS_OUTLET SUMMARIZED 기사를 5분 주기로 AUTO_PUBLISHED 전환, 제목 10자 이상 + 요약 존재 조건 충족 시 자동 발행 | 2026-04-21 |
+| ADR-041 | 열람 히스토리 UPSERT 패턴 | 동일 viewerId+articleId 재열람 시 view_count 증가 + last_viewed_at 갱신, articles.view_count도 즉시 동기화 | 2026-04-21 |
+| ADR-042 | 피드 랭킹 정렬 4가지 옵션 | latest(최신순), ranked(feedScore순), popular(조회수순), important(중요도순) — sort 파라미터로 선택 | 2026-04-21 |
+| ADR-043 | publishedBy 추적 컬럼 | AUTO/SEMI_AUTO/MANUAL 3가지 발행 주체를 articles 테이블에 기록, 관리자 대시보드 분류용 | 2026-04-21 |
+| ADR-044 | Ollama 단독 전환(무료 AI 전면 적용) | OpenAI 의존을 제거하고 Ollama 로컬 LLM(gemma3:1b/qwen2.5:3b)을 @Primary 어댑터로 사용. OpenAI 어댑터는 qualifier 분리로 잔존만 시키되 자동 주입 제외 | 2026-05-17 |
+| ADR-045 | 모델 워밍업 + keep_alive 30분 | 부팅 직후 ApplicationReadyEvent로 짧은 호출로 모델 메모리 적재. 30분 keep_alive로 cold-start 5분→1~3초 단축 | 2026-05-17 |
+| ADR-046 | CPU 배치 사이즈 정책 + 6분 read timeout | Docker CPU 환경에선 LLM 호출 시간 길어짐 → RSS 요약 배치 20→5, 텔레그램 요약 10→3, RestTemplate read timeout 6분. timeout 초과 시 어댑터별 fallback 적용 | 2026-05-17 |
+| ADR-044 | 하이브리드 분류 점수 모델 | KEYWORD(0.45) + EMBEDDING(0.40) + SOURCE(0.10) + AI(0.05) 가중 합산 — anchor당 가중치 조정 가능, 점수 ≥ 0.55 또는 ≥ 0.30 + 격차 ≥ 0.10 시 HYBRID 결정 | 2026-05-17 |
+| ADR-045 | 카테고리 anchor 임베딩 패턴 | 12개 카테고리(OTHERS 제외) 각각 1개 anchor 텍스트를 bge-m3로 1024차원 임베딩 → article 임베딩과 cosine 유사도로 의미 기반 분류 | 2026-05-17 |
+| ADR-046 | article_category_scores 디버그 테이블 | 단일 기사 × 13개 카테고리 점수를 모두 저장하여 저신뢰 추적 및 관리자 디버깅 지원 (article_id, category) 복합키 | 2026-05-17 |
+| ADR-047 | classified_by 분류 주체 추적 | RULE / EMBEDDING / HYBRID / AI / ADMIN_MANUAL / NONE 6가지 분류 주체를 articles.classified_by 컬럼에 기록 | 2026-05-17 |
+| ADR-044 | RSS Job @Transactional 범위 분리 | collectFromAllActiveSourcesWithProgress() 전체 트랜잭션 제거, saveArticleIfNew()/markSourceScraped() 소스별 개별 트랜잭션으로 분리 — HTTP I/O 중 DB 커넥션 점유 방지 | 2026-05-17 |
+| ADR-045 | RSS Job 최대 실행 시간 30분 제한 | RssCollectionJobService에 MAX_RUNNING_SECONDS=1800 추가, RUNNING 30분 초과 시 자동 FAILED 전환 + 강제 재시작 허용 — 네트워크 hang으로 인한 무한 수집 중단 방지 | 2026-05-17 |
+| ADR-046 | DART API Key 이중 관리 | application-local.yml에 하드코딩된 DART API Key를 .env에도 동기화 저장 (DART_API_KEY), application.yml은 환경변수 우선 + application-local.yml 오버라이드 방식 | 2026-05-17 |
+| ADR-048 | macOS 네이티브 Ollama 채택 (Metal GPU) | Docker 컨테이너 ollama는 Metal GPU 미지원으로 단건 100~350s → `brew install ollama` 호스트 네이티브 + Metal 가속으로 단건 26~36s(~10배). 기본 chat 모델 `qwen2.5:3b` 상향, timeout 120s, 스케줄러 batchSize=4(RSS) / 3(텔레그램)로 보수적 유지 | 2026-05-17 |
 
 ---
 

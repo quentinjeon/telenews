@@ -15,6 +15,9 @@ import {
   Loader2,
   Sparkles,
   Bot,
+  Rss,
+  Network,
+  Target,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/stores/authStore';
@@ -24,8 +27,11 @@ import { useEffect, useState } from 'react';
 const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
   { href: '/dashboard/channels', label: '소스 · 테마 관리', icon: Radio },
+  { href: '/dashboard/clusters', label: '클러스터 큐레이션', icon: Network },
   { href: '/dashboard/curation', label: '콘텐츠 큐레이션', icon: FileSearch },
+  { href: '/dashboard/feed', label: '피드 관리', icon: Rss },
   { href: '/dashboard/classification', label: '분류 규칙', icon: Tags },
+  { href: '/dashboard/category-anchors', label: 'AI 분류 anchor', icon: Target },
   { href: '/dashboard/dart', label: 'DART 공시', icon: FileText },
   { href: '/dashboard/contents', label: '콘텐츠 만들기', icon: Sparkles },
   { href: '/dashboard/prompts', label: '프롬프트 관리', icon: Bot },

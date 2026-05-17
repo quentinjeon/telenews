@@ -25,14 +25,16 @@ class GetArticlesUseCase(
     private val disclosureDetailRepository: DisclosureDetailRepository,
 ) {
     /**
-     * 발행된 아티클 목록 조회 (페이지네이션 + contentType 필터)
+     * 발행된 아티클 목록 조회 (페이지네이션 + contentType 필터 + 정렬)
+     * @param sort 정렬 기준: latest(기본), ranked(피드점수순), popular(조회수순), important(중요도순)
      */
     fun getPublishedArticles(
         page: Int,
         size: Int,
         contentType: ContentType? = null,
+        sort: String = "latest",
     ): ArticleListResponse {
-        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"))
+        val pageable = buildPageable(page, size, sort)
         val result = if (contentType != null) {
             articleRepository.findAllPublishedByContentType(contentType, pageable)
         } else {
@@ -48,15 +50,16 @@ class GetArticlesUseCase(
     }
 
     /**
-     * 카테고리별 발행된 아티클 목록 조회 (+ contentType 2차 필터)
+     * 카테고리별 발행된 아티클 목록 조회 (+ contentType 2차 필터 + 정렬)
      */
     fun getPublishedArticles(
         page: Int,
         size: Int,
         category: ArticleCategory,
         contentType: ContentType? = null,
+        sort: String = "latest",
     ): ArticleListResponse {
-        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"))
+        val pageable = buildPageable(page, size, sort)
         val result = if (contentType != null) {
             articleRepository.findByCategoryAndContentType(category, contentType, pageable)
         } else {
@@ -69,6 +72,16 @@ class GetArticlesUseCase(
             currentPage = result.number,
             size = result.size,
         )
+    }
+
+    private fun buildPageable(page: Int, size: Int, sort: String): org.springframework.data.domain.Pageable {
+        val sortOrder = when (sort.lowercase()) {
+            "ranked" -> Sort.by(Sort.Direction.DESC, "feedScore")
+            "popular" -> Sort.by(Sort.Direction.DESC, "viewCount")
+            "important" -> Sort.by(Sort.Direction.DESC, "importanceScore")
+            else -> Sort.by(Sort.Direction.DESC, "publishedAt") // latest
+        }
+        return PageRequest.of(page, size, sortOrder)
     }
 
     /**

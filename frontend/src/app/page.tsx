@@ -3,12 +3,14 @@
 import { ArticleList } from '@/features/articles/components/ArticleList';
 import { ArticleCategoryTabs } from '@/features/articles/components/ArticleSearch';
 import { ContentTypeFilter } from '@/features/articles/components/ContentTypeFilter';
+import { SortSelector } from '@/features/articles/components/SortSelector';
+import { TrendingClustersSection } from '@/features/clusters/components/TrendingClustersSection';
 import { useArticleFilterStore } from '@/features/articles/stores/articleFilterStore';
 import { CONTENT_TYPE_MAP } from '@/entities/article';
 import { Separator } from '@/components/ui/separator';
 
 export default function Home() {
-  const { keyword, category, contentType } = useArticleFilterStore();
+  const { keyword, category, contentType, sort, setSort } = useArticleFilterStore();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
@@ -25,9 +27,15 @@ export default function Home() {
       {/* 1차 필터: 카테고리(테마) 탭 */}
       <ArticleCategoryTabs />
 
-      {/* 2차 필터: 콘텐츠 유형 (뉴스 | 공시 | 리서치) */}
-      <div className="mt-3">
+      {/* 🔥 지금 뜨는 이슈 — 카테고리별 트렌딩 클러스터 */}
+      <div className="mt-4">
+        <TrendingClustersSection />
+      </div>
+
+      {/* 2차 필터 + 정렬 */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <ContentTypeFilter />
+        <SortSelector value={sort} onChange={setSort} />
       </div>
 
       <Separator className="my-4" />

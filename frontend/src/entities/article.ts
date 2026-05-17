@@ -23,8 +23,21 @@ export interface Article {
   channelId: number;
   publishedAt: string | null;
   createdAt: string;
+  viewCount: number;
+  publishedBy: 'AUTO' | 'SEMI_AUTO' | 'MANUAL';
+  feedScore: number;
   disclosureDetail?: DisclosureDetail | null;
 }
+
+/** 정렬 옵션 */
+export type ArticleSortOption = 'latest' | 'ranked' | 'popular' | 'important';
+
+export const SORT_OPTIONS: { value: ArticleSortOption; label: string }[] = [
+  { value: 'latest', label: '최신순' },
+  { value: 'ranked', label: '추천순' },
+  { value: 'popular', label: '인기순' },
+  { value: 'important', label: '중요도순' },
+];
 
 /**
  * 공시 상세 정보 (백엔드 DisclosureDetailResponse DTO와 동일)
@@ -32,10 +45,11 @@ export interface Article {
 export interface DisclosureDetail {
   dartRceptNo: string | null;
   dartCorpCode: string | null;
-  reportName: string | null;
-  flrNm: string | null;
-  rceptDt: string | null;
-  rm: string | null;
+  disclosureType: string | null;
+  filingDate: string | null;
+  reporterName: string | null;
+  stockCode: string | null;
+  stockName: string | null;
 }
 
 /**
@@ -92,6 +106,7 @@ export type ArticleStatus =
 
 /**
  * 뉴스 카테고리 — 금융 중심 (백엔드 ArticleCategory enum과 동일)
+ * - 투자 도메인 9종 + SPORTS/ENTERTAINMENT/SOCIETY 3종 + OTHERS
  */
 export type ArticleCategory =
   | 'ECONOMY'
@@ -103,6 +118,9 @@ export type ArticleCategory =
   | 'STARTUP'
   | 'POLITICS'
   | 'GLOBAL'
+  | 'SPORTS'
+  | 'ENTERTAINMENT'
+  | 'SOCIETY'
   | 'OTHERS';
 
 /**
@@ -123,8 +141,23 @@ export const CATEGORY_MAP: Record<ArticleCategory, { label: string; emoji: strin
   STARTUP: { label: '스타트업', emoji: '🚀' },
   POLITICS: { label: '정치', emoji: '🏛️' },
   GLOBAL: { label: '해외', emoji: '🌍' },
+  SPORTS: { label: '스포츠', emoji: '⚽' },
+  ENTERTAINMENT: { label: '연예', emoji: '🎬' },
+  SOCIETY: { label: '사회', emoji: '🏙️' },
   OTHERS: { label: '기타', emoji: '📌' },
 };
+
+/**
+ * 알 수 없는 카테고리 fallback (백엔드가 신규 카테고리를 보냈을 때 안전망)
+ */
+export const FALLBACK_CATEGORY_INFO = { label: '기타', emoji: '📌' } as const;
+export const FALLBACK_SENTIMENT_INFO = { label: '중립', color: 'text-gray-500' } as const;
+export const FALLBACK_CONTENT_TYPE_INFO = {
+  label: '뉴스',
+  emoji: '📰',
+  color: 'text-blue-700',
+  bgColor: 'bg-blue-50',
+} as const;
 
 /**
  * 감성 표시 정보
@@ -174,6 +207,8 @@ export const SOURCE_TYPE_MAP: Record<SourceType, { label: string; emoji: string 
   KIND: { label: 'KIND 공시', emoji: '🏛️' },
   SECURITIES: { label: '증권사', emoji: '📊' },
 };
+
+export const FALLBACK_SOURCE_TYPE_INFO = { label: '소스', emoji: '🔗' } as const;
 
 /**
  * 아티클 목록 응답 (백엔드 ArticleListResponse와 동일)
@@ -238,8 +273,13 @@ export const CATEGORY_GRADIENT_MAP: Record<ArticleCategory, string> = {
   STARTUP: 'from-pink-100 to-pink-50',
   POLITICS: 'from-slate-200 to-slate-100',
   GLOBAL: 'from-teal-100 to-teal-50',
+  SPORTS: 'from-sky-100 to-sky-50',
+  ENTERTAINMENT: 'from-rose-100 to-rose-50',
+  SOCIETY: 'from-zinc-200 to-zinc-100',
   OTHERS: 'from-gray-100 to-gray-50',
 };
+
+export const FALLBACK_CATEGORY_GRADIENT = 'from-gray-100 to-gray-50' as const;
 
 /**
  * 전체 카테고리 목록 (필터 UI용)
@@ -254,5 +294,8 @@ export const ALL_CATEGORIES: ArticleCategory[] = [
   'STARTUP',
   'POLITICS',
   'GLOBAL',
+  'SPORTS',
+  'ENTERTAINMENT',
+  'SOCIETY',
   'OTHERS',
 ];
