@@ -1,0 +1,10 @@
+# 기본 오너 — 모든 변경에 적용
+* @quentinjeon
+
+# 영역별 오너 (필요 시 다중 오너 추가)
+/backend/                            @quentinjeon
+/backend/src/main/resources/db/      @quentinjeon
+/frontend/                           @quentinjeon
+/.cursor/rules/                      @quentinjeon
+/Docs/prd/                           @quentinjeon
+/.github/                            @quentinjeon
