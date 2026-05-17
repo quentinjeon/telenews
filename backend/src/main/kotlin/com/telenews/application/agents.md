@@ -512,7 +512,7 @@ IDLE → RUNNING → COMPLETED → (5분 후) → IDLE
 3. PortfolioAgent → score × 0.25 (포트폴리오 가중치)
 4. 가중 합산 → 최종 score
 5. 신뢰도 계산 (3개 에이전트 일치도)
-6. AGGREGATOR 타입 AgentSignal 저장
+6. AGGREGATED 타입 AgentSignal 저장
 
 ### service/TechnicalIndicatorService.kt ✅
 

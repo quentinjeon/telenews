@@ -131,10 +131,16 @@ clustering:
   archive-after-inactive-hours: ${CLUSTER_ARCHIVE_HOURS:12}
   embedding:
     interval-ms: ${EMBEDDING_INTERVAL_MS:60000}     # 1분 주기
-    batch-size: ${EMBEDDING_BATCH_SIZE:20}
+    batch-size: ${EMBEDDING_BATCH_SIZE:200}         # Metal GPU 가속 후 백로그 가속 (이전 60 → 200)
   cluster:
     interval-ms: ${CLUSTERING_INTERVAL_MS:120000}   # 2분 주기
     batch-size: ${CLUSTERING_BATCH_SIZE:50}
+
+# 하이브리드 분류 (Phase 4.9)
+classification:
+  hybrid:
+    interval-ms: ${HYBRID_CLASSIFY_INTERVAL_MS:120000}
+    batch-size: ${HYBRID_CLASSIFY_BATCH_SIZE:300}   # OTHERS 비율 압축 가속 (이전 200 → 300)
   trusted-sources:
     # 클러스터 자동 발행 조건: 이 매체들 중 1개 이상 포함되어야 함
     - "한국경제"
@@ -182,6 +188,14 @@ stock:
   price:
     collection:
       cron: ${STOCK_PRICE_COLLECTION_CRON:0 30 18 * * MON-FRI}
+
+# 시그널 적중률 추적 스케줄러 (DEV-BE-INF-005, ADR-030)
+# - 기본: 평일 19:30 KST (주가 수집 18:30 이후 동작)
+# - SIGNAL_ACCURACY_TRACKING_ENABLED=false 로 비활성 가능 (테스트 환경)
+signal:
+  accuracy-tracking:
+    enabled: ${SIGNAL_ACCURACY_TRACKING_ENABLED:true}
+    cron: ${SIGNAL_ACCURACY_TRACKING_CRON:0 30 19 * * MON-FRI}
 
 # 커스텀 설정
 telenews:

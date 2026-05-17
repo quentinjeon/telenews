@@ -1,0 +1,72 @@
+{
+  "_comment": "이 파일은 mcp.json 의 템플릿입니다. 복사 후 비밀번호/토큰을 채우세요.",
+  "_setup": "cp .cursor/mcp.example.json .cursor/mcp.json && 그 후 비밀번호/토큰 교체",
+  "_servers": {
+    "telenews-mysql": "DB 직접 조회 (SELECT만 가능, 쓰기 차단됨)",
+    "github": "PR/이슈/CI 조회/생성. gh auth token 으로 자동 발급",
+    "playwright": "브라우저 자동 조작 + 스크린샷 (UI QA 자동화)",
+    "context7": "최신 라이브러리 공식 문서 직접 가져오기 (Spring/Next.js 등)",
+    "memory": "AI 장기 기억 — agents.md 대체재",
+    "sequential-thinking": "단계별 사고 도구 — 복잡한 PRD/디버깅 도움"
+  },
+  "mcpServers": {
+    "telenews-mysql": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@benborla29/mcp-server-mysql"
+      ],
+      "env": {
+        "MYSQL_HOST": "127.0.0.1",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USER": "telenews_user",
+        "MYSQL_PASS": "REPLACE_WITH_DB_PASSWORD",
+        "MYSQL_DB": "telenews",
+        "ALLOW_INSERT_OPERATION": "false",
+        "ALLOW_UPDATE_OPERATION": "false",
+        "ALLOW_DELETE_OPERATION": "false"
+      }
+    },
+    "github": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "REPLACE_WITH_GH_TOKEN__OR__RUN__gh_auth_token"
+      }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ]
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ]
+    },
+    "memory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "env": {
+        "MEMORY_FILE_PATH": "REPLACE_WITH_ABSOLUTE_PATH_TO_run_self_memory.json"
+      }
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ]
+    }
+  }
+}

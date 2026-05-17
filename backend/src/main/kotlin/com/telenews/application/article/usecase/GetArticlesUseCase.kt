@@ -7,6 +7,7 @@ import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.article.DisclosureDetailRepository
+import com.telenews.domain.article.ResearchDetailRepository
 import com.telenews.domain.common.DomainException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional
 class GetArticlesUseCase(
     private val articleRepository: ArticleRepository,
     private val disclosureDetailRepository: DisclosureDetailRepository,
+    private val researchDetailRepository: ResearchDetailRepository,
 ) {
     /**
      * 발행된 아티클 목록 조회 (페이지네이션 + contentType 필터 + 정렬)
@@ -113,19 +115,26 @@ class GetArticlesUseCase(
     }
 
     /**
-     * 아티클 상세 조회 (공시 상세 포함)
+     * 아티클 상세 조회 (공시/리서치 상세 포함)
+     * - DISCLOSURE → disclosure_details 조인
+     * - RESEARCH → research_details 조인 (DEV-STAB-PHASE4-002 / handoff §4.1 followup-research-section)
      */
     fun getArticleById(id: Long): ArticleResponse {
         val article = articleRepository.findById(id)
             ?: throw DomainException.ArticleNotFound(id)
 
-        // DISCLOSURE 타입이면 상세 정보 조회
         val disclosureDetail = if (article.contentType == ContentType.DISCLOSURE) {
             disclosureDetailRepository.findByArticleId(id)
         } else {
             null
         }
 
-        return ArticleResponse.from(article, disclosureDetail)
+        val researchDetail = if (article.contentType == ContentType.RESEARCH) {
+            researchDetailRepository.findByArticleId(id)
+        } else {
+            null
+        }
+
+        return ArticleResponse.from(article, disclosureDetail, researchDetail)
     }
 }

@@ -32,13 +32,28 @@ class AdminGeneratedContentController(
         return ResponseEntity.ok(ApiResponse.success(content))
     }
 
-    @Operation(summary = "콘텐츠 수정 (관리자 편집)")
-    @PutMapping("/{id}")
+    /**
+     * 콘텐츠 수정 — PUT + PATCH 양쪽 지원 (handoff §4.2 followup-content-edit-method 해소)
+     *  - PUT: 전체 본문 교체 의미 (기존 클라이언트 호환 유지)
+     *  - PATCH: 부분 수정 의미 (RESTful 명세에 맞춰 신규 노출 권장)
+     * 두 메서드 모두 동일한 UseCase 호출.
+     */
+    @Operation(summary = "콘텐츠 수정 (관리자 편집) — PUT/PATCH 양쪽 허용")
+    @RequestMapping(value = ["/{id}"], method = [RequestMethod.PUT, RequestMethod.PATCH])
     fun editContent(
         @PathVariable id: Long,
         @RequestBody body: EditBodyRequest,
     ): ResponseEntity<ApiResponse<GeneratedContentResponse>> {
         val result = approveContentUseCase.editContent(EditContentRequest(id, body.editedBody))
+        return ResponseEntity.ok(ApiResponse.success(result))
+    }
+
+    @Operation(summary = "콘텐츠 Soft Delete — deleted_at 타임스탬프 기록 (하드 삭제 미제공)")
+    @DeleteMapping("/{id}")
+    fun softDeleteContent(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<GeneratedContentResponse>> {
+        val result = approveContentUseCase.softDelete(id)
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 

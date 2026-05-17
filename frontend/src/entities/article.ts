@@ -27,6 +27,7 @@ export interface Article {
   publishedBy: 'AUTO' | 'SEMI_AUTO' | 'MANUAL';
   feedScore: number;
   disclosureDetail?: DisclosureDetail | null;
+  researchDetail?: ResearchDetail | null;
 }
 
 /** 정렬 옵션 */
@@ -48,6 +49,20 @@ export interface DisclosureDetail {
   disclosureType: string | null;
   filingDate: string | null;
   reporterName: string | null;
+  stockCode: string | null;
+  stockName: string | null;
+}
+
+/**
+ * 증권사 리서치 상세 정보 (백엔드 ResearchDetailResponse DTO와 동일)
+ * - article.contentType === 'RESEARCH' 일 때만 채워짐
+ */
+export interface ResearchDetail {
+  securitiesFirm: string | null;
+  analystName: string | null;
+  targetPrice: number | null;
+  investmentOpinion: string | null;
+  reportDate: string | null;
   stockCode: string | null;
   stockName: string | null;
 }

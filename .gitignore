@@ -106,3 +106,15 @@ docker-compose.local.yml
 *.orig
 tmp/
 temp/
+
+# ===== 자기 점검(Self-review) 노트 (개인용, 커밋 금지) =====
+run_self/
+
+# ===== MCP 설정 (DB 비밀번호 포함, 커밋 금지) =====
+.cursor/mcp.json
+!.cursor/mcp.example.json
+
+# MCP 래퍼 셸 (개인 환경 의존 — 절대경로/fallback 비번 포함, 커밋 금지)
+.cursor/mcp-bin/
+
+

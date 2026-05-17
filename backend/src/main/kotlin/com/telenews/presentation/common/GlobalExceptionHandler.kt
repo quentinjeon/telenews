@@ -40,6 +40,7 @@ class GlobalExceptionHandler {
             is DomainException.ThemeAlreadyExists,
             is DomainException.ThemeSlugAlreadyExists,
             is DomainException.CategoryRuleAlreadyExists,
+            is DomainException.CategoryRuleStillActive,
             is DomainException.WatchlistAlreadyExists,
             is DomainException.UserAlreadyExists,
             is DomainException.ContentJobAlreadyRunning -> HttpStatus.CONFLICT

@@ -4,7 +4,7 @@ import { Search, Menu, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useArticleFilterStore } from '@/features/articles/stores/articleFilterStore';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { Sidebar } from './Sidebar';
@@ -13,13 +13,17 @@ import Link from 'next/link';
 export const Header = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [localKeyword, setLocalKeyword] = useState('');
-  const { setKeyword } = useArticleFilterStore();
+  const setKeyword = useArticleFilterStore((s) => s.setKeyword);
+  const storeKeyword = useArticleFilterStore((s) => s.keyword);
   const debouncedKeyword = useDebounce(localKeyword, 400);
 
-  // 디바운스된 키워드가 변경되면 스토어 업데이트
-  if (debouncedKeyword !== useArticleFilterStore.getState().keyword) {
-    setKeyword(debouncedKeyword);
-  }
+  // handoff §4.2 followup-header-search — React 19 SSR/Concurrent 안전:
+  // 렌더 본문에서 setState 호출 금지, 부수효과는 useEffect 로 격리한다.
+  useEffect(() => {
+    if (debouncedKeyword !== storeKeyword) {
+      setKeyword(debouncedKeyword);
+    }
+  }, [debouncedKeyword, storeKeyword, setKeyword]);
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

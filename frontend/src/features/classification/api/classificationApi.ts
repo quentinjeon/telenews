@@ -59,10 +59,19 @@ export const classificationApi = {
 
   // ===== 분류 실행 =====
 
-  /** 미분류 기사 일괄 분류 */
+  /** 미분류 기사 일괄 분류 (DRAFT 중 분류 안 된 것만) */
   classifyUnclassified: () =>
     apiClient
       .post<ApiResponse<ClassificationResult>>('/api/v1/admin/classification/classify')
+      .then((res) => res.data),
+
+  /**
+   * 전체 기사 재분류 (백필) — 발행 포함 모든 상태 대상
+   * handoff §4.2 followup-cls2 / CLS-004
+   */
+  reclassifyAll: () =>
+    apiClient
+      .post<ApiResponse<ClassificationResult>>('/api/v1/admin/classification/reclassify-all')
       .then((res) => res.data),
 
   /** 단일 기사 분류 */

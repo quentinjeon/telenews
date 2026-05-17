@@ -5,15 +5,18 @@ alwaysApply: true
 
 # 🗄️ DB-LITE 규칙
 
+> 최종 갱신: 2026-05-17 — V10~V24 반영 + 신규 도메인(임베딩/클러스터/콘텐츠 생성/프롬프트/피드 자동발행/하이브리드 분류) 규칙 추가.  
+> 본 규칙 위반 시 `backend/src/test/kotlin/com/telenews/eval/DB_CLEAN_ARCH_AUDIT.md` 의 권고에 따라 마이그레이션/리팩터링을 진행한다.
+
 ## 기본 규칙
 
 - 모든 테이블은 snake_case 네이밍 사용.
-- 상태값이 있는 모든 엔티티는 ENUM 컬럼으로 관리한다.
-- created_at, updated_at 타임스탬프 컬럼은 모든 테이블에 필수.
+- 상태값이 있는 모든 엔티티는 ENUM 컬럼으로 관리한다 (VARCHAR + Application 레이어 enum 매핑).
+- created_at, updated_at 타임스탬프 컬럼은 모든 테이블에 필수. **단, "불변 로그 테이블 규칙" 및 "단일행 설정 테이블 규칙" 의 화이트리스트는 예외.**
 - 외래키 관계는 명시적 FK 제약으로 정의한다.
 - 인덱스는 자주 조회되는 컬럼에 반드시 생성한다.
-- DB 마이그레이션은 Flyway로 관리하며, V{번호}__{설명}.sql 형식을 따른다.
-- 도메인 엔티티(순수 Kotlin)와 JPA 엔티티(@Entity)는 반드시 분리한다.
+- DB 마이그레이션은 Flyway로 관리하며, V{번호}__{설명}.sql 형식을 따른다. **V 번호는 LOCK.md 의 DEV-DB lane 에서 직렬 할당.**
+- 도메인 엔티티(순수 Kotlin)와 JPA 엔티티(@Entity)는 반드시 분리한다. JPA 엔티티는 `infrastructure/persistence/**` 에만 위치하며, 도메인 패키지에 `jakarta.persistence`/`org.springframework.data`/`org.hibernate` import 금지 (ArchUnit 검사).
 - 대량 데이터 처리는 배치/페이징으로 처리하고 단건 반복 쿼리를 피한다.
 - 비동기 작업의 상태는 반드시 DB에 기록하여 추적 가능하게 한다.
 - 삭제는 soft delete를 우선 검토한다.
@@ -23,52 +26,169 @@ alwaysApply: true
 > PRD v1.3.0 기준 — 모든 콘텐츠(뉴스, 공시, 리서치)는 `articles` 테이블에 통합 저장
 
 - **단일 콘텐츠 테이블 원칙**: 모든 콘텐츠 유형(NEWS, DISCLOSURE, RESEARCH)은 `articles` 테이블에 저장하고 `content_type` 컬럼으로 구분한다.
-- **Extension 테이블 패턴**: 유형별 전용 필드는 1:1 FK로 연결된 확장 테이블(`disclosure_details`, `research_details`)에 저장한다. 피드 목록에서는 `articles`만으로 충분하고, 상세 페이지에서만 LEFT JOIN으로 확장 데이터를 조회한다.
-- **AI 파이프라인 단일화**: AI 요약/분류/태깅은 `articles` 테이블 하나만 대상으로 수행한다. 유형별로 별도 파이프라인을 만들지 않는다.
-- **기존 매핑 테이블 재사용**: `article_themes`, `article_stock_tags`, `category_rules`는 모든 content_type에 공통으로 적용한다.
-- **분류 규칙 content_type 필터**: `category_rules` 테이블에 `content_type` 컬럼을 추가하여 유형별 규칙을 구분한다 (예: NEWS 전용 규칙, DISCLOSURE 전용 규칙, ALL 규칙).
+- **Extension 테이블 패턴**: 유형별 전용 필드는 1:1 FK로 연결된 확장 테이블에 저장한다.
+  - 현재 등록된 1:1 확장 테이블: `disclosure_details` (V10/V12, 공시 메타+영향도), `research_details` (V12, 리서치 메타), `disclosure_summaries` (V22, 공시 AI 1줄 요약), `article_embeddings` (V22, 임베딩 벡터).
+  - 1:1 확장 테이블은 **`article_id BIGINT PRIMARY KEY` + `ON DELETE CASCADE`** 패턴을 강제한다.
+  - 피드 목록 조회 시 LEFT JOIN 없이 `articles` 만으로 충분해야 하며, 상세 페이지에서만 확장 데이터를 가져온다.
+- **AI 파이프라인 단일화**: AI 요약/분류/태깅은 `articles` 테이블 하나만 대상으로 수행한다.
+- **기존 매핑 테이블 재사용**: `article_themes`, `article_stock_tags`, `category_rules` 는 모든 content_type 에 공통 적용.
+- **분류 규칙 content_type 필터**: `category_rules.content_type` 컬럼으로 NEWS/DISCLOSURE/RESEARCH/ALL 구분 (V10 적용 완료).
+- **콘텐츠 출처 추적**: `articles.content_source` 컬럼으로 수집 출처(RSS_FEED/CONTENT_ENCODED/WEB_SCRAPED/PAYWALL/SCRAPE_FAILED/LEGACY) 구분 (V18).
+- **랭킹/조회수 컬럼**: `articles.view_count`, `feed_score`, `published_by` 는 피드 자동 발행/랭킹용 (V21).
+- **클러스터링 컬럼**: `articles.cluster_id`, `embedding_status` 는 임베딩/클러스터링 파이프라인 상태 추적용 (V22).
+- **하이브리드 분류 컬럼**: `articles.category_confidence`, `classified_by`, `classified_at` 은 하이브리드 분류 추적용 (V24).
 
 ## 중복 방지 규칙
 
 - URL + `content_hash`(SHA-256) 기반 중복 수집을 방지한다.
-- `content_hash`는 `articles` 테이블에 UNIQUE 제약으로 설정한다.
-- DART 공시는 `dart_rcept_no`(접수번호)로 추가 중복 방지한다.
+- `content_hash` 는 `articles` 테이블에 **UNIQUE 제약**으로 설정한다. (현재 V10 은 INDEX만 — `V27` 에서 비파괴 UNIQUE 승격 시도)
+- DART 공시는 `dart_rcept_no`(접수번호) 로 추가 중복 방지 (UNIQUE 제약 권장 — `V27` 에서 비파괴 승격 시도).
+- 텔레그램 메시지는 `(channel_id, telegram_message_id)` 복합 UNIQUE (V1).
+- 임베딩은 `article_id` PRIMARY KEY 로 중복 방지.
 
 ## JSON 컬럼 사용 규칙
 
-- `keywords`, `ai_key_figures`, `factors`, `signal_snapshot` 등 구조화된 배열/객체는 JSON 컬럼을 사용한다.
+- `keywords`, `factors`, `signal_snapshot`, `refined_context`, `content_meta`, `top_keywords`, `condition_json`, `stock_summaries`, `stock_codes` 등 구조화된 배열/객체는 `JSON` 타입 컬럼을 사용한다.
 - JSON 컬럼은 인덱싱이 어려우므로, 자주 필터/정렬하는 값은 별도 컬럼으로 분리한다.
 - JSON 스키마는 Application 레이어에서 검증한다 (DB 레벨 JSON Schema 강제 사용하지 않음).
+- **거대 벡터(임베딩, 클러스터 centroid) 는 LONGTEXT 허용**: `article_embeddings.embedding`, `article_clusters.centroid`, `category_anchors.anchor_embedding`. 이외에는 LONGTEXT 사용 금지하고 `JSON` 타입 사용.
+- 도메인 ↔ JPA 변환 시 Jackson(ObjectMapper) 또는 Hibernate6 `JsonType` 컨버터를 사용한다. **수동 문자열 split 금지** (쉼표 포함 데이터 손상 위험).
+- 공용 `List<String>` JSON 컨버터는 `infrastructure/persistence/common/StringListJsonConverter.kt` 를 사용한다 (2026-05-17 도입). 신규 JSON `List<String>` 컬럼은 `@Convert(converter = StringListJsonConverter::class)` 적용을 기본으로 한다.
+- 현재 통일 완료: `articles.keywords` (2026-05-17 DEV-BE-DOM-AUDIT-004), `stock_news_daily_summary.top_keywords` (2026-05-17 DEV-STAB-PHASE4-001). 미통일: `refined_context`, `factors`, `signal_snapshot`, `stock_codes`, `condition_json`, `stock_summaries` 등 다른 JSON 컬럼 — 컬럼 별 도메인 타입에 맞는 컨버터(`StringListJsonConverter` 또는 새 객체 컨버터)로 후속 슬롯에서 통합 권장.
 
 ## 시계열 데이터 분리 규칙
 
-- 시계열/참조 데이터(`market_flows`, `stock_prices`)는 콘텐츠 테이블(`articles`)과 분리한다.
-- 시계열 데이터는 `(stock_code, trade_date)` 복합 UNIQUE KEY로 관리한다.
+- 시계열/참조 데이터는 콘텐츠 테이블(`articles`)과 분리한다.
+- 현재 시계열 테이블: `stock_prices` (V11), `technical_indicators` (V17), `stock_news_daily_summary` (V11), `market_flows` (Phase 5 예정).
+- 시계열 데이터는 `(stock_code, trade_date)` 또는 `(stock_code, summary_date)` 복합 UNIQUE KEY 로 관리한다.
 - 콘텐츠 피드에 직접 노출하지 않고, 인사이트 엔진/차트 전용으로 사용한다.
+- 시계열 테이블은 보통 INSERT-only 패턴이므로, `created_at` 만 필수이며 `updated_at` 는 가격 보정(OHLCV 재계산) 시에만 사용한다.
 
-## 불변 로그 테이블 규칙
+## 불변 로그 테이블 규칙 (updated_at 면제 화이트리스트)
 
-- `notifications`, `user_decisions`, `daily_briefings`, `stock_insight_history` 등 이벤트성/이력 테이블은 `created_at`만 필수이고, `updated_at`는 비즈니스 요구에 따라 선택적으로 추가한다.
-- 단, 사용자 입력이 수정 가능한 테이블(예: `user_portfolios`, `user_custom_themes`)은 반드시 `updated_at`을 포함한다.
+다음 테이블은 본질적으로 불변(append-only) 또는 단방향 라이프사이클이므로 `updated_at` 컬럼을 강제하지 않는다.
+
+| 테이블 | 적용 마이그레이션 | 이유 |
+|---|---|---|
+| `signal_accuracy_checks` | V15 | 적중률 1회 측정 후 불변 |
+| `agent_signal_factors` | V15 | 시그널 시점 근거 스냅샷 |
+| `agent_conversations` | V17 | 대화 로그 불변 |
+| `daily_briefings` | V17 | 일일 생성 산출물 (재생성 시 새 행) |
+| `notifications` | V17 | 이벤트 불변 (`read_at` 만 별도 갱신) |
+| `user_decisions` | V16 | 의사결정 시점 불변 (`signal_snapshot` 포함) |
+| `article_embeddings` | V22 | 임베딩 1회 생성 (재생성 시 덮어쓰기 또는 model 변경 시 새 행) |
+| `disclosure_summaries` | V22 | AI 1줄 요약 (재생성 시 새 행 권장) |
+| `prompt_dry_run_logs` | V20 | 실행 로그 불변 |
+| `flyway_schema_history` | Flyway 내장 | 마이그레이션 이력 |
+| `article_view_history` | V21 | UPSERT 패턴 — `first_viewed_at` + `last_viewed_at` 사용 |
+
+> ⚠️ 새 테이블이 위 화이트리스트에 속하지 않는다면 **반드시** `created_at` + `updated_at` 둘 다 추가한다.
+
+## 단일행 설정 테이블 규칙
+
+- `feed_settings` (V21) 처럼 key-value 설정 테이블은 `setting_key` UNIQUE + `updated_at` 만 필수, `created_at` 는 생략 가능.
+- 새 설정 테이블은 가능하면 `*_settings` 네이밍 통일.
 
 ## 사용자 개인화 테이블 규칙
 
-- 사용자 관련 테이블(`user_*`)은 반드시 `user_id` FK + CASCADE DELETE로 설정한다.
-- 관심종목(`user_watchlists`)은 종목당 최대 개수 제한을 Application 레이어에서 검증한다 (DB 레벨 트리거 사용 불가).
-- 의사결정 기록(`user_decisions`)의 `signal_snapshot`은 시그널 시점의 스냅샷이므로 불변 저장한다.
+- 사용자 관련 테이블(`user_*`) 은 반드시 `user_id` FK + CASCADE DELETE 로 설정한다.
+- 관심종목(`user_watchlists`) 은 종목당 최대 개수 제한을 Application 레이어에서 검증한다 (DB 레벨 트리거 사용 불가).
+- 의사결정 기록(`user_decisions`) 의 `signal_snapshot` 은 시그널 시점의 스냅샷이므로 불변 저장한다.
+- 사용자 입력이 수정 가능한 테이블(`user_portfolios`, `user_custom_themes` 등)은 반드시 `updated_at` 을 포함한다.
 
-## 현재 마이그레이션 상태
+## Soft Delete 규칙
 
-| 마이그레이션 | 설명 |
-|---|---|
-| V1 | 초기 스키마 (channels, raw_messages, articles) |
-| V2 | 멀티소스 확장 + 큐레이션 + stocks + article_stock_tags |
-| V3 | themes + source_themes + article_themes |
-| V4 | 시드 데이터 (소스 20개 + 테마 12개) |
-| V5 | category_rules + article_themes 확장 (rule_id) |
-| V6 | 분류 규칙 추가 시드 (SOURCE_BASED + KEYWORD) |
-| V7 | 기존 기사 category 일괄 동기화 |
-| V8 | RSS 소스 교체/URL 수정 |
-| V9 | 이데일리→뉴시스 소스 교체 |
-| **V10 (예정)** | **articles.content_type + 인덱스 + disclosure_details + research_details + market_flows + stock_insights** |
-| **V11+ (예정)** | **users + user_watchlists + user_portfolios + notifications + user_decisions + daily_briefings 등** |
+- 신규 테이블에서 삭제 시 추적이 필요한 경우 **`deleted_at TIMESTAMP NULL`** 패턴을 사용한다.
+- 현재 적용: `content_generation_jobs` (V19), `generated_contents` (V19).
+- `articles` 는 상태 머신(`status=ARCHIVED`) 으로 대체. `users` 는 `is_active` 플래그로 대체. — 신규 도입 시에는 `deleted_at` 권장.
+
+## 클러스터링 & 임베딩 규칙 (Phase 4.8+)
+
+- **임베딩 차원**: 현재 표준 1024차원 (Ollama bge-m3). 다른 모델 사용 시 `dimensions` 컬럼으로 구분.
+- **임베딩 저장**: `article_embeddings.embedding` (LONGTEXT, JSON float 배열) — `article_id` PRIMARY KEY.
+- **클러스터 마스터**: `article_clusters` — `centroid` (LONGTEXT JSON float[]), `member_count`, `source_count`, `avg_importance`, `has_trusted_source`, `trending_score`, `status` (PENDING_REVIEW/AUTO_PUBLISHED/PUBLISHED/REJECTED/ARCHIVED).
+- **클러스터 멤버십**: `article_cluster_members` — `(cluster_id, article_id)` UNIQUE, `similarity` 저장.
+- **`articles.cluster_id`** 는 nullable FK (`ON DELETE SET NULL`). 한 기사는 최대 1개 클러스터에 속함.
+- **트렌딩 점수**: `article_clusters.trending_score = log(member_count + 1) * exp(-decay * hours_since_last_update) * source_bonus * trust_bonus` — V23 컬럼.
+- **자동 발행 화이트리스트**: 카테고리 + 신뢰 매체(trusted source) + 평균 중요도 조건 합 → `AUTO_PUBLISHED`. 단일 멤버는 신뢰 매체 + 중요도 0.7 이상.
+- **클러스터 보관**: 마지막 신규 멤버 추가 후 12시간 경과 시 `ARCHIVED` 처리.
+
+## 콘텐츠 생성(Content Factory) 규칙 (Phase 4.5)
+
+- **데이터 흐름**: `articles` → `content_generation_jobs` → `content_job_sources` → `generated_contents`.
+- **소스 스냅샷**: `content_job_sources` 는 선택 당시 `article_title/summary/content_type/category/importance/sentiment/published_at` 을 **모두 스냅샷**으로 보존 (articles 변경 영향 차단).
+- **상태 머신**: `content_generation_jobs.status` = PENDING → REFINING → GENERATING → COMPLETED / FAILED.
+- **콘텐츠 상태**: `generated_contents.status` = DRAFT → APPROVED / PUBLISHED / REJECTED.
+- **편집 보존**: `generated_contents.edited_body` 가 있으면 그것을 사용, 없으면 `content_body` 사용. `is_edited` 플래그 동기화.
+- **Soft Delete**: 두 테이블 모두 `deleted_at` 적용.
+
+## 프롬프트 템플릿 관리 규칙 (Phase 4.6)
+
+- **버전 불변성**: `prompt_templates` 수정 시 기존 행을 변경하지 않고 새 버전 INSERT. 같은 `template_key` 내에서 `version` 은 단조 증가, `is_active=TRUE` 인 행은 키당 최대 1개.
+- **활성화 정책**: 신규 버전 활성화 시 동일 key 의 기존 행을 모두 `is_active=FALSE` 로 변경(트랜잭션 1회).
+- **롤백**: 이전 버전을 활성화 = 해당 버전 내용을 복사한 새 버전 INSERT (또는 단순 is_active 토글, 운영 정책에 따라 결정).
+- **드라이런 로그**: `prompt_dry_run_logs` 는 불변 — 일일 횟수 제한(20회/관리자) Application 레이어에서 검증.
+
+## 피드 자동 발행 규칙 (Phase 4.7)
+
+- **발행 규칙 평가**: `publish_rules.condition_json` 을 priority 오름차순으로 평가 후 AND 결합.
+- **열람 카운트 UPSERT**: `article_view_history` 는 `(article_id, viewer_id)` UNIQUE 로 UPSERT. `view_count` 는 단조 증가, `last_viewed_at` 만 매번 갱신. `first_viewed_at` 는 INSERT 시점만 기록.
+- **articles.view_count 동기화**: 열람 기록 시 articles 의 `view_count` 도 즉시 +1 (별도 컬럼이지만 빠른 조회용 캐시).
+- **publishedBy 컬럼**: AUTO / SEMI_AUTO / MANUAL 3가지로 발행 주체 구분.
+
+## 하이브리드 분류 규칙 (Phase 4.9)
+
+- **anchor 임베딩**: `category_anchors` 는 카테고리별 1행, `anchor_text` 입력으로 bge-m3 임베딩 생성 → `anchor_embedding` 저장.
+- **점수 가중치 합**: `keyword_weight + embedding_weight + source_weight + ai_weight` 는 합 = 1.0 권장 (Application 레이어 검증).
+- **점수 이력**: `article_category_scores` 는 디버그/저신뢰 추적용. 13개 카테고리 × 모든 분류 대상 기사 → 부피 큼 → 정기 파티셔닝/아카이브 정책 필요 (현재 미적용).
+- **classified_by ENUM**: RULE / EMBEDDING / HYBRID / AI / ADMIN_MANUAL / NONE.
+
+## 현재 마이그레이션 상태 (Flyway V1 ~ V24, 24개)
+
+| V | 설명 | 주요 변경 |
+|---|---|---|
+| V1 | 초기 스키마 | `channels`, `raw_messages`, `articles` |
+| V2 | 멀티소스 + 큐레이션 + 종목 | `articles.source_type/reviewed_*/reject_reason/editor_note`, `stocks`, `article_stock_tags` |
+| V3 | 테마 시스템 | `themes`, `source_themes`, `article_themes` |
+| V4 | 시드 데이터 | RSS 소스 20 + 테마 12 + N:M 매핑 |
+| V5 | 분류 규칙 | `category_rules`, `article_themes.rule_id` |
+| V6 | 분류 규칙 시드 | KEYWORD/SOURCE_BASED 30개 |
+| V7 | 카테고리 백필 | `articles.category` ← `article_themes.slug` |
+| V8 | RSS 소스 교체 | SBS→MoneyToday 등 |
+| V9 | 이데일리→뉴시스 | 소스 1건 교체 |
+| **V10** | **통합 콘텐츠 모델** | `articles.content_type/content_hash` + `disclosure_details` + `category_rules.content_type` + `stocks.dart_corp_code` |
+| **V11** | 종목 차트×뉴스 | `stock_prices`, `stock_news_daily_summary` |
+| **V12** | 공시 영향도 + 리서치 | `disclosure_details.impact_level/direction`, `research_details` |
+| **V13** | 종목 시드 | 한국 15 + 미국 10 |
+| **V14** | 더미 주가 (운영 전 정리 필요) | 5종목 × 60일 |
+| **V15** | 사용자 + 시그널 | `users`, `agent_signals`, `agent_signal_factors`, `signal_accuracy_checks` |
+| **V16** | 개인화 | `user_portfolios`, `user_decisions`, `user_watchlists` |
+| **V17** | 지표 + 브리핑 + 알림 | `technical_indicators`, `daily_briefings`, `notifications`, `agent_conversations` |
+| **V18** | 전문 수집 고도화 | `articles.rss_description/full_content/content_source/content_length`, `channel_scrape_configs` |
+| **V19** | 콘텐츠 생성 시스템 | `content_generation_jobs`, `content_job_sources`, `generated_contents` |
+| **V20** | 프롬프트 관리 | `prompt_templates`, `prompt_dry_run_logs` + 8개 시드 |
+| **V21** | 뉴스피드 자동 발행 | `articles.view_count/published_by/feed_score`, `article_view_history`, `publish_rules`, `feed_settings` |
+| **V22** | 클러스터링 | `article_embeddings`, `article_clusters`, `article_cluster_members`, `disclosure_summaries`, `articles.cluster_id/embedding_status` + 신규 테마 |
+| **V23** | 클러스터 트렌딩 | `article_clusters.trending_score` |
+| **V24** | 하이브리드 분류 | `category_anchors`, `article_category_scores`, `articles.category_confidence/classified_by/classified_at` |
+
+## 예정 마이그레이션 (Planning Only — 본 규칙과 동시에 머지된 `DB_CLEAN_ARCH_AUDIT.md` 참조)
+
+| V | 목적 | 우선순위 | 핵심 작업 |
+|---|---|---|---|
+| **V25 (점유 중)** | 시그널 적중률 인프라 | — | LOCK.md `DEV-BE-INF-005` (agent-golf) 점유 — 본 규칙 범위 외 |
+| **V26 (작성됨)** | **시그널 적중률 outcome 컬럼** | P0 🔴 | `signal_accuracy_checks` 에 `outcome`, `evaluated_on` 컬럼 + `is_accurate` 백필 (DEV-BE-INF-005 agent-golf) |
+| **V27 (작성됨)** | **데이터 정합성 강화** (V25→V26 → V27 로 직렬 이양 — DEV-STAB-PHASE4-001) | P0 🔴 | `articles.content_hash` UNIQUE 승격, `disclosure_details.dart_rcept_no` UNIQUE 승격. **비파괴 (중복 발견 시 SKIP + 경고)**. 운영 적용 전 staging 에서 중복 행 정리 필수. |
+| **V28 (예정)** | Phase 5 사용자 커스텀/수급/인사이트 | P1 🟡 | `user_custom_themes`, `market_flows`, `stock_insights`, `stock_insight_history` 신설 |
+| **V29 (예정)** | KIND/증권사 리서치 시드 | P2 🟢 | 소스 시드 확장 (테이블 변경 없음) |
+| **V29 (예정)** | 더미 데이터 정리 | P1 🟡 (운영 진입 시) | V14 의 SEED 주가 정리 |
+
+> ⚠️ **V 번호 충돌 방지**: 새 마이그레이션 작성 전 반드시 `LOCK.md` 의 `DEV-DB` lane 을 잠금 처리한 뒤 마지막 V 번호 + 1 사용. 한 번에 1개 V 만 직렬로 진행.
+
+## 운영 점검 체크리스트 (마이그레이션 이후)
+
+1. `SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 10;` — 모든 success=1.
+2. `idx_articles_content_hash` UNIQUE 여부: `SHOW INDEX FROM articles WHERE Key_name='idx_articles_content_hash' OR Key_name='uk_articles_content_hash';`
+3. 도메인 ↔ JPA 컬럼 동기화: `Article.kt` 와 `ArticleEntity.kt` diff 확인 (V22, V24 추가 컬럼 누락 여부).
+4. ArchUnit 테스트 통과: `./gradlew test --tests ArchitectureTest`.
+5. Hibernate `ddl-auto=validate` 부팅 성공 (스키마 vs 엔티티 불일치 시 부팅 실패).

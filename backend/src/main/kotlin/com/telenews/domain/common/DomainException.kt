@@ -71,6 +71,12 @@ sealed class DomainException(
     class CategoryRuleAlreadyExists(name: String) :
         DomainException("이미 등록된 분류 규칙입니다: $name", "CATEGORY_RULE_ALREADY_EXISTS")
 
+    class CategoryRuleStillActive(id: Long) :
+        DomainException(
+            "활성 상태의 분류 규칙은 삭제할 수 없습니다. 먼저 비활성화하세요. (id=$id)",
+            "CATEGORY_RULE_STILL_ACTIVE",
+        )
+
     // User 관련 예외
     class UserNotFound(id: Long) :
         DomainException("사용자를 찾을 수 없습니다: $id", "USER_NOT_FOUND")

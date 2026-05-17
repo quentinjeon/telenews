@@ -1,7 +1,7 @@
 package com.telenews.infrastructure.ai.embedding
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.telenews.domain.embedding.EmbeddingPort
+import com.telenews.application.embedding.port.EmbeddingPort
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders

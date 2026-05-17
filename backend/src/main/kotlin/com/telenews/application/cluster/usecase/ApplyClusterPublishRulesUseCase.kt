@@ -47,16 +47,30 @@ class ApplyClusterPublishRulesUseCase(
         val clusters = clusterRepository.findActiveClusters(ContentType.NEWS, since)
             .take(batchSize)
 
-        if (clusters.isEmpty()) return Result(0, 0, 0, 0)
+        if (clusters.isEmpty()) {
+            log.info("자동발행 후보 클러스터 없음 (12시간 윈도우 + PENDING_REVIEW + NEWS)")
+            return Result(0, 0, 0, 0)
+        }
 
         var autoPublished = 0
         var skipped = 0
         var articlesPublished = 0
+        // 스킵 사유 카운터 (운영 진단용 — 어디서 막히는지 즉시 식별)
+        val skipReasons = mutableMapOf(
+            "non_whitelist_category" to 0,
+            "non_pending_status" to 0,
+            "members_below_threshold" to 0,
+            "no_trusted_source" to 0,
+            "low_avg_importance" to 0,
+            "single_member_low_importance" to 0,
+        )
 
         for (cluster in clusters) {
             try {
                 if (!cluster.isEligibleForAutoPublish()) {
                     skipped++
+                    val reason = diagnoseSkipReason(cluster)
+                    skipReasons[reason] = (skipReasons[reason] ?: 0) + 1
                     continue
                 }
                 val updated = cluster.autoPublish()
@@ -77,12 +91,40 @@ class ApplyClusterPublishRulesUseCase(
 
         log.info("클러스터 자동 발행 결과 — 평가={}, 자동발행={}, 스킵={}, 기사발행={}",
             clusters.size, autoPublished, skipped, articlesPublished)
+        if (skipped > 0) {
+            log.info("클러스터 스킵 사유 분포 — {}", skipReasons.filter { it.value > 0 })
+        }
         return Result(
             evaluated = clusters.size,
             autoPublished = autoPublished,
             skipped = skipped,
             articlesPublished = articlesPublished,
         )
+    }
+
+    /**
+     * isEligibleForAutoPublish() == false 인 클러스터의 구체적 원인 진단.
+     * 도메인 객체에 동일 로직이 캡슐화돼 있어 여기서는 *동일 조건을 다시 평가*하여 사유만 분류한다.
+     */
+    private fun diagnoseSkipReason(cluster: ArticleCluster): String {
+        if (!cluster.category.isAutoPublishWhitelist()) return "non_whitelist_category"
+        if (cluster.status != ClusterStatus.PENDING_REVIEW) return "non_pending_status"
+        val multiMemberOk = cluster.memberCount >= ArticleCluster.MIN_MEMBERS_FOR_AUTO &&
+            cluster.hasTrustedSource &&
+            cluster.avgImportance >= ArticleCluster.MIN_AVG_IMPORTANCE
+        val singleMemberOk = cluster.memberCount == 1 &&
+            cluster.hasTrustedSource &&
+            cluster.avgImportance >= ArticleCluster.SINGLE_MEMBER_IMPORTANCE_THRESHOLD
+        if (multiMemberOk || singleMemberOk) return "non_pending_status" // 안전 폴백
+        return when {
+            !cluster.hasTrustedSource -> "no_trusted_source"
+            cluster.memberCount < ArticleCluster.MIN_MEMBERS_FOR_AUTO &&
+                cluster.avgImportance < ArticleCluster.SINGLE_MEMBER_IMPORTANCE_THRESHOLD ->
+                "single_member_low_importance"
+            cluster.memberCount < ArticleCluster.MIN_MEMBERS_FOR_AUTO -> "members_below_threshold"
+            cluster.avgImportance < ArticleCluster.MIN_AVG_IMPORTANCE -> "low_avg_importance"
+            else -> "members_below_threshold"
+        }
     }
 
     /**

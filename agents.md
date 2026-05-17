@@ -215,7 +215,7 @@ cd frontend && npm install && npm run dev
 | **Phase 2.9** | ✅ 완료 | PRD v1.3.0 설계 (통합 콘텐츠 모델 + 개인화/의사결정 루프) + 개발 규칙 최신화 |
 | **Phase 3** | ✅ 완료 | 통합 콘텐츠 모델 구현 (content_type + ContentTypeFilter UI) + DART 공시 수집 |
 | **Phase 3.5** | ✅ 완료 | 종목 차트×뉴스 분석 (캔들 차트 + 날짜별 뉴스 매핑 + Yahoo Finance 주가 수집) |
-| **Phase 4** | 🔧 진행 중 | 에이전트 기반 트레이딩 시스템 (NewsAgent, ChartAgent, PortfolioAgent, SignalAggregator) |
+| **Phase 4** | 🔧 진행 중 | 에이전트 기반 트레이딩 시스템 (NewsAgent, ChartAgent, PortfolioAgent, SignalAggregator) — ⚠️ **사용자 테이블(`users`, `user_watchlists`, `user_portfolios`, `user_decisions`, `agent_conversations`, `signal_accuracy_checks`)은 스키마(V15~V17, V26)만 적용되어 있고 데이터 0건. Phase 4 사용자 시스템 출시까지 "예약 상태"임을 명시.** (2026-05-18 MCP 6관점 진단 결과 P2-4) |
 | **Phase 4.5** | ✅ 완료 | AI 콘텐츠 생성 시스템 (contents-make) — 수집 데이터 → 트위터/블로그 자동 생성 |
 | **Phase 4.6** | ✅ 완료 | AI 프롬프트 템플릿 관리 시스템 — 배포 없이 프롬프트 편집/버전관리/드라이런 |
 | **Phase 4.7** | ✅ 완료 | 뉴스피드 자동 발행 + 열람 히스토리 시스템 (PRD newsfeed-auto-publish-prd.md) |
@@ -223,6 +223,8 @@ cd frontend && npm install && npm run dev
 | **Hotfix 2026-05-17** | ✅ 완료 | RSS 수집 hang 버그 수정 (@Transactional 범위 분리 + Job 30분 타임아웃) + DART API Key .env 동기화 |
 | **Phase 4.8** | ✅ 완료 | 클러스터링 + 트렌딩 시스템 (bge-m3 임베딩, Online Greedy Threshold, trending_score) |
 | **Phase 4.9** | 🔧 진행 중 | 하이브리드 카테고리 분류 시스템 (KEYWORD + EMBEDDING + 가중치 + 신뢰도, OTHERS ≤ 15% 목표) |
+| **Stabilization 2026-05-17 (1차)** | ✅ 완료 | Audit 후속 + Phase 4 운영 진입 안정화 (4건) — V26 파일명 충돌 해소 (V26 signal_accuracy 유지 + V27 enforce_dedup_uniqueness rename) / AgentType enum FE-BE 통일(AGGREGATED) / SignalAggregator 가중 평균 수식 수정 / StringListJsonConverter 확장(top_keywords). PRD `20260517-phase4-stabilization-prd.md` / `DEV-STAB-PHASE4-001`. |
+| **Stabilization 2026-05-17 (2차)** | ✅ 완료 | 핸드오프 후속 13건 일괄 (`DEV-STAB-PHASE4-002`) — **보안**: JWT_SECRET placeholder → 48자 random. **P1 6건**: 활성 분류 규칙 삭제 차단(BE+FE), DryRunPrompt Ollama@Primary 라우팅, RESEARCH 상세 섹션(FE+BE), 어드민 주가 API 명세 통일, Step1SourceSelect 다음 버튼 disabled 연결 + zustand 캡처 버그 해소, ManualSourceSelector 기사 ID 직접 입력 폼. **P2 6건**: 전체 재분류 FE 트리거(useReclassifyAll), 검색 API GET 명세 통일, Header.tsx setState→useEffect, /news-by-date 명세 통일, 콘텐츠 편집 PUT+PATCH 양쪽 + Soft Delete API 신설, StockTimeline @deprecated 표기. 핸드오프 후속 잔여 **0건**. |
 | **Phase 5** | 📋 예정 | 증권사 리서치 + 시장 수급 + 의사결정 기록 + 일일 브리핑 |
 | **Phase 6** | 📋 예정 | 성능 최적화 (Kafka, Redis 캐시) + CI/CD + AWS 배포 |
 | **Phase 7** | 📋 예정 | MiroFish 연동 준비 (지식 그래프, 멀티 에이전트 시뮬레이션) |
@@ -434,7 +436,7 @@ cd frontend && npm install && npm run dev
 - [x] 백엔드: V15 마이그레이션 — users + agent_signals + agent_signal_factors + signal_accuracy_checks 테이블
 - [x] 백엔드: V16 마이그레이션 — user_portfolios + user_decisions + user_watchlists 테이블
 - [x] 백엔드: V17 마이그레이션 — daily_briefings + technical_indicators + agent_conversations + notifications 테이블
-- [x] 백엔드: AgentType enum (NEWS_AGENT, CHART_AGENT, PORTFOLIO_AGENT, AGGREGATOR)
+- [x] 백엔드: AgentType enum (NEWS_AGENT, CHART_AGENT, PORTFOLIO_AGENT, AGGREGATED) — 프론트엔드 `AgentType` literal union 과 일치 (DEV-STAB-PHASE4-001)
 - [x] 백엔드: SignalType enum (STRONG_BUY, BUY, HOLD, SELL, STRONG_SELL) + fromScore() 자동 결정
 - [x] 백엔드: FactorType enum (NEWS_SENTIMENT, NEWS_IMPORTANCE, NEWS_DENSITY 등 13종)
 - [x] 백엔드: AgentSignal 도메인 엔티티 + AgentSignalRepository 포트

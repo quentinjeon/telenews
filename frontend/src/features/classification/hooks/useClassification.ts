@@ -129,6 +129,31 @@ export const useClassifyUnclassified = () => {
   });
 };
 
+/**
+ * 전체 기사 재분류 (백필) — 발행 포함 모든 상태 대상
+ * handoff §4.2 followup-cls2 / CLS-004
+ */
+export const useReclassifyAll = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: classificationApi.reclassifyAll,
+    onSuccess: (response) => {
+      const result = response.data;
+      if (result) {
+        toast.success(
+          `전체 재분류 완료: ${result.classified}건 분류, ${result.unclassified}건 미분류 (총 ${result.totalProcessed}건)`,
+        );
+      } else {
+        toast.success('전체 재분류가 완료되었습니다');
+      }
+      queryClient.invalidateQueries({ queryKey: classificationKeys.stats() });
+      queryClient.invalidateQueries({ queryKey: ['curation'] });
+      queryClient.invalidateQueries({ queryKey: ['articles'] });
+    },
+    onError: () => toast.error('전체 재분류에 실패했습니다'),
+  });
+};
+
 /** 단일 기사 분류 */
 export const useClassifyArticle = () => {
   const queryClient = useQueryClient();

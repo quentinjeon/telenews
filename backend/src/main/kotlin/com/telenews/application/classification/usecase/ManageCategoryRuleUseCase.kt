@@ -161,8 +161,12 @@ class ManageCategoryRuleUseCase(
      */
     @Transactional
     fun deleteRule(id: Long) {
-        categoryRuleRepository.findById(id)
+        val rule = categoryRuleRepository.findById(id)
             ?: throw DomainException.CategoryRuleNotFound(id)
+        // 운영 사고 방지 — 활성 규칙은 비활성화 후 삭제하도록 강제 (CLS-003 / handoff §4.1 followup-cls)
+        if (rule.isActive) {
+            throw DomainException.CategoryRuleStillActive(id)
+        }
         categoryRuleRepository.deleteById(id)
     }
 

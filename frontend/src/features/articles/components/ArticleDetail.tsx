@@ -213,6 +213,64 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
         </Card>
       )}
 
+      {/* 리서치 상세 정보 (RESEARCH 타입일 때) — handoff §4.1 followup-research-section */}
+      {article.contentType === 'RESEARCH' && article.researchDetail && (
+        <Card className="mb-6 border-purple-200 bg-purple-50/50">
+          <CardContent className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-purple-700">
+              📊 리서치 상세 정보
+            </h2>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {article.researchDetail.securitiesFirm && (
+                <div>
+                  <span className="text-xs text-muted-foreground">증권사</span>
+                  <p className="text-sm font-medium">{article.researchDetail.securitiesFirm}</p>
+                </div>
+              )}
+              {article.researchDetail.analystName && (
+                <div>
+                  <span className="text-xs text-muted-foreground">애널리스트</span>
+                  <p className="text-sm font-medium">{article.researchDetail.analystName}</p>
+                </div>
+              )}
+              {article.researchDetail.investmentOpinion && (
+                <div>
+                  <span className="text-xs text-muted-foreground">투자 의견</span>
+                  <p className="text-sm font-medium">{article.researchDetail.investmentOpinion}</p>
+                </div>
+              )}
+              {article.researchDetail.targetPrice !== null && article.researchDetail.targetPrice !== undefined && (
+                <div>
+                  <span className="text-xs text-muted-foreground">목표가</span>
+                  <p className="text-sm font-medium">
+                    {article.researchDetail.targetPrice.toLocaleString()}원
+                  </p>
+                </div>
+              )}
+              {article.researchDetail.reportDate && (
+                <div>
+                  <span className="text-xs text-muted-foreground">리포트 일자</span>
+                  <p className="text-sm font-medium">{article.researchDetail.reportDate}</p>
+                </div>
+              )}
+              {(article.researchDetail.stockCode || article.researchDetail.stockName) && (
+                <div className="sm:col-span-2">
+                  <span className="text-xs text-muted-foreground">대상 종목</span>
+                  <p className="text-sm font-medium">
+                    {article.researchDetail.stockName ?? ''}
+                    {article.researchDetail.stockCode && (
+                      <span className="ml-1 text-muted-foreground">
+                        ({article.researchDetail.stockCode})
+                      </span>
+                    )}
+                  </p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* 키워드 */}
       {article.keywords.length > 0 && (
         <div className="mb-6">

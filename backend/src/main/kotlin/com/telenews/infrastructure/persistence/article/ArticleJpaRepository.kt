@@ -222,7 +222,10 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
     @Modifying
     @Transactional
     @Query("UPDATE ArticleEntity a SET a.embeddingStatus = :status WHERE a.id = :articleId")
-    fun updateEmbeddingStatus(@Param("articleId") articleId: Long, @Param("status") status: String): Int
+    fun updateEmbeddingStatus(
+        @Param("articleId") articleId: Long,
+        @Param("status") status: com.telenews.domain.embedding.EmbeddingStatus,
+    ): Int
 
     /**
      * 클러스터 ID 업데이트

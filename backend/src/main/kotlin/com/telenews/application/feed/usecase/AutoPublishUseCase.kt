@@ -38,6 +38,15 @@ class AutoPublishUseCase(
             "클러스터 기반 자동 발행 — 평가={}, 자동발행 클러스터={}, 스킵={}, 발행 기사={}",
             result.evaluated, result.autoPublished, result.skipped, result.articlesPublished,
         )
+        // 진단 힌트 — 0건 자동발행이 지속되면 보통 임베딩/클러스터 백로그 문제이다.
+        if (result.evaluated == 0) {
+            log.warn(
+                "자동 발행 후보 0건 — 임베딩/클러스터링 백로그 확인 필요. " +
+                    "(1) articles.embedding_status='PENDING' 비율 점검 " +
+                    "(2) article_clusters status='PENDING_REVIEW' 개수 점검 " +
+                    "(3) RSS NEWS_OUTLET 기사가 SUMMARIZED 상태로 충분히 쌓였는지 점검",
+            )
+        }
         return AutoPublishResult(
             published = result.articlesPublished,
             skipped = result.skipped,

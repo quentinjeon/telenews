@@ -361,7 +361,7 @@
 | 항목 | 설명 |
 |------|------|
 | **타입** | `enum class AgentType(val displayName: String, val weight: Double)` |
-| **값** | NEWS_AGENT("뉴스 에이전트", 0.35), CHART_AGENT("차트 에이전트", 0.40), PORTFOLIO_AGENT("포트폴리오 에이전트", 0.25), AGGREGATOR("시그널 통합기", 1.0) |
+| **값** | NEWS_AGENT("뉴스 에이전트", 0.35), CHART_AGENT("차트 에이전트", 0.40), PORTFOLIO_AGENT("포트폴리오 에이전트", 0.25), AGGREGATED("종합 시그널", 1.0) — 프론트엔드 `AgentType` literal union 과 일치 (DEV-STAB-PHASE4-001 통일) |
 | **메서드** | `fromString(value)` — 문자열 → enum 변환 (기본값 NEWS_AGENT) |
 
 ### SignalType.kt ✅
@@ -379,7 +379,7 @@
 | **타입** | `data class AgentSignal` |
 | **핵심 필드** | `id`, `stockCode`, `agentType`, `signalType`, `score`, `confidence`, `rationale`, `sessionId`, `userId`, `dataWindowStart`, `dataWindowEnd`, `isAccuracyChecked`, `generatedAt`, `expiresAt`, `createdAt` |
 | **팩토리 메서드** | `create(stockCode, agentType, score, confidence, rationale, ...)` — 시그널 생성 |
-| | `createAggregated(stockCode, score, confidence, rationale, ...)` — AGGREGATOR 통합 시그널 생성 |
+| | `createAggregated(stockCode, score, confidence, rationale, ...)` — AGGREGATED 통합 시그널 생성 |
 | **불변 규칙** | `score` -100.0~+100.0, `confidence` 0.0~1.0 |
 
 ### SignalFactor.kt ✅

@@ -33,7 +33,7 @@ const AGENT_ICON: Record<AgentType, typeof Newspaper> = {
   NEWS_AGENT: Newspaper,
   CHART_AGENT: BarChart3,
   PORTFOLIO_AGENT: Briefcase,
-  AGGREGATOR: Bot,
+  AGGREGATED: Bot,
 };
 
 /** 시그널 방향 아이콘 */

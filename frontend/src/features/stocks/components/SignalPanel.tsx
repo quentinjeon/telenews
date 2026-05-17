@@ -298,8 +298,8 @@ const SignalHistoryView: FC<SignalHistoryViewProps> = ({ signals, isLoading }) =
     );
   }
 
-  // AGGREGATOR만 필터링하여 종합 시그널 이력 표시
-  const aggregatorSignals = signals.filter((s) => s.agentType === 'AGGREGATOR');
+  // AGGREGATED만 필터링하여 종합 시그널 이력 표시 (백엔드 AgentType.AGGREGATED 와 일치)
+  const aggregatorSignals = signals.filter((s) => s.agentType === 'AGGREGATED');
   const displaySignals = aggregatorSignals.length > 0 ? aggregatorSignals : signals;
 
   return (

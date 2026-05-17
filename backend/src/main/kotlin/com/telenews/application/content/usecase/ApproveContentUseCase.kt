@@ -45,6 +45,19 @@ class ApproveContentUseCase(
         return GeneratedContentResponse.from(edited)
     }
 
+    /**
+     * 생성 콘텐츠 Soft Delete (deleted_at 타임스탬프 기록)
+     * - handoff §4.2 followup-content-edit-method (DEV-STAB-PHASE4-002)
+     * - 하드 삭제 미제공 — `deleted_at IS NULL` 필터링은 Repository 의 `findAllActive` 에서 처리
+     */
+    @Transactional
+    fun softDelete(contentId: Long): GeneratedContentResponse {
+        val content = contentRepository.findById(contentId)
+            ?: throw DomainException.GeneratedContentNotFound(contentId)
+        val deleted = contentRepository.save(content.softDelete())
+        return GeneratedContentResponse.from(deleted)
+    }
+
     @Transactional(readOnly = true)
     fun getContents(page: Int, size: Int, statusFilter: String?): List<GeneratedContentResponse> {
         val status = statusFilter?.let {
