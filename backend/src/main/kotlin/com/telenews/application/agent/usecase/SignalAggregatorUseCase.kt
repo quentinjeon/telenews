@@ -89,10 +89,12 @@ class SignalAggregatorUseCase(
             totalWeight = totalWeight.add(PORTFOLIO_WEIGHT)
         }
 
-        // 가중치 정규화
+        // 가중치 정규화 — Σ(score_i × weight_i) / Σ(weight_i)
+        // 일부 에이전트가 데이터 부족으로 빠지면(Σweight < 1) 부분합 가중 평균이 정확한 정답.
+        // (이전 코드는 .multiply(totalWeight) 가 나누고 다시 곱해 nothing-op 였고,
+        //  ±100 범위를 보장하지 못했다. DEV-STAB-PHASE4-001 / PRD §4.3 참조)
         if (totalWeight > BigDecimal.ZERO) {
             aggregatedScore = aggregatedScore.divide(totalWeight, 2, RoundingMode.HALF_UP)
-                .multiply(totalWeight) // 참여 에이전트 수 반영
             aggregatedConfidence = aggregatedConfidence.divide(totalWeight, 2, RoundingMode.HALF_UP)
         }
 
