@@ -13,11 +13,11 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestTemplate
 
 /**
- * Prompt Layer 2 — 포맷 생성 레이어 OpenAI 어댑터
- * - refined_context를 받아 TWITTER / BLOG 포맷의 최종 콘텐츠 생성
- * - 프롬프트는 PromptTemplateLoader를 통해 DB에서 동적 로드 (Fallback 지원)
+ * Prompt Layer 2 — 포맷 생성 레이어 OpenAI 어댑터 (유료, Fallback 전용)
+ * - 기본 동작은 OllamaContentGeneratorAdapter(@Primary)가 담당
+ * - qualifier로 명시 주입 시에만 사용
  */
-@Component
+@Component("openAiContentGeneratorAdapter")
 class OpenAiContentGeneratorAdapter(
     @Value("\${openai.api-key:}")
     private val apiKey: String,

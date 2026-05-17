@@ -15,7 +15,15 @@ import {
   ImageOff,
 } from 'lucide-react';
 import type { AdminArticle } from '@/entities/article';
-import { STATUS_MAP, CATEGORY_MAP, SOURCE_TYPE_MAP, CONTENT_TYPE_MAP } from '@/entities/article';
+import {
+  STATUS_MAP,
+  CATEGORY_MAP,
+  SOURCE_TYPE_MAP,
+  CONTENT_TYPE_MAP,
+  FALLBACK_CATEGORY_INFO,
+  FALLBACK_SOURCE_TYPE_INFO,
+  FALLBACK_CONTENT_TYPE_INFO,
+} from '@/entities/article';
 import type { ArticleCategory, SourceType, ContentType } from '@/entities/article';
 import { timeAgo } from '@/shared/lib/dateUtils';
 
@@ -44,9 +52,9 @@ export function CurationArticleCard({
   const [imgError, setImgError] = useState(false);
 
   const statusInfo = STATUS_MAP[article.status] ?? STATUS_MAP.DRAFT;
-  const categoryInfo = CATEGORY_MAP[article.category as ArticleCategory];
-  const sourceInfo = SOURCE_TYPE_MAP[article.sourceType as SourceType];
-  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType as ContentType];
+  const categoryInfo = CATEGORY_MAP[article.category as ArticleCategory] ?? FALLBACK_CATEGORY_INFO;
+  const sourceInfo = SOURCE_TYPE_MAP[article.sourceType as SourceType] ?? FALLBACK_SOURCE_TYPE_INFO;
+  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType as ContentType] ?? FALLBACK_CONTENT_TYPE_INFO;
 
   // DRAFT 포함: 모든 대기 상태에서 다음 단계로 전환 가능
   const canStartReview =

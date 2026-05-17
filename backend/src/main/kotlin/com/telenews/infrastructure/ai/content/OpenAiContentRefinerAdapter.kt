@@ -12,11 +12,11 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestTemplate
 
 /**
- * Prompt Layer 1 — 정제 레이어 OpenAI 어댑터
- * - 선택된 N개의 article 요약을 하나의 응축된 인사이트 JSON으로 변환
- * - 프롬프트는 PromptTemplateLoader를 통해 DB에서 동적 로드 (Fallback 지원)
+ * Prompt Layer 1 — 정제 레이어 OpenAI 어댑터 (유료, Fallback 전용)
+ * - 기본 동작은 OllamaContentRefinerAdapter(@Primary)가 담당
+ * - OpenAI API 키가 설정된 경우에만 활성화되며, qualifier로 명시 주입 시에만 사용
  */
-@Component
+@Component("openAiContentRefinerAdapter")
 class OpenAiContentRefinerAdapter(
     @Value("\${openai.api-key:}")
     private val apiKey: String,

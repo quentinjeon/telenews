@@ -44,6 +44,18 @@ data class Article(
     val publishedAt: Instant? = null,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
+    /** 총 조회수 */
+    val viewCount: Int = 0,
+    /** 발행 주체 (AUTO, SEMI_AUTO, MANUAL) */
+    val publishedBy: PublishedBy = PublishedBy.MANUAL,
+    /** 피드 노출 점수 (랭킹용) */
+    val feedScore: Double = 0.0,
+    /** 분류 신뢰도 (0.0~1.0) — Phase 4.9 하이브리드 분류 */
+    val categoryConfidence: Double = 0.0,
+    /** 분류 결정 주체 — RULE/EMBEDDING/HYBRID/AI/ADMIN_MANUAL/NONE */
+    val classifiedBy: String = "NONE",
+    /** 분류 실행 시각 */
+    val classifiedAt: Instant? = null,
 ) {
     /**
      * AI 요약 결과 적용
@@ -129,9 +141,59 @@ data class Article(
         }
         return copy(
             status = ArticleStatus.AUTO_PUBLISHED,
+            publishedBy = PublishedBy.AUTO,
             publishedAt = Instant.now(),
             updatedAt = Instant.now(),
         )
+    }
+
+    /**
+     * 뉴스 기사 자동 발행 (RSS NEWS_OUTLET)
+     * - 자동 발행 규칙 엔진에 의해 트리거
+     */
+    fun autoPublishNews(): Article {
+        if (!status.canAutoPublish()) {
+            throw DomainException.InvalidArticleTransition(
+                id ?: 0, status.name, ArticleStatus.AUTO_PUBLISHED.name
+            )
+        }
+        return copy(
+            status = ArticleStatus.AUTO_PUBLISHED,
+            publishedBy = PublishedBy.AUTO,
+            publishedAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
+    }
+
+    /**
+     * 조회수 증가
+     */
+    fun incrementViewCount(): Article = copy(
+        viewCount = viewCount + 1,
+        updatedAt = Instant.now(),
+    )
+
+    /**
+     * 피드 랭킹 점수 계산 및 업데이트
+     * score = (importanceScore * 0.4) + (recencyScore * 0.3) + (viewScore * 0.2) + (sourceReliability * 0.1)
+     * @param maxViewCount 전체 기사 중 최대 조회수 (정규화용)
+     * @param sourceReliabilityScore 소스 신뢰도 점수
+     */
+    fun computeFeedScore(maxViewCount: Int, sourceReliabilityScore: Double): Article {
+        val now = java.time.Instant.now()
+        val publishedInstant = publishedAt ?: createdAt
+        val ageHours = java.time.Duration.between(publishedInstant, now).toHours()
+        val recencyScore = when {
+            ageHours <= 24 -> 1.0
+            ageHours <= 48 -> 0.5
+            else -> 0.2
+        }
+        val viewScore = if (maxViewCount > 0) {
+            Math.log((viewCount + 1).toDouble()) / Math.log((maxViewCount + 1).toDouble())
+        } else 0.0
+
+        val computed = (importanceScore * 0.4) + (recencyScore * 0.3) + (viewScore * 0.2) + (sourceReliabilityScore * 0.1)
+        return copy(feedScore = computed.coerceIn(0.0, 1.0))
     }
 
     /**
@@ -207,6 +269,21 @@ data class Article(
      */
     fun updateCategory(newCategory: ArticleCategory): Article = copy(
         category = newCategory,
+        updatedAt = Instant.now(),
+    )
+
+    /**
+     * 하이브리드 분류 결과 적용 (Phase 4.9)
+     */
+    fun applyClassification(
+        newCategory: ArticleCategory,
+        confidence: Double,
+        classifiedBy: String,
+    ): Article = copy(
+        category = newCategory,
+        categoryConfidence = confidence.coerceIn(0.0, 1.0),
+        classifiedBy = classifiedBy,
+        classifiedAt = Instant.now(),
         updatedAt = Instant.now(),
     )
 

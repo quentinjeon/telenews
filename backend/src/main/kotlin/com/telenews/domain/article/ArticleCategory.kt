@@ -14,8 +14,21 @@ enum class ArticleCategory(val displayName: String) {
     STARTUP("스타트업"),
     POLITICS("정치"),
     GLOBAL("해외"),
+    SPORTS("스포츠"),
+    ENTERTAINMENT("연예"),
+    SOCIETY("사회"),
     OTHERS("기타"),
     ;
+
+    /**
+     * 자동 발행 화이트리스트 카테고리 여부
+     * - 투자 도메인 + 글로벌은 자동 발행 가능
+     * - 스포츠/연예/사회는 명시적 수동 발행 필요
+     */
+    fun isAutoPublishWhitelist(): Boolean = when (this) {
+        ECONOMY, STOCK, CRYPTO, FOREX, REAL_ESTATE, TECH, STARTUP, POLITICS, GLOBAL -> true
+        SPORTS, ENTERTAINMENT, SOCIETY, OTHERS -> false
+    }
 
     companion object {
         fun fromString(value: String): ArticleCategory =
@@ -39,6 +52,9 @@ enum class ArticleCategory(val displayName: String) {
             "bio-health" -> OTHERS
             "politics" -> POLITICS
             "global" -> GLOBAL
+            "sports" -> SPORTS
+            "entertainment" -> ENTERTAINMENT
+            "society" -> SOCIETY
             else -> OTHERS
         }
     }

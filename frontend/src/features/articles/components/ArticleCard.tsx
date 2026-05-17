@@ -2,12 +2,21 @@
 
 import { useState } from 'react';
 import type { Article } from '@/entities/article';
-import { CATEGORY_MAP, CATEGORY_GRADIENT_MAP, SENTIMENT_MAP, CONTENT_TYPE_MAP } from '@/entities/article';
+import {
+  CATEGORY_MAP,
+  CATEGORY_GRADIENT_MAP,
+  SENTIMENT_MAP,
+  CONTENT_TYPE_MAP,
+  FALLBACK_CATEGORY_INFO,
+  FALLBACK_CATEGORY_GRADIENT,
+  FALLBACK_SENTIMENT_INFO,
+  FALLBACK_CONTENT_TYPE_INFO,
+} from '@/entities/article';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { timeAgo } from '@/shared/lib/dateUtils';
 import { cn } from '@/lib/utils';
-import { TrendingUp, Clock, ImageOff } from 'lucide-react';
+import { TrendingUp, Clock, Eye, Zap } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -16,10 +25,10 @@ interface ArticleCardProps {
 }
 
 export const ArticleCard = ({ article }: ArticleCardProps) => {
-  const categoryInfo = CATEGORY_MAP[article.category];
-  const sentimentInfo = SENTIMENT_MAP[article.sentiment];
-  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType];
-  const gradient = CATEGORY_GRADIENT_MAP[article.category];
+  const categoryInfo = CATEGORY_MAP[article.category] ?? FALLBACK_CATEGORY_INFO;
+  const sentimentInfo = SENTIMENT_MAP[article.sentiment] ?? FALLBACK_SENTIMENT_INFO;
+  const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType] ?? FALLBACK_CONTENT_TYPE_INFO;
+  const gradient = CATEGORY_GRADIENT_MAP[article.category] ?? FALLBACK_CATEGORY_GRADIENT;
   const [imgError, setImgError] = useState(false);
 
   const hasThumbnail = article.thumbnailUrl && !imgError;
@@ -105,13 +114,27 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
         </CardContent>
 
         <CardFooter className="flex items-center justify-between px-4 pb-3 pt-0 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            <time dateTime={article.publishedAt ?? undefined}>
-              {timeAgo(article.publishedAt)}
-            </time>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              <time dateTime={article.publishedAt ?? undefined}>
+                {timeAgo(article.publishedAt)}
+              </time>
+            </div>
+            {article.publishedBy === 'AUTO' && (
+              <span className="flex items-center gap-0.5 text-blue-500">
+                <Zap className="h-3 w-3" />
+                자동
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
+            {article.viewCount > 0 && (
+              <span className="flex items-center gap-0.5">
+                <Eye className="h-3 w-3" />
+                {article.viewCount.toLocaleString()}
+              </span>
+            )}
             <span className="font-medium">
               중요도 {Math.round(article.importanceScore * 100)}%
             </span>

@@ -47,7 +47,6 @@ class CollectRssFeedsUseCase(
     /**
      * 활성 RSS 소스 중 수집 주기가 지난 것들에서 기사 수집
      */
-    @Transactional
     fun collectFromAllActiveSources(): CollectionResult {
         return collectFromAllActiveSourcesWithProgress(null, forceCollect = false)
     }
@@ -55,10 +54,12 @@ class CollectRssFeedsUseCase(
     /**
      * 활성 RSS 소스 중 수집 주기가 지난 것들에서 기사 수집 (진행 상황 콜백 포함)
      *
+     * @Transactional을 메서드 전체에 걸지 않음 — HTTP 요청 동안 DB 커넥션을 점유하면 안 되므로
+     * 트랜잭션은 collectFromSourceTransactional()에서 소스별로 개별 적용
+     *
      * @param onProgress 진행 상황 콜백
      * @param forceCollect true이면 needsScraping() 필터를 무시하고 모든 활성 소스에서 수집
      */
-    @Transactional
     fun collectFromAllActiveSourcesWithProgress(
         onProgress: ((RssCollectionProgress) -> Unit)?,
         forceCollect: Boolean = false,
@@ -119,9 +120,6 @@ class CollectRssFeedsUseCase(
                     ),
                 )
                 log.info("RSS 수집 완료: ${source.name} — 신규 ${result.collected}건, 중복 ${result.skipped}건")
-
-                // 수집 완료 시간 업데이트
-                channelRepository.save(source.markScraped())
             } catch (e: Exception) {
                 val errorMsg = "[${source.name}] ${e.message}"
                 errors.add(errorMsg)
@@ -162,6 +160,10 @@ class CollectRssFeedsUseCase(
 
     /**
      * 단일 RSS 소스에서 기사 수집
+     *
+     * HTTP 요청(RSS fetch + 기사 스크래핑)은 트랜잭션 밖에서 실행하고,
+     * DB 저장만 saveArticles()에서 트랜잭션으로 처리한다.
+     * 이를 통해 HTTP I/O 동안 DB 커넥션을 점유하지 않는다.
      */
     fun collectFromSource(source: Channel): SourceCollectionResult {
         val rssUrl = source.rssUrl ?: return SourceCollectionResult(0, 0)
@@ -223,13 +225,7 @@ class CollectRssFeedsUseCase(
                 continue
             }
 
-            // 중복 체크 (originalUrl 기반)
-            if (articleRepository.existsByOriginalUrl(item.link)) {
-                skipped++
-                continue
-            }
-
-            // ── 전문 수집 전략 ──────────────────────────────────────────────
+            // ── 전문 수집 전략 (HTTP I/O — 트랜잭션 밖) ─────────────────────
             // 1순위: RSS content:encoded가 충분히 길면 그대로 사용
             // 2순위: 원문 URL 웹 스크래핑
             // 3순위: RSS description fallback
@@ -239,26 +235,67 @@ class CollectRssFeedsUseCase(
                 rssDescription = rssDescription,
             )
 
-            val article = Article.createFromRss(
+            // DB 저장은 트랜잭션 내에서 처리
+            val saveResult = saveArticleIfNew(
                 channelId = source.id!!,
                 title = item.title,
-                rssDescription = rssDescription.ifBlank { item.title },
+                link = item.link,
+                rssDescription = rssDescription,
                 fullContent = fullContent,
                 contentSource = contentSource,
-                originalUrl = item.link!!,
                 author = item.author,
                 thumbnailUrl = item.thumbnailUrl,
             )
-
-            val saved = articleRepository.save(article)
-
-            // 수집 즉시 분류 규칙 적용
-            classifyArticleByRules(saved)
-
-            collected++
+            if (saveResult) collected++ else skipped++
         }
 
+        // 수집 완료 시간 업데이트 (트랜잭션 내)
+        markSourceScraped(source)
+
         return SourceCollectionResult(collected, skipped)
+    }
+
+    /**
+     * 기사 중복 체크 후 저장 (소스별 트랜잭션)
+     * @return true: 저장됨, false: 중복으로 스킵
+     */
+    @Transactional
+    fun saveArticleIfNew(
+        channelId: Long,
+        title: String,
+        link: String,
+        rssDescription: String,
+        fullContent: String?,
+        contentSource: ContentSource,
+        author: String?,
+        thumbnailUrl: String?,
+    ): Boolean {
+        if (articleRepository.existsByOriginalUrl(link)) {
+            return false
+        }
+
+        val article = Article.createFromRss(
+            channelId = channelId,
+            title = title,
+            rssDescription = rssDescription.ifBlank { title },
+            fullContent = fullContent,
+            contentSource = contentSource,
+            originalUrl = link,
+            author = author,
+            thumbnailUrl = thumbnailUrl,
+        )
+
+        val saved = articleRepository.save(article)
+        classifyArticleByRules(saved)
+        return true
+    }
+
+    /**
+     * 소스 수집 완료 시간 업데이트 (별도 트랜잭션)
+     */
+    @Transactional
+    fun markSourceScraped(source: Channel) {
+        channelRepository.save(source.markScraped())
     }
 
     private fun parseRssItem(node: org.w3c.dom.Node): RssItem? {

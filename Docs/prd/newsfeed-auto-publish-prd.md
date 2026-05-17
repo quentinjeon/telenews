@@ -373,16 +373,18 @@ ALTER TABLE articles ADD INDEX idx_articles_published_by (published_by);
 | 큐레이션 수동 수집 버튼 ("수집하기") | ✅ | ✅ | ✅ 완료 |
 | 큐레이션 통계 카드 | ✅ | ✅ | ✅ 완료 |
 | 큐레이션 워크플로우 (검토/발행/반려/보류) | ✅ | ✅ | ✅ 완료 |
-| 자동 발행 규칙 엔진 | 📋 | - | Phase 1 |
-| RSS 뉴스 즉시 발행 | 📋 | - | Phase 1 |
-| articles view_count/published_by 확장 | 📋 | - | Phase 1 |
-| 열람 히스토리 테이블 | 📋 | - | Phase 2 |
-| 열람 기록 API | 📋 | 📋 | Phase 2 |
-| 조회수 표시 | - | 📋 | Phase 2 |
-| 테마별 뉴스피드 필터링 | 📋 | 📋 | Phase 3 |
-| 랭킹 정렬 | 📋 | 📋 | Phase 3 |
-| 열람 통계 대시보드 | 📋 | 📋 | Phase 4 |
-| 자동 발행 규칙 관리 UI | 📋 | 📋 | Phase 4 |
+| 자동 발행 규칙 엔진 (AutoPublishUseCase) | ✅ | - | ✅ Phase 1 완료 |
+| RSS 뉴스 즉시 발행 (5분 스케줄러) | ✅ | - | ✅ Phase 1 완료 |
+| articles view_count/published_by/feed_score 확장 | ✅ | - | ✅ Phase 1 완료 |
+| 열람 히스토리 테이블 (article_view_history) | ✅ | - | ✅ Phase 2 완료 |
+| 열람 기록 API (POST /{id}/view) | ✅ | ✅ | ✅ Phase 2 완료 |
+| 조회수 표시 (ArticleCard + ArticleDetail) | - | ✅ | ✅ Phase 2 완료 |
+| 자동 발행 뱃지 (publishedBy=AUTO) | - | ✅ | ✅ Phase 2 완료 |
+| 테마별 뉴스피드 필터링 | ✅ (기존) | ✅ (기존) | ✅ 완료 |
+| 랭킹 정렬 (latest/ranked/popular/important) | ✅ | ✅ | ✅ Phase 3 완료 |
+| 정렬 옵션 UI (SortSelector) | - | ✅ | ✅ Phase 3 완료 |
+| 열람 통계 대시보드 (/dashboard/feed) | ✅ | ✅ | ✅ Phase 4 완료 |
+| 자동 발행 규칙 관리 UI (AdminFeedController) | ✅ | ✅ | ✅ Phase 4 완료 |
 
 ---
 

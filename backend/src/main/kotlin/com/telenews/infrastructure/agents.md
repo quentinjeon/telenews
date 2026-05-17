@@ -147,7 +147,38 @@
 
 ---
 
-## ai/ — OpenAI AI 요약 어댑터
+## ai/ollama/ — 로컬 무료 LLM 어댑터 ✅ (Primary, Phase 4.10)
+
+### OllamaChatClient.kt ✅
+- 공통 Ollama Chat HTTP 클라이언트
+- `POST {baseUrl}/api/chat` (`format=json`, `keep_alive=30m`)
+- `chat(systemPrompt, userContent, jsonMode, maxTokens, temperature)` → 응답 문자열 (null=실패)
+- 환경변수: `OLLAMA_BASE_URL`, `OLLAMA_CHAT_MODEL`, `OLLAMA_CHAT_ENABLED`
+
+### OllamaSummarizerAdapter.kt ✅ (@Primary `AiSummarizerPort`)
+- content_type별 프롬프트 분기 (`PromptTemplateLoader.load(SUMMARIZE_NEWS/DISCLOSURE/RESEARCH)`)
+- 입력 최대 3,000자, 출력 600 토큰, JSON 모드 (macOS 네이티브 Ollama 기준)
+- 실패 시 원문 일부 + 기본 카테고리 fallback
+
+### OllamaContentRefinerAdapter.kt ✅ (@Primary `ContentRefinerPort`)
+- Prompt Layer 1 — 기사 N개 → 핵심 인사이트 JSON
+- `REFINE_COMMON` 프롬프트 사용, 1,200 토큰 응답
+
+### OllamaContentGeneratorAdapter.kt ✅ (@Primary `ContentGeneratorPort`)
+- Prompt Layer 2 — RefinedContext → TWITTER/BLOG/NEWSLETTER/REPORT 포맷별 콘텐츠 생성
+- 트위터 280자 검증, 블로그 word_count 검증 유지
+
+### OllamaWarmupRunner.kt ✅
+- `ApplicationReadyEvent` → 짧은 호출로 모델 메모리 적재
+- `keep_alive=30m` 으로 30분 동안 상주
+- 실측 워밍업 시간: macOS 네이티브 0.8s / Docker CPU 100~350s
+
+> 🚀 **운영 권장 = macOS 네이티브 Ollama (현재 적용 중)**: `brew install ollama && brew services start ollama && ollama pull qwen2.5:3b bge-m3` — Metal GPU 가속으로 단건 26~36s (Docker CPU 대비 ~10배).
+> 🐳 Docker CPU 전용 환경에서는 `OLLAMA_CHAT_MODEL=gemma3:1b`로 다운그레이드 권장 (단건 100~350s).
+
+---
+
+## ai/ — OpenAI AI 요약 어댑터 (유료, qualifier 분리 — Fallback 전용)
 
 ### OpenAiSummarizerAdapter.kt ✅
 

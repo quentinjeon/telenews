@@ -30,6 +30,9 @@ data class ArticleResponse(
     val channelId: Long,
     val publishedAt: Instant?,
     val createdAt: Instant,
+    val viewCount: Int = 0,
+    val publishedBy: String = "MANUAL",
+    val feedScore: Double = 0.0,
     val disclosureDetail: DisclosureDetailResponse? = null,
 ) {
     companion object {
@@ -54,6 +57,9 @@ data class ArticleResponse(
             channelId = article.channelId,
             publishedAt = article.publishedAt,
             createdAt = article.createdAt,
+            viewCount = article.viewCount,
+            publishedBy = article.publishedBy.name,
+            feedScore = article.feedScore,
             disclosureDetail = disclosureDetail?.let { DisclosureDetailResponse.from(it) },
         )
     }

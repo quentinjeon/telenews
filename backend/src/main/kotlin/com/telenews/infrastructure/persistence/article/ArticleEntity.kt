@@ -5,6 +5,7 @@ import com.telenews.domain.channel.SourceType
 import jakarta.persistence.*
 import java.time.Instant
 import com.telenews.domain.article.ContentSource
+import com.telenews.domain.article.PublishedBy
 
 /**
  * JPA 엔티티: 뉴스 아티클
@@ -102,6 +103,31 @@ class ArticleEntity(
 
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now(),
+
+    @Column(name = "view_count", nullable = false)
+    var viewCount: Int = 0,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "published_by", nullable = false, length = 20)
+    var publishedBy: PublishedBy = PublishedBy.MANUAL,
+
+    @Column(name = "feed_score", nullable = false)
+    var feedScore: Double = 0.0,
+
+    @Column(name = "cluster_id")
+    var clusterId: Long? = null,
+
+    @Column(name = "embedding_status", nullable = false, length = 20)
+    var embeddingStatus: String = "PENDING",
+
+    @Column(name = "category_confidence", nullable = false)
+    var categoryConfidence: Double = 0.0,
+
+    @Column(name = "classified_by", nullable = false, length = 20)
+    var classifiedBy: String = "NONE",
+
+    @Column(name = "classified_at")
+    var classifiedAt: Instant? = null,
 ) {
     fun toDomain(): Article = Article(
         id = id,
@@ -132,6 +158,12 @@ class ArticleEntity(
         publishedAt = publishedAt,
         createdAt = createdAt,
         updatedAt = updatedAt,
+        viewCount = viewCount,
+        publishedBy = publishedBy,
+        feedScore = feedScore,
+        categoryConfidence = categoryConfidence,
+        classifiedBy = classifiedBy,
+        classifiedAt = classifiedAt,
     )
 
     companion object {
@@ -165,6 +197,12 @@ class ArticleEntity(
             publishedAt = article.publishedAt,
             createdAt = article.createdAt,
             updatedAt = article.updatedAt,
+            viewCount = article.viewCount,
+            publishedBy = article.publishedBy,
+            feedScore = article.feedScore,
+            categoryConfidence = article.categoryConfidence,
+            classifiedBy = article.classifiedBy,
+            classifiedAt = article.classifiedAt,
         )
 
         private fun parseKeywords(json: String): List<String> {

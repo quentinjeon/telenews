@@ -1,18 +1,37 @@
 import { apiClient } from '@/shared/api/apiClient';
 import type { ApiResponse } from '@/entities/common';
-import type { Article, ArticleListResponse, ArticleSearchQuery, ContentType } from '@/entities/article';
+import type {
+  Article,
+  ArticleListResponse,
+  ArticleSearchQuery,
+  ArticleSortOption,
+  ContentType,
+} from '@/entities/article';
+
+export interface ArticleViewResult {
+  articleId: number;
+  viewCount: number;
+  isFirstView: boolean;
+}
 
 /**
  * 뉴스 아티클 API 함수
  */
 export const articleApi = {
-  /** 발행된 뉴스 목록 조회 (페이지네이션 + 카테고리/콘텐츠 타입 필터) */
-  getList: (page = 0, size = 20, category?: string, contentType?: ContentType) =>
+  /** 발행된 뉴스 목록 조회 (페이지네이션 + 카테고리/콘텐츠 타입 필터 + 정렬) */
+  getList: (
+    page = 0,
+    size = 20,
+    category?: string,
+    contentType?: ContentType,
+    sort: ArticleSortOption = 'latest',
+  ) =>
     apiClient
       .get<ApiResponse<ArticleListResponse>>('/api/v1/articles', {
         params: {
           page,
           size,
+          sort,
           ...(category && { category }),
           ...(contentType && { contentType }),
         },
@@ -30,6 +49,20 @@ export const articleApi = {
     apiClient
       .get<ApiResponse<ArticleListResponse>>('/api/v1/articles/search', {
         params: query,
+      })
+      .then((res) => res.data),
+
+  /** 기사 열람 기록 */
+  recordView: (
+    id: number,
+    viewerId: string,
+    referrer?: string,
+  ) =>
+    apiClient
+      .post<ApiResponse<ArticleViewResult>>(`/api/v1/articles/${id}/view`, {
+        viewerId,
+        viewerType: 'ANONYMOUS',
+        referrer,
       })
       .then((res) => res.data),
 };

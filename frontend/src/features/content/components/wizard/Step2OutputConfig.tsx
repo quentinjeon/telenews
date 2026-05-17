@@ -22,8 +22,11 @@ export const Step2OutputConfig: FC = () => {
   const createLatestNMutation = useCreateLatestNJob();
   const isLoading = createManualMutation.isPending || createLatestNMutation.isPending;
 
+  const isManualWithNoArticles = selectionMode === 'MANUAL' && selectedArticles.length === 0;
+
   const handleCreate = async () => {
     if (!jobTitle.trim()) return;
+    if (isManualWithNoArticles) return;
 
     if (selectionMode === 'MANUAL') {
       createManualMutation.mutate(
@@ -127,13 +130,20 @@ export const Step2OutputConfig: FC = () => {
         </Card>
       )}
 
+      {isManualWithNoArticles && (
+        <p className="text-sm text-destructive">
+          ← 이전 단계로 돌아가서 기사를 1개 이상 선택해주세요.
+        </p>
+      )}
+
       <div className="flex justify-between">
         <Button variant="outline" onClick={() => setStep(1)}>
           ← 이전
         </Button>
         <Button
           onClick={handleCreate}
-          disabled={!jobTitle.trim() || isLoading}
+          disabled={!jobTitle.trim() || isLoading || isManualWithNoArticles}
+          title={isManualWithNoArticles ? '기사를 1개 이상 선택해주세요' : ''}
         >
           {isLoading ? '생성 중...' : '생성 시작'}
         </Button>

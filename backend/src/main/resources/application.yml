@@ -5,6 +5,12 @@ spring:
   profiles:
     active: ${APP_ENV:local}
 
+  task:
+    scheduling:
+      pool:
+        size: ${SCHEDULER_POOL_SIZE:8}
+      thread-name-prefix: scheduling-
+
   datasource:
     url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:telenews}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul&rewriteBatchedStatements=true
     username: ${DB_USERNAME:}
@@ -98,6 +104,55 @@ telegram:
 openai:
   api-key: ${OPENAI_API_KEY:}
   model: ${OPENAI_MODEL:gpt-4o-mini}
+
+# Ollama 로컬 LLM/임베딩 (무료, 로컬)
+ollama:
+  embedding:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${OLLAMA_EMBEDDING_MODEL:bge-m3}
+    dimensions: ${OLLAMA_EMBEDDING_DIMENSIONS:1024}
+    timeout-ms: ${OLLAMA_TIMEOUT_MS:30000}
+    max-retries: ${OLLAMA_MAX_RETRIES:2}
+    batch-size: ${OLLAMA_BATCH_SIZE:10}
+  # AI 요약/콘텐츠 생성/정제용 Chat 모델 (무료 로컬)
+  # 기본값: qwen2.5:3b — macOS 네이티브 Ollama(Metal GPU) 환경 가정 (요약 8~15초)
+  # Docker CPU 전용 환경에서는 OLLAMA_CHAT_MODEL=gemma3:1b 로 다운그레이드 권장
+  chat:
+    enabled: ${OLLAMA_CHAT_ENABLED:true}
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${OLLAMA_CHAT_MODEL:qwen2.5:3b}
+    timeout-seconds: ${OLLAMA_CHAT_TIMEOUT_SECONDS:120}
+    warmup-enabled: ${OLLAMA_CHAT_WARMUP_ENABLED:true}
+
+# 클러스터링 설정
+clustering:
+  similarity-threshold: ${CLUSTER_SIMILARITY_THRESHOLD:0.70}
+  window-hours: ${CLUSTER_WINDOW_HOURS:12}
+  archive-after-inactive-hours: ${CLUSTER_ARCHIVE_HOURS:12}
+  embedding:
+    interval-ms: ${EMBEDDING_INTERVAL_MS:60000}     # 1분 주기
+    batch-size: ${EMBEDDING_BATCH_SIZE:20}
+  cluster:
+    interval-ms: ${CLUSTERING_INTERVAL_MS:120000}   # 2분 주기
+    batch-size: ${CLUSTERING_BATCH_SIZE:50}
+  trusted-sources:
+    # 클러스터 자동 발행 조건: 이 매체들 중 1개 이상 포함되어야 함
+    - "한국경제"
+    - "매일경제"
+    - "연합뉴스"
+    - "연합뉴스 경제"
+    - "서울경제"
+    - "이데일리"
+    - "전자신문"
+    - "조선일보"
+    - "동아일보"
+    - "중앙일보"
+    - "BBC News"
+    - "BBC Business"
+    - "Reuters Business"
+    - "Bloomberg"
+    - "CNBC"
+    - "NYT Business"
 
 # 스크래핑 스케줄러 설정
 scraping:
