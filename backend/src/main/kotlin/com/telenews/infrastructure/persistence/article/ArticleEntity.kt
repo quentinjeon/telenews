@@ -1,11 +1,13 @@
 package com.telenews.infrastructure.persistence.article
 
 import com.telenews.domain.article.*
-import com.telenews.domain.channel.SourceType
-import jakarta.persistence.*
-import java.time.Instant
 import com.telenews.domain.article.ContentSource
 import com.telenews.domain.article.PublishedBy
+import com.telenews.domain.channel.SourceType
+import com.telenews.domain.embedding.EmbeddingStatus
+import com.telenews.infrastructure.persistence.common.StringListJsonConverter
+import jakarta.persistence.*
+import java.time.Instant
 
 /**
  * JPA 엔티티: 뉴스 아티클
@@ -65,8 +67,9 @@ class ArticleEntity(
     @Column(name = "thumbnail_url", length = 500)
     var thumbnailUrl: String? = null,
 
+    @Convert(converter = StringListJsonConverter::class)
     @Column(columnDefinition = "JSON")
-    var keywords: String = "[]",
+    var keywords: List<String> = emptyList(),
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -117,8 +120,9 @@ class ArticleEntity(
     @Column(name = "cluster_id")
     var clusterId: Long? = null,
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "embedding_status", nullable = false, length = 20)
-    var embeddingStatus: String = "PENDING",
+    var embeddingStatus: EmbeddingStatus = EmbeddingStatus.PENDING,
 
     @Column(name = "category_confidence", nullable = false)
     var categoryConfidence: Double = 0.0,
@@ -146,7 +150,7 @@ class ArticleEntity(
         originalUrl = originalUrl,
         author = author,
         thumbnailUrl = thumbnailUrl,
-        keywords = parseKeywords(keywords),
+        keywords = keywords,
         category = category,
         importanceScore = importanceScore,
         sentiment = sentiment,
@@ -164,6 +168,8 @@ class ArticleEntity(
         categoryConfidence = categoryConfidence,
         classifiedBy = classifiedBy,
         classifiedAt = classifiedAt,
+        clusterId = clusterId,
+        embeddingStatus = embeddingStatus,
     )
 
     companion object {
@@ -184,8 +190,7 @@ class ArticleEntity(
             originalUrl = article.originalUrl,
             author = article.author,
             thumbnailUrl = article.thumbnailUrl,
-            keywords = if (article.keywords.isEmpty()) "[]"
-            else "[${article.keywords.joinToString(",") { "\"$it\"" }}]",
+            keywords = article.keywords,
             category = article.category,
             importanceScore = article.importanceScore,
             sentiment = article.sentiment,
@@ -203,16 +208,8 @@ class ArticleEntity(
             categoryConfidence = article.categoryConfidence,
             classifiedBy = article.classifiedBy,
             classifiedAt = article.classifiedAt,
+            clusterId = article.clusterId,
+            embeddingStatus = article.embeddingStatus,
         )
-
-        private fun parseKeywords(json: String): List<String> {
-            if (json.isBlank() || json == "[]") return emptyList()
-            return json
-                .removePrefix("[")
-                .removeSuffix("]")
-                .split(",")
-                .map { it.trim().removeSurrounding("\"") }
-                .filter { it.isNotBlank() }
-        }
     }
 }

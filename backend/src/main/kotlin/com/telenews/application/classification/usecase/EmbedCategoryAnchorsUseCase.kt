@@ -2,7 +2,7 @@ package com.telenews.application.classification.usecase
 
 import com.telenews.domain.classification.CategoryAnchor
 import com.telenews.domain.classification.CategoryAnchorRepository
-import com.telenews.domain.embedding.EmbeddingPort
+import com.telenews.application.embedding.port.EmbeddingPort
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service

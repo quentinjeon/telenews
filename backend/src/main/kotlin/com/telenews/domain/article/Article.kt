@@ -2,6 +2,7 @@ package com.telenews.domain.article
 
 import com.telenews.domain.channel.SourceType
 import com.telenews.domain.common.DomainException
+import com.telenews.domain.embedding.EmbeddingStatus
 import java.time.Instant
 
 /**
@@ -56,6 +57,10 @@ data class Article(
     val classifiedBy: String = "NONE",
     /** 분류 실행 시각 */
     val classifiedAt: Instant? = null,
+    /** 소속 클러스터 ID (Phase 4.8 클러스터링, articles.cluster_id) — DB_CLEAN_ARCH_AUDIT.md §2.2 */
+    val clusterId: Long? = null,
+    /** 임베딩 처리 상태 (articles.embedding_status) — DB_CLEAN_ARCH_AUDIT.md §2.2 */
+    val embeddingStatus: EmbeddingStatus = EmbeddingStatus.PENDING,
 ) {
     /**
      * AI 요약 결과 적용

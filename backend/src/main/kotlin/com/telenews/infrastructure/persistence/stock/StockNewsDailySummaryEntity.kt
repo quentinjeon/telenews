@@ -1,6 +1,7 @@
 package com.telenews.infrastructure.persistence.stock
 
 import com.telenews.domain.stock.StockNewsDailySummary
+import com.telenews.infrastructure.persistence.common.StringListJsonConverter
 import jakarta.persistence.*
 import java.time.Instant
 import java.time.LocalDate
@@ -39,8 +40,9 @@ class StockNewsDailySummaryEntity(
     @Column(name = "neutral_count", nullable = false)
     var neutralCount: Int = 0,
 
+    @Convert(converter = StringListJsonConverter::class)
     @Column(name = "top_keywords", columnDefinition = "JSON")
-    var topKeywords: String? = null,
+    var topKeywords: List<String> = emptyList(),
 
     @Column(name = "max_importance", nullable = false)
     var maxImportance: Double = 0.0,
@@ -65,7 +67,7 @@ class StockNewsDailySummaryEntity(
         positiveCount = positiveCount,
         negativeCount = negativeCount,
         neutralCount = neutralCount,
-        topKeywords = parseKeywords(topKeywords),
+        topKeywords = topKeywords,
         maxImportance = maxImportance,
         hasHighDisclosure = hasHighDisclosure,
         createdAt = createdAt,
@@ -85,25 +87,11 @@ class StockNewsDailySummaryEntity(
                 positiveCount = domain.positiveCount,
                 negativeCount = domain.negativeCount,
                 neutralCount = domain.neutralCount,
-                topKeywords = serializeKeywords(domain.topKeywords),
+                topKeywords = domain.topKeywords,
                 maxImportance = domain.maxImportance,
                 hasHighDisclosure = domain.hasHighDisclosure,
                 createdAt = domain.createdAt,
                 updatedAt = domain.updatedAt,
             )
-
-        private fun parseKeywords(json: String?): List<String> {
-            if (json.isNullOrBlank()) return emptyList()
-            return json.trim()
-                .removePrefix("[").removeSuffix("]")
-                .split(",")
-                .map { it.trim().removeSurrounding("\"") }
-                .filter { it.isNotBlank() }
-        }
-
-        private fun serializeKeywords(keywords: List<String>): String? {
-            if (keywords.isEmpty()) return null
-            return keywords.joinToString(",", "[", "]") { "\"$it\"" }
-        }
     }
 }

@@ -4,7 +4,8 @@ import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.embedding.ArticleEmbedding
 import com.telenews.domain.embedding.ArticleEmbeddingRepository
-import com.telenews.domain.embedding.EmbeddingPort
+import com.telenews.domain.embedding.EmbeddingStatus
+import com.telenews.application.embedding.port.EmbeddingPort
 import com.telenews.infrastructure.persistence.article.ArticleJpaRepository
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
@@ -125,12 +126,12 @@ class GenerateEmbeddingUseCase(
     }
 
     private fun markCompleted(articleId: Long) {
-        articleJpaRepository.updateEmbeddingStatus(articleId, "COMPLETED")
+        articleJpaRepository.updateEmbeddingStatus(articleId, EmbeddingStatus.COMPLETED)
     }
 
     private fun markFailed(articleId: Long) {
         try {
-            articleJpaRepository.updateEmbeddingStatus(articleId, "FAILED")
+            articleJpaRepository.updateEmbeddingStatus(articleId, EmbeddingStatus.FAILED)
         } catch (e: Exception) {
             log.error("FAILED 상태 업데이트 실패: articleId={}", articleId)
         }
