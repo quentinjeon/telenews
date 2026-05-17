@@ -55,7 +55,7 @@ dependencies {
     implementation("org.jsoup:jsoup:1.18.3")
 
     // ===== OpenAPI / Swagger =====
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.4")
 
     // ===== Monitoring =====
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
