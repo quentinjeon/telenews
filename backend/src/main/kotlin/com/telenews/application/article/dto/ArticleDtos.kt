@@ -4,6 +4,7 @@ import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.article.DisclosureDetail
+import com.telenews.domain.article.ResearchDetail
 import java.time.Instant
 
 /**
@@ -34,9 +35,14 @@ data class ArticleResponse(
     val publishedBy: String = "MANUAL",
     val feedScore: Double = 0.0,
     val disclosureDetail: DisclosureDetailResponse? = null,
+    val researchDetail: ResearchDetailResponse? = null,
 ) {
     companion object {
-        fun from(article: Article, disclosureDetail: DisclosureDetail? = null): ArticleResponse = ArticleResponse(
+        fun from(
+            article: Article,
+            disclosureDetail: DisclosureDetail? = null,
+            researchDetail: ResearchDetail? = null,
+        ): ArticleResponse = ArticleResponse(
             id = article.id ?: 0,
             title = article.title,
             summary = article.summary,
@@ -61,6 +67,34 @@ data class ArticleResponse(
             publishedBy = article.publishedBy.name,
             feedScore = article.feedScore,
             disclosureDetail = disclosureDetail?.let { DisclosureDetailResponse.from(it) },
+            researchDetail = researchDetail?.let { ResearchDetailResponse.from(it) },
+        )
+    }
+}
+
+/**
+ * 증권사 리서치 상세 응답 DTO
+ * - article.contentType == RESEARCH 일 때만 채워서 응답한다.
+ * - DEV-STAB-PHASE4-002 / handoff §4.1 followup-research-section
+ */
+data class ResearchDetailResponse(
+    val securitiesFirm: String?,
+    val analystName: String?,
+    val targetPrice: Long?,
+    val investmentOpinion: String?,
+    val reportDate: String?,
+    val stockCode: String?,
+    val stockName: String?,
+) {
+    companion object {
+        fun from(detail: ResearchDetail): ResearchDetailResponse = ResearchDetailResponse(
+            securitiesFirm = detail.securitiesFirm,
+            analystName = detail.analystName,
+            targetPrice = detail.targetPrice,
+            investmentOpinion = detail.investmentOpinion,
+            reportDate = detail.reportDate?.toString(),
+            stockCode = detail.stockCode,
+            stockName = detail.stockName,
         )
     }
 }

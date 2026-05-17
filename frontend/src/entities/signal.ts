@@ -4,7 +4,7 @@
  */
 
 /** 에이전트 유형 */
-export type AgentType = 'NEWS_AGENT' | 'CHART_AGENT' | 'PORTFOLIO_AGENT' | 'AGGREGATOR';
+export type AgentType = 'NEWS_AGENT' | 'CHART_AGENT' | 'PORTFOLIO_AGENT' | 'AGGREGATED';
 
 /** 시그널 유형 */
 export type SignalType = 'STRONG_BUY' | 'BUY' | 'HOLD' | 'SELL' | 'STRONG_SELL';
@@ -29,7 +29,7 @@ export const AGENT_TYPE_MAP: Record<AgentType, { label: string; emoji: string; d
   NEWS_AGENT: { label: '뉴스 분석', emoji: '📰', description: '뉴스 감성·중요도·밀도 기반' },
   CHART_AGENT: { label: '차트 분석', emoji: '📊', description: 'RSI·MACD·볼린저·이동평균 기반' },
   PORTFOLIO_AGENT: { label: '포트폴리오', emoji: '💼', description: '보유 비중·손익·리스크 기반' },
-  AGGREGATOR: { label: '종합 의견', emoji: '🤖', description: '3개 에이전트 가중 합산' },
+  AGGREGATED: { label: '종합 의견', emoji: '🤖', description: '3개 에이전트 가중 합산' },
 };
 
 /** 개별 시그널 응답 */

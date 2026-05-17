@@ -34,6 +34,11 @@ interface StockTimelineProps {
 /**
  * 종목 타임라인 컴포넌트
  * - 종목 상세 정보 + 관련 뉴스/공시/리서치 타임라인
+ *
+ * @deprecated Phase 4 (2026-05-17) 이후 `StockOverview` 가 통합 종목 페이지로
+ *             자리잡으면서 본 컴포넌트는 어디에서도 import 되지 않는다.
+ *             신규 페이지/기능에는 `StockOverview` (`/stocks/[code]`) 를 사용하라.
+ *             컴포넌트는 추후 Phase 5 정리 라운드에서 제거 예정 (handoff §4.2 followup-stock-cleanup).
  */
 export const StockTimeline = ({ code }: StockTimelineProps) => {
   const { data: detailData, isLoading: isDetailLoading } = useStockDetail(code);

@@ -40,6 +40,7 @@ import {
   useDeleteClassificationRule,
   useToggleClassificationRule,
   useClassifyUnclassified,
+  useReclassifyAll,
 } from '../hooks/useClassification';
 import { useThemeList } from '@/features/themes/hooks/useThemes';
 import type {
@@ -56,6 +57,7 @@ export const ClassificationRuleManager = () => {
   const { data: rulesData, isLoading: rulesLoading } = useClassificationRules();
   const { data: statsData, isLoading: statsLoading } = useClassificationStats();
   const classifyMutation = useClassifyUnclassified();
+  const reclassifyAllMutation = useReclassifyAll();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [filterType, setFilterType] = useState<RuleType | 'ALL'>('ALL');
 
@@ -68,6 +70,14 @@ export const ClassificationRuleManager = () => {
   const handleClassifyAll = useCallback(() => {
     classifyMutation.mutate();
   }, [classifyMutation]);
+
+  // handoff §4.2 followup-cls2 / CLS-004 — 전체 백필 (발행 포함)
+  const handleReclassifyAll = useCallback(() => {
+    const ok = window.confirm(
+      '⚠️ 전체 기사를 분류 규칙으로 재분류합니다.\n발행된 기사의 카테고리/테마도 변경될 수 있으며, 대량 처리로 수분이 소요됩니다.\n진행하시겠습니까?',
+    );
+    if (ok) reclassifyAllMutation.mutate();
+  }, [reclassifyAllMutation]);
 
   return (
     <div className="space-y-8">
@@ -83,14 +93,28 @@ export const ClassificationRuleManager = () => {
           <Button
             variant="outline"
             onClick={handleClassifyAll}
-            disabled={classifyMutation.isPending}
+            disabled={classifyMutation.isPending || reclassifyAllMutation.isPending}
+            title="DRAFT 상태 중 아직 분류되지 않은 기사만 분류"
           >
             {classifyMutation.isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Zap className="mr-2 h-4 w-4" />
             )}
-            일괄 분류 실행
+            미분류 분류
+          </Button>
+          <Button
+            variant="outline"
+            onClick={handleReclassifyAll}
+            disabled={classifyMutation.isPending || reclassifyAllMutation.isPending}
+            title="발행 포함 전체 기사를 분류 규칙으로 재분류 (백필)"
+          >
+            {reclassifyAllMutation.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-2 h-4 w-4" />
+            )}
+            전체 재분류
           </Button>
           <Button onClick={() => setShowCreateForm(true)}>
             <Plus className="mr-2 h-4 w-4" />
@@ -358,6 +382,8 @@ const RuleCard = ({ rule }: { rule: CategoryRule }) => {
                 size="icon"
                 className="h-7 w-7"
                 onClick={() => setConfirmDelete(true)}
+                disabled={rule.isActive}
+                title={rule.isActive ? '활성 상태에서는 삭제할 수 없습니다. 먼저 비활성화하세요.' : '규칙 삭제'}
               >
                 <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
