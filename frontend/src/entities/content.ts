@@ -112,6 +112,8 @@ export interface CreateManualJobRequest {
   title: string;
   outputFormat: OutputFormat;
   articleIds: number[];
+  /** 1회성 system 프롬프트 override (DB 영속화 없음). PRD 20260518-content-make-prompt-control-prd.md F1 */
+  promptOverride?: string;
 }
 
 export interface CreateLatestNJobRequest {
@@ -122,6 +124,21 @@ export interface CreateLatestNJobRequest {
   filterMinScore: number;
   filterHoursAgo: number;
   filterN: number;
+  /** 1회성 system 프롬프트 override (DB 영속화 없음). PRD 20260518-content-make-prompt-control-prd.md F1 */
+  promptOverride?: string;
+}
+
+export interface SuggestJobTitleRequest {
+  articleIds?: number[];
+  filterContentType?: string;
+  filterCategory?: string;
+  filterMinScore?: number;
+  filterHoursAgo?: number;
+  filterN?: number;
+}
+
+export interface SuggestJobTitleResponse {
+  suggestedTitle: string;
 }
 
 export interface PreviewSourcesRequest {

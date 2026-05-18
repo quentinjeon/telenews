@@ -12,7 +12,7 @@ import java.time.Instant
 class ClusterMemberEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long? = null,
+    var id: Long? = null,
 
     @Column(name = "cluster_id", nullable = false)
     var clusterId: Long,

@@ -3,13 +3,18 @@ package com.telenews.infrastructure.ai.ollama
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.web.client.RestTemplateBuilder
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
+import org.springframework.http.client.ClientHttpRequestFactory
+import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestTemplate
+import java.net.http.HttpClient
 import java.time.Duration
+import java.util.function.Supplier
 
 /**
  * Ollama Chat API 공통 클라이언트 (로컬 LLM, 무료)
@@ -17,6 +22,12 @@ import java.time.Duration
  * - POST {baseUrl}/api/chat
  * - {"model": "qwen2.5:3b", "messages": [...], "stream": false, "format": "json", "options": {...}}
  * - 응답: {"message": {"role": "assistant", "content": "{...}"}, ...}
+ *
+ * PRD 20260518-content-make-stabilization-prd.md F4:
+ *   - `ollama.chat.timeout-seconds` (기본 120s) 가 실제 HTTP 호출에 적용되도록
+ *     공용 RestTemplate 이 아닌 전용 RestTemplate 을 직접 생성한다.
+ *   - 공용 RestTemplate(360s) 의 영향과 분리되어 Ollama 응답이 비정상적으로
+ *     늘어지는 경우 빠르게 끊고 FAILED 로 전환 가능.
  */
 @Component
 class OllamaChatClient(
@@ -24,14 +35,34 @@ class OllamaChatClient(
     private val baseUrl: String,
     @Value("\${ollama.chat.model:qwen2.5:3b}")
     private val defaultModel: String,
-    @Value("\${ollama.chat.timeout-seconds:60}")
+    @Value("\${ollama.chat.timeout-seconds:120}")
     private val timeoutSeconds: Long,
     @Value("\${ollama.chat.enabled:true}")
     private val enabled: Boolean,
-    private val restTemplate: RestTemplate,
+    builder: RestTemplateBuilder,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val objectMapper = ObjectMapper()
+
+    /**
+     * 전용 RestTemplate — JDK HttpClient 기반으로 readTimeout 강제 적용
+     *
+     * ⚠️ Spring Boot 3.x + reactor-netty 클래스패스가 있으면 `RestTemplateBuilder.readTimeout()` 이
+     * `ReactorClientHttpRequestFactory` 에 전달되지만, Reactor Netty 는 response timeout 별도 설정 필요로
+     * **readTimeout 이 실제로 적용되지 않아 무한 hang 가능** (4시간+ hang 사례 발견 2026-05-18).
+     *
+     * → `JdkClientHttpRequestFactory` 를 직접 주입하여 JDK `HttpClient` 의 connectTimeout +
+     *    factory 의 readTimeout 으로 안전하게 끊는다.
+     */
+    private val restTemplate: RestTemplate = run {
+        val httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build()
+        val factory: ClientHttpRequestFactory = JdkClientHttpRequestFactory(httpClient).apply {
+            setReadTimeout(Duration.ofSeconds(timeoutSeconds))
+        }
+        builder.requestFactory(Supplier<ClientHttpRequestFactory> { factory }).build()
+    }
 
     /** 현재 활성화된 chat 모델명 */
     val model: String get() = defaultModel
@@ -73,7 +104,7 @@ class OllamaChatClient(
                 "options" to mapOf(
                     "temperature" to temperature,
                     "num_predict" to maxTokens,
-                    "num_ctx" to 4096,
+                    "num_ctx" to 8192,
                 ),
             )
             if (jsonMode) {

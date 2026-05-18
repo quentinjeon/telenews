@@ -3,6 +3,21 @@ import { toast } from 'sonner';
 import { clusterApi } from '../api/clusterApi';
 import type { ClusterStatus } from '@/entities/cluster';
 
+/**
+ * Axios 에러에서 백엔드 메시지 추출 (curation/useCuration 과 동일 패턴)
+ */
+function extractErrorMessage(error: unknown, fallback: string): string {
+  const axErr = error as {
+    code?: string;
+    response?: { data?: { error?: { message?: string; code?: string } } };
+    message?: string;
+  };
+  if (axErr?.code === 'ECONNABORTED' || /timeout/i.test(axErr?.message ?? '')) {
+    return '요청 시간 초과 — 백엔드 작업은 계속 진행 중일 수 있습니다. 잠시 후 새로고침해 결과를 확인하세요.';
+  }
+  return axErr?.response?.data?.error?.message ?? axErr?.message ?? fallback;
+}
+
 export const clusterKeys = {
   all: ['clusters'] as const,
   lists: () => [...clusterKeys.all, 'list'] as const,
@@ -95,7 +110,7 @@ export function usePublishCluster() {
       queryClient.invalidateQueries({ queryKey: clusterKeys.all });
       queryClient.invalidateQueries({ queryKey: clusterKeys.detail(vars.id) });
     },
-    onError: (e: any) => toast.error(e?.message ?? '클러스터 발행 실패'),
+    onError: (e) => toast.error(extractErrorMessage(e, '클러스터 발행 실패')),
   });
 }
 
@@ -109,7 +124,35 @@ export function useRejectCluster() {
       queryClient.invalidateQueries({ queryKey: clusterKeys.all });
       queryClient.invalidateQueries({ queryKey: clusterKeys.detail(vars.id) });
     },
-    onError: (e: any) => toast.error(e?.message ?? '클러스터 반려 실패'),
+    onError: (e) => toast.error(extractErrorMessage(e, '클러스터 반려 실패')),
+  });
+}
+
+/**
+ * PENDING_REVIEW 클러스터 전체 발행
+ */
+export function usePublishAllPendingClusters() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { reviewer: string; note?: string }) =>
+      clusterApi.publishAllPending(params.reviewer, params.note),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: clusterKeys.all });
+      const r = response?.data;
+      if (!r) {
+        toast.success('전체 발행이 완료되었습니다.');
+        return;
+      }
+      const parts: string[] = [`클러스터 ${r.publishedClusters}건 발행`, `기사 ${r.publishedArticles}건 발행`];
+      if (r.skippedClusters > 0) parts.push(`${r.skippedClusters}개 클러스터 건너뜀`);
+      if (r.failedClusters > 0) parts.push(`${r.failedClusters}개 클러스터 실패`);
+      if (r.publishedClusters > 0) {
+        toast.success(`전체 발행 완료: ${parts.join(', ')}`);
+      } else {
+        toast.warning(`발행할 클러스터가 없습니다.`);
+      }
+    },
+    onError: (e) => toast.error(extractErrorMessage(e, '클러스터 전체 발행 실패')),
   });
 }
 
@@ -124,6 +167,6 @@ export function useRunClusterPipeline() {
       );
       queryClient.invalidateQueries({ queryKey: clusterKeys.all });
     },
-    onError: (e: any) => toast.error(e?.message ?? '파이프라인 실행 실패'),
+    onError: (e) => toast.error(extractErrorMessage(e, '파이프라인 실행 실패')),
   });
 }

@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Users,
   AlertCircle,
+  Send,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +21,7 @@ import {
   useClusterDetail,
   usePublishCluster,
   useRejectCluster,
+  usePublishAllPendingClusters,
   useRunClusterPipeline,
 } from '@/features/clusters/hooks/useClusters';
 import type { ClusterStatus, ClusterSummary } from '@/entities/cluster';
@@ -42,6 +44,7 @@ export default function ClustersPage() {
 
   const publishMutation = usePublishCluster();
   const rejectMutation = useRejectCluster();
+  const publishAllMutation = usePublishAllPendingClusters();
   const pipelineMutation = useRunClusterPipeline();
 
   const stats = statsQuery.data?.data;
@@ -66,6 +69,20 @@ export default function ClustersPage() {
     rejectMutation.mutate({ id, reviewer: username, reason });
   };
 
+  const handlePublishAll = () => {
+    const reviewer = username ?? 'admin';
+    const pendingCount = stats?.pendingReview ?? 0;
+    const confirmed = window.confirm(
+      `검토 대기(PENDING_REVIEW) 상태의 모든 클러스터를 일괄 발행합니다.\n\n` +
+        `※ 대상 클러스터: 약 ${pendingCount.toLocaleString()}개\n` +
+        `※ 각 클러스터의 발행 가능한 멤버 기사도 함께 PUBLISHED 로 전환됩니다.\n` +
+        `※ 이미 발행된 기사는 건너뜁니다.\n\n` +
+        `계속할까요?`,
+    );
+    if (!confirmed) return;
+    publishAllMutation.mutate({ reviewer });
+  };
+
   return (
     <div className="space-y-6">
       {/* 헤더 */}
@@ -79,14 +96,31 @@ export default function ClustersPage() {
             비슷한 주제의 기사를 묶어서 관리하고, 임계 조건 충족 클러스터를 자동/수동 발행하세요.
           </p>
         </div>
-        <Button
-          onClick={() => pipelineMutation.mutate()}
-          disabled={pipelineMutation.isPending}
-          className="gap-2"
-        >
-          <RefreshCw className={`h-4 w-4 ${pipelineMutation.isPending ? 'animate-spin' : ''}`} />
-          파이프라인 수동 실행
-        </Button>
+        <div className="flex items-center gap-2">
+          {statusFilter === 'PENDING_REVIEW' && (
+            <Button
+              onClick={handlePublishAll}
+              disabled={publishAllMutation.isPending || (stats?.pendingReview ?? 0) === 0}
+              className="gap-2 bg-green-600 text-white hover:bg-green-700"
+              title="검토 대기 클러스터 전체 일괄 발행"
+            >
+              {publishAllMutation.isPending ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+              {publishAllMutation.isPending ? '발행 중...' : '전체 발행'}
+            </Button>
+          )}
+          <Button
+            onClick={() => pipelineMutation.mutate()}
+            disabled={pipelineMutation.isPending}
+            className="gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${pipelineMutation.isPending ? 'animate-spin' : ''}`} />
+            파이프라인 수동 실행
+          </Button>
+        </div>
       </div>
 
       {/* 통계 카드 */}

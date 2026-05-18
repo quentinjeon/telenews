@@ -1,8 +1,10 @@
 package com.telenews.infrastructure.ai.content
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.telenews.application.content.ArticleSourceExcerptSupport
 import com.telenews.application.content.port.ContentGeneratorPort
 import com.telenews.application.content.port.ContentRefinerPort.RefinedContext
+import com.telenews.domain.content.ContentJobSource
 import com.telenews.domain.content.OutputFormat
 import com.telenews.domain.prompt.PromptTemplateKey
 import com.telenews.infrastructure.ai.prompt.PromptTemplateLoader
@@ -53,16 +55,21 @@ class OpenAiContentGeneratorAdapter(
      *
      * ※ 이후 발행은 ApproveContentUseCase(status DRAFT→APPROVED)가 담당하며 AI 호출 없음
      */
-    override suspend fun generate(refinedContext: RefinedContext, outputFormat: OutputFormat): ContentGeneratorPort.GeneratedContentResult {
+    override suspend fun generate(
+        refinedContext: RefinedContext,
+        outputFormat: OutputFormat,
+        promptOverride: String?,
+        sources: List<ContentJobSource>,
+    ): ContentGeneratorPort.GeneratedContentResult {
         val promptKey = when (outputFormat) {
             OutputFormat.TWITTER -> PromptTemplateKey.GENERATE_TWITTER
             OutputFormat.BLOG -> PromptTemplateKey.GENERATE_BLOG
             OutputFormat.NEWSLETTER -> PromptTemplateKey.GENERATE_NEWSLETTER
             OutputFormat.REPORT -> PromptTemplateKey.GENERATE_REPORT
         }
-        val systemPrompt = promptTemplateLoader.load(promptKey)
+        val systemPrompt = promptOverride ?: promptTemplateLoader.load(promptKey)
 
-        val userContent = buildUserContent(refinedContext)
+        val userContent = buildUserContent(refinedContext, sources)
         val rawResponse = callOpenAi(systemPrompt, userContent, outputFormat)
 
         return when (outputFormat) {
@@ -72,7 +79,7 @@ class OpenAiContentGeneratorAdapter(
         }
     }
 
-    private fun buildUserContent(ctx: RefinedContext): String = buildString {
+    private fun buildUserContent(ctx: RefinedContext, sources: List<ContentJobSource>): String = buildString {
         appendLine("핵심 메시지: ${ctx.coreMessage}")
         appendLine("시장 영향: ${ctx.marketImpact}")
         appendLine("핵심 포인트:")
@@ -85,6 +92,7 @@ class OpenAiContentGeneratorAdapter(
         if (ctx.suggestedTags.isNotEmpty()) {
             appendLine("추천 태그: ${ctx.suggestedTags.joinToString(" ")}")
         }
+        ArticleSourceExcerptSupport.appendExcerptsBlock(this, sources)
     }
 
     private fun callOpenAi(systemPrompt: String, userContent: String, outputFormat: OutputFormat): String {

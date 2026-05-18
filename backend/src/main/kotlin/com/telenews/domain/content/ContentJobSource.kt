@@ -13,6 +13,8 @@ data class ContentJobSource(
 
     val articleTitle: String,
     val articleSummary: String,
+    /** 선택 당시 원문 발췌 (originalContent 기반, Layer 1/2 증강용) */
+    val articleOriginalExcerpt: String? = null,
     val articleContentType: String,
     val articleCategory: String,
     val articleImportance: Double,

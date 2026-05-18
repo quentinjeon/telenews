@@ -26,6 +26,9 @@ class ContentJobSourceEntity(
     @Column(name = "article_summary", nullable = false, columnDefinition = "TEXT")
     val articleSummary: String,
 
+    @Column(name = "article_original_excerpt", columnDefinition = "TEXT")
+    val articleOriginalExcerpt: String? = null,
+
     @Column(name = "article_content_type", nullable = false, length = 20)
     val articleContentType: String,
 
@@ -56,6 +59,7 @@ class ContentJobSourceEntity(
         articleId = articleId,
         articleTitle = articleTitle,
         articleSummary = articleSummary,
+        articleOriginalExcerpt = articleOriginalExcerpt,
         articleContentType = articleContentType,
         articleCategory = articleCategory,
         articleImportance = articleImportance,
@@ -73,6 +77,7 @@ class ContentJobSourceEntity(
             articleId = source.articleId,
             articleTitle = source.articleTitle,
             articleSummary = source.articleSummary,
+            articleOriginalExcerpt = source.articleOriginalExcerpt,
             articleContentType = source.articleContentType,
             articleCategory = source.articleCategory,
             articleImportance = source.articleImportance,

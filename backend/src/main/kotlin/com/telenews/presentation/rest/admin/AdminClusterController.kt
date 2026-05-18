@@ -7,6 +7,7 @@ import com.telenews.application.cluster.dto.PublishClusterRequest
 import com.telenews.application.cluster.dto.RejectClusterRequest
 import com.telenews.application.cluster.usecase.ApplyClusterPublishRulesUseCase
 import com.telenews.application.cluster.usecase.AssignArticleToClusterUseCase
+import com.telenews.application.cluster.usecase.ClusterPublishAllResult
 import com.telenews.application.cluster.usecase.ManageClusterUseCase
 import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
 import com.telenews.domain.article.ContentType
@@ -89,6 +90,20 @@ class AdminClusterController(
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 
+    @Operation(
+        summary = "PENDING_REVIEW 클러스터 전체 발행",
+        description = "검토 대기 중인 모든 클러스터를 일괄 PUBLISHED 전환하고, 발행 가능한 멤버 기사들도 PUBLISHED 로 전환",
+    )
+    @PostMapping("/publish-all")
+    fun publishAllPending(
+        @RequestBody(required = false) request: PublishAllClustersRequest?,
+        principal: Principal?,
+    ): ResponseEntity<ApiResponse<ClusterPublishAllResult>> {
+        val reviewer = principal?.name ?: request?.reviewer ?: "admin"
+        val result = manageClusterUseCase.publishAllPending(reviewer, request?.note)
+        return ResponseEntity.ok(ApiResponse.success(result))
+    }
+
     @Operation(summary = "임베딩 + 클러스터링 + 자동발행 일괄 수동 트리거")
     @PostMapping("/run-pipeline")
     fun runPipeline(
@@ -121,3 +136,8 @@ class AdminClusterController(
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 }
+
+data class PublishAllClustersRequest(
+    val reviewer: String? = null,
+    val note: String? = null,
+)

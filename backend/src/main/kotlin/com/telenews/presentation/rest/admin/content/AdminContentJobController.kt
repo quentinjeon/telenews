@@ -4,6 +4,7 @@ import com.telenews.application.content.dto.*
 import com.telenews.application.content.usecase.CreateContentJobUseCase
 import com.telenews.application.content.usecase.GetContentJobsUseCase
 import com.telenews.application.content.usecase.PreviewSourcesUseCase
+import com.telenews.application.content.usecase.SuggestJobTitleUseCase
 import com.telenews.presentation.common.ApiResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -17,6 +18,7 @@ class AdminContentJobController(
     private val createContentJobUseCase: CreateContentJobUseCase,
     private val getContentJobsUseCase: GetContentJobsUseCase,
     private val previewSourcesUseCase: PreviewSourcesUseCase,
+    private val suggestJobTitleUseCase: SuggestJobTitleUseCase,
 ) {
     @Operation(summary = "콘텐츠 생성 작업 목록 조회")
     @GetMapping
@@ -68,6 +70,15 @@ class AdminContentJobController(
         @RequestBody request: PreviewSourcesRequest,
     ): ResponseEntity<ApiResponse<PreviewSourcesResponse>> {
         val result = previewSourcesUseCase.previewSources(request)
+        return ResponseEntity.ok(ApiResponse.success(result))
+    }
+
+    @Operation(summary = "작업 제목 AI 추천 (소스 기반)")
+    @PostMapping("/suggest-title")
+    fun suggestTitle(
+        @RequestBody request: SuggestJobTitleRequest,
+    ): ResponseEntity<ApiResponse<SuggestJobTitleResponse>> {
+        val result = suggestJobTitleUseCase.execute(request)
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 }

@@ -43,6 +43,8 @@ class AssignArticleToClusterUseCase(
     private val similarityThreshold: Double,
     @Value("\${clustering.window-hours:12}")
     private val windowHours: Long,
+    @Value("\${clustering.candidate-window-hours:168}")
+    private val candidateWindowHours: Long, // 클러스터링 후보 조회 시 너무 오래된 기사 제외 (기본 7일)
     @Value("\${clustering.trusted-sources:}")
     private val trustedSourcesRaw: List<String>,
 ) {
@@ -104,10 +106,11 @@ class AssignArticleToClusterUseCase(
 
     /**
      * 배치 클러스터링 — 미할당 기사들을 순차적으로 처리
+     * ※ @Transactional 없음: 건별 assignArticle() 이 각각 독립 트랜잭션 — 1건 실패 시 전체 롤백 방지
      */
-    @Transactional
     fun assignBatch(batchSize: Int = 50): Result {
-        val unclustered = articleJpaRepository.findUnclusteredArticles(batchSize)
+        val since = Instant.now().minusSeconds(candidateWindowHours * 3600)
+        val unclustered = articleJpaRepository.findUnclusteredArticles(batchSize, since)
         if (unclustered.isEmpty()) return Result(0, 0, 0, 0)
 
         log.info("클러스터링 대상: {}건", unclustered.size)

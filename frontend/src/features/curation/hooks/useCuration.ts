@@ -7,6 +7,23 @@ import type { ReviewRequest, RejectRequest, HoldRequest, EditArticleRequest, Edi
 import { toast } from 'sonner';
 
 /**
+ * Axios 에러에서 백엔드 메시지 추출
+ * - 백엔드 표준 응답: { success: false, error: { code, message }, ... }
+ * - ECONNABORTED (timeout) 시 백엔드는 계속 진행 중일 수 있음을 안내
+ */
+function extractErrorMessage(error: unknown, fallback: string): string {
+  const axErr = error as {
+    code?: string;
+    response?: { data?: { error?: { message?: string; code?: string } } };
+    message?: string;
+  };
+  if (axErr?.code === 'ECONNABORTED' || /timeout/i.test(axErr?.message ?? '')) {
+    return '요청 시간 초과 — 백엔드 작업은 계속 진행 중일 수 있습니다. 잠시 후 새로고침해 결과를 확인하세요.';
+  }
+  return axErr?.response?.data?.error?.message ?? axErr?.message ?? fallback;
+}
+
+/**
  * 큐레이션 Query Key 팩토리
  */
 export const curationKeys = {
@@ -64,8 +81,8 @@ export function useStartReview() {
       queryClient.invalidateQueries({ queryKey: curationKeys.all });
       toast.success('검토가 시작되었습니다.');
     },
-    onError: () => {
-      toast.error('검토 시작에 실패했습니다.');
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '검토 시작에 실패했습니다.'));
     },
   });
 }
@@ -81,8 +98,8 @@ export function usePublishArticle() {
       queryClient.invalidateQueries({ queryKey: curationKeys.all });
       toast.success('아티클이 발행되었습니다!');
     },
-    onError: () => {
-      toast.error('발행에 실패했습니다.');
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '발행에 실패했습니다.'));
     },
   });
 }
@@ -95,12 +112,52 @@ export function useBatchPublish() {
   return useMutation({
     mutationFn: (articleIds: number[]) =>
       curationApi.batchPublish({ articleIds }),
-    onSuccess: (_, articleIds) => {
+    onSuccess: (response, articleIds) => {
       queryClient.invalidateQueries({ queryKey: curationKeys.all });
-      toast.success(`${articleIds.length}개 아티클이 발행되었습니다!`);
+      // 실제 발행된 건수는 응답의 PUBLISHED 상태 개수로 카운트
+      const publishedCount = (response?.data ?? []).filter((a) => a.status === 'PUBLISHED').length;
+      const skipped = articleIds.length - publishedCount;
+      if (publishedCount > 0 && skipped === 0) {
+        toast.success(`${publishedCount}개 아티클이 발행되었습니다!`);
+      } else if (publishedCount > 0 && skipped > 0) {
+        toast.success(`${publishedCount}개 발행, ${skipped}개 건너뜀 (이미 발행되었거나 발행 불가 상태)`);
+      } else {
+        toast.warning(`발행 가능한 아티클이 없습니다. (${skipped}개 모두 건너뜀)`);
+      }
     },
-    onError: () => {
-      toast.error('일괄 발행에 실패했습니다.');
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '일괄 발행에 실패했습니다.'));
+    },
+  });
+}
+
+/**
+ * 전체 발행 Mutation (필터 기반)
+ */
+export function usePublishAllArticles() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ status, contentType }: { status?: string; contentType?: string }) =>
+      curationApi.publishAll(status, contentType),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: curationKeys.all });
+      const result = response?.data;
+      if (!result) {
+        toast.success('전체 발행이 완료되었습니다.');
+        return;
+      }
+      const { published, skipped, failed } = result;
+      const parts: string[] = [`${published}건 발행`];
+      if (skipped > 0) parts.push(`${skipped}건 건너뜀`);
+      if (failed > 0) parts.push(`${failed}건 실패`);
+      if (published > 0) {
+        toast.success(`전체 발행 완료: ${parts.join(', ')}`);
+      } else {
+        toast.warning(`발행할 기사가 없습니다: ${parts.join(', ')}`);
+      }
+    },
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '전체 발행에 실패했습니다.'));
     },
   });
 }
@@ -117,8 +174,8 @@ export function useRejectArticle() {
       queryClient.invalidateQueries({ queryKey: curationKeys.all });
       toast.success('아티클이 반려되었습니다.');
     },
-    onError: () => {
-      toast.error('반려에 실패했습니다.');
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '반려에 실패했습니다.'));
     },
   });
 }
@@ -135,8 +192,8 @@ export function useHoldArticle() {
       queryClient.invalidateQueries({ queryKey: curationKeys.all });
       toast.success('아티클이 보류되었습니다.');
     },
-    onError: () => {
-      toast.error('보류에 실패했습니다.');
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '보류에 실패했습니다.'));
     },
   });
 }
@@ -153,8 +210,8 @@ export function useEditArticle() {
       queryClient.invalidateQueries({ queryKey: curationKeys.all });
       toast.success('아티클이 수정되었습니다.');
     },
-    onError: () => {
-      toast.error('수정에 실패했습니다.');
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '수정에 실패했습니다.'));
     },
   });
 }
@@ -171,8 +228,8 @@ export function useUpdateEditorNote() {
       queryClient.invalidateQueries({ queryKey: curationKeys.all });
       toast.success('편집자 노트가 수정되었습니다.');
     },
-    onError: () => {
-      toast.error('노트 수정에 실패했습니다.');
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, '노트 수정에 실패했습니다.'));
     },
   });
 }

@@ -2,6 +2,7 @@ package com.telenews.presentation.rest.admin
 
 import com.telenews.application.article.usecase.CurateArticleUseCase
 import com.telenews.application.article.usecase.CurationStats
+import com.telenews.application.article.usecase.PublishAllResult
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleStatus
 import com.telenews.domain.article.ContentType
@@ -82,6 +83,23 @@ class AdminArticleController(
     fun batchPublish(@RequestBody request: BatchPublishRequest): ResponseEntity<ApiResponse<List<AdminArticleResponse>>> {
         val articles = curateArticleUseCase.batchPublish(request.articleIds)
         return ResponseEntity.ok(ApiResponse.success(articles.map { AdminArticleResponse.from(it) }))
+    }
+
+    @Operation(
+        summary = "전체 발행 (필터 기반)",
+        description = "발행 가능한 모든 기사 일괄 PUBLISHED 전환. status null=큐레이션 5단계 전체, contentType null=전체 콘텐츠 유형",
+    )
+    @PostMapping("/publish-all")
+    fun publishAll(
+        @RequestParam(required = false) status: String?,
+        @RequestParam(required = false) contentType: String?,
+    ): ResponseEntity<ApiResponse<PublishAllResult>> {
+        val statusEnum = status?.takeIf { it.isNotBlank() && it.lowercase() != "all" }
+            ?.let { ArticleStatus.valueOf(it.uppercase()) }
+        val contentTypeEnum = contentType?.takeIf { it.isNotBlank() && it.lowercase() != "all" }
+            ?.let { ContentType.valueOf(it.uppercase()) }
+        val result = curateArticleUseCase.publishAllByFilter(statusEnum, contentTypeEnum)
+        return ResponseEntity.ok(ApiResponse.success(result))
     }
 
     @Operation(summary = "반려")

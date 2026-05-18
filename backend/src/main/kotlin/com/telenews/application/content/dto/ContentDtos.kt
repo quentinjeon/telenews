@@ -8,6 +8,8 @@ data class CreateManualContentJobRequest(
     val title: String,
     val outputFormat: String,
     val articleIds: List<Long>,
+    /** 1회성 system 프롬프트 override (DB 영속화 없음). PRD 20260518-content-make-prompt-control-prd.md F1 */
+    val promptOverride: String? = null,
 )
 
 data class CreateLatestNContentJobRequest(
@@ -18,6 +20,21 @@ data class CreateLatestNContentJobRequest(
     val filterMinScore: Double = 0.5,
     val filterHoursAgo: Int = 24,
     val filterN: Int = 5,
+    /** 1회성 system 프롬프트 override (DB 영속화 없음). PRD 20260518-content-make-prompt-control-prd.md F1 */
+    val promptOverride: String? = null,
+)
+
+data class SuggestJobTitleRequest(
+    val articleIds: List<Long>? = null,
+    val filterContentType: String? = null,
+    val filterCategory: String? = null,
+    val filterMinScore: Double = 0.5,
+    val filterHoursAgo: Int = 24,
+    val filterN: Int = 5,
+)
+
+data class SuggestJobTitleResponse(
+    val suggestedTitle: String,
 )
 
 data class PreviewSourcesRequest(

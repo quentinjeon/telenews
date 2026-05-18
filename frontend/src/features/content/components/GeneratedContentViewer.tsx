@@ -5,7 +5,12 @@ import type { GeneratedContent, TwitterMeta, BlogMeta } from '@/entities/content
 import { CONTENT_STATUS_MAP } from '@/entities/content';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { useApproveContent, useRejectContent, useEditContent } from '../hooks/useContentJobs';
+import {
+  useApproveContent,
+  useRejectContent,
+  useEditContent,
+  useDeleteContent,
+} from '../hooks/useContentJobs';
 import { toast } from 'sonner';
 
 interface GeneratedContentViewerProps {
@@ -21,6 +26,7 @@ export const GeneratedContentViewer: FC<GeneratedContentViewerProps> = ({ conten
   const approveMutation = useApproveContent();
   const rejectMutation = useRejectContent();
   const editMutation = useEditContent();
+  const deleteMutation = useDeleteContent();
 
   const effectiveBody = content.isEdited && content.editedBody ? content.editedBody : content.contentBody;
 
@@ -39,6 +45,15 @@ export const GeneratedContentViewer: FC<GeneratedContentViewerProps> = ({ conten
     setShowRejectInput(false);
   };
 
+  // PRD 20260518-content-make-stabilization-prd.md F5: Soft Delete
+  // 2단계 확인 (window.confirm) — 실수 방지
+  const handleDelete = () => {
+    if (!window.confirm('이 콘텐츠를 삭제하시겠습니까? (Soft Delete — 복구는 DB SQL 로만 가능)')) {
+      return;
+    }
+    deleteMutation.mutate(content.id);
+  };
+
   return (
     <div className="space-y-4">
       {/* 상태 배지 */}
@@ -53,34 +68,48 @@ export const GeneratedContentViewer: FC<GeneratedContentViewerProps> = ({ conten
           )}
         </div>
 
-        {/* 승인/반려 버튼 (DRAFT 상태에서만 표시) */}
-        {content.status === 'DRAFT' && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsEditing((v) => !v)}
-            >
-              {isEditing ? '편집 취소' : '편집'}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-red-600 border-red-300 hover:bg-red-50"
-              onClick={() => setShowRejectInput((v) => !v)}
-            >
-              반려
-            </Button>
-            <Button
-              size="sm"
-              className="bg-green-600 hover:bg-green-700 text-white"
-              onClick={() => approveMutation.mutate(content.id)}
-              disabled={approveMutation.isPending}
-            >
-              승인
-            </Button>
-          </div>
-        )}
+        {/* 액션 버튼 영역 */}
+        <div className="flex items-center gap-2">
+          {/* 승인/반려/편집 — DRAFT 상태에서만 */}
+          {content.status === 'DRAFT' && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditing((v) => !v)}
+              >
+                {isEditing ? '편집 취소' : '편집'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-red-600 border-red-300 hover:bg-red-50"
+                onClick={() => setShowRejectInput((v) => !v)}
+              >
+                반려
+              </Button>
+              <Button
+                size="sm"
+                className="bg-green-600 hover:bg-green-700 text-white"
+                onClick={() => approveMutation.mutate(content.id)}
+                disabled={approveMutation.isPending}
+              >
+                승인
+              </Button>
+            </>
+          )}
+          {/* 삭제 — 모든 상태에서 가능 (Soft Delete) */}
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-red-700 border-red-400 hover:bg-red-50"
+            onClick={handleDelete}
+            disabled={deleteMutation.isPending}
+            title="콘텐츠 Soft Delete"
+          >
+            삭제
+          </Button>
+        </div>
       </div>
 
       {/* 반려 사유 입력 */}

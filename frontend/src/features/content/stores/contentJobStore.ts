@@ -48,6 +48,16 @@ interface ContentJobState {
   createdJobId: number | null;
   setCreatedJobId: (id: number | null) => void;
 
+  /**
+   * 출력 형식별 1회성 프롬프트 override.
+   * PRD 20260518-content-make-prompt-control-prd.md F1:
+   *   사용자가 Step 2 에서 "프롬프트 편집 → 이번 작업에만 적용" 클릭 시 저장.
+   *   작업 생성 후 자동 초기화되지 않으므로 reset() 또는 clearPromptOverride() 호출 필요.
+   */
+  promptOverrides: Partial<Record<OutputFormat, string>>;
+  setPromptOverride: (format: OutputFormat, prompt: string) => void;
+  clearPromptOverride: (format: OutputFormat) => void;
+
   // 전체 초기화
   reset: () => void;
 }
@@ -91,6 +101,18 @@ export const useContentJobStore = create<ContentJobState>((set) => ({
   createdJobId: null,
   setCreatedJobId: (createdJobId) => set({ createdJobId }),
 
+  promptOverrides: {},
+  setPromptOverride: (format, prompt) =>
+    set((state) => ({
+      promptOverrides: { ...state.promptOverrides, [format]: prompt },
+    })),
+  clearPromptOverride: (format) =>
+    set((state) => {
+      const next = { ...state.promptOverrides };
+      delete next[format];
+      return { promptOverrides: next };
+    }),
+
   reset: () =>
     set({
       step: 1,
@@ -100,5 +122,6 @@ export const useContentJobStore = create<ContentJobState>((set) => ({
       outputFormat: 'TWITTER',
       jobTitle: '',
       createdJobId: null,
+      promptOverrides: {},
     }),
 }));

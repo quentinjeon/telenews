@@ -78,6 +78,16 @@ export interface BatchPublishRequest {
   articleIds: number[];
 }
 
+/**
+ * 전체 발행 결과
+ */
+export interface PublishAllResult {
+  published: number;
+  skipped: number;
+  failed: number;
+  errors: string[];
+}
+
 export interface EditArticleRequest {
   title?: string;
   summary?: string;
@@ -132,6 +142,23 @@ export const curationApi = {
   batchPublish: (data: BatchPublishRequest) =>
     apiClient
       .post<ApiResponse<AdminArticle[]>>('/api/v1/admin/articles/batch-publish', data)
+      .then((res) => res.data),
+
+  /**
+   * 전체 발행 (필터 기반)
+   * - status null/'all' = 큐레이션 대기 5단계 전체
+   * - contentType null/'all' = 모든 콘텐츠유형
+   * - timeout 10분 (수만 건 처리 가능, 백엔드는 페이지 단위 별도 트랜잭션으로 부분 성공 보존)
+   */
+  publishAll: (status?: string, contentType?: string) =>
+    apiClient
+      .post<ApiResponse<PublishAllResult>>('/api/v1/admin/articles/publish-all', null, {
+        params: {
+          ...(status && status !== 'all' ? { status } : {}),
+          ...(contentType ? { contentType } : {}),
+        },
+        timeout: 10 * 60 * 1000,
+      })
       .then((res) => res.data),
 
   /** 반려 */
