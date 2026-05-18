@@ -58,6 +58,11 @@ class OpenAiContentRefinerAdapter(
         sources.forEachIndexed { index, source ->
             appendLine("[기사 ${index + 1}] 제목: ${source.articleTitle}, 카테고리: ${source.articleCategory}, 중요도: ${source.articleImportance}")
             appendLine("요약: ${source.articleSummary}")
+            val excerpt = source.articleOriginalExcerpt?.trim().orEmpty()
+            if (excerpt.isNotBlank()) {
+                appendLine("원문 발췌:")
+                appendLine(excerpt)
+            }
             appendLine("감성: ${source.articleSentiment}, 유형: ${source.articleContentType}")
             appendLine()
         }

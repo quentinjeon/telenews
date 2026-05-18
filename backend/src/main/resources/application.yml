@@ -8,7 +8,11 @@ spring:
   task:
     scheduling:
       pool:
-        size: ${SCHEDULER_POOL_SIZE:8}
+        # 풀 사이즈 20 — 스케줄러 14개 (텔레그램/RSS/DART/주가 수집, AI 요약, 자동 발행, 임베딩, 클러스터링,
+        # 트렌딩, 클러스터 보관, anchor 임베딩, 하이브리드 분류, 뉴스 밀도, 시그널 추적) 동시 실행 가능하도록 여유 확보.
+        # Ollama runBlocking 호출이 6분 타임아웃까지 점유할 수 있으므로 풀이 작으면 임베딩/클러스터링 스케줄러가
+        # 큐에서 영원히 대기하는 현상 발생 — 풀 8 → 20 증가.
+        size: ${SCHEDULER_POOL_SIZE:20}
       thread-name-prefix: scheduling-
 
   datasource:
@@ -128,6 +132,8 @@ ollama:
 clustering:
   similarity-threshold: ${CLUSTER_SIMILARITY_THRESHOLD:0.70}
   window-hours: ${CLUSTER_WINDOW_HOURS:12}
+  # 클러스터링 배치 후보 조회 윈도우 — 이 기간보다 오래된 미할당 NEWS 는 배치 대상 제외 (기본 7일)
+  candidate-window-hours: ${CLUSTERING_CANDIDATE_WINDOW_HOURS:168}
   archive-after-inactive-hours: ${CLUSTER_ARCHIVE_HOURS:12}
   embedding:
     interval-ms: ${EMBEDDING_INTERVAL_MS:60000}     # 1분 주기
@@ -135,6 +141,11 @@ clustering:
   cluster:
     interval-ms: ${CLUSTERING_INTERVAL_MS:120000}   # 2분 주기
     batch-size: ${CLUSTERING_BATCH_SIZE:50}
+  stale-cleanup:
+    enabled: ${CLUSTERING_STALE_CLEANUP_ENABLED:true}
+    interval-ms: ${CLUSTERING_STALE_CLEANUP_INTERVAL_MS:21600000}  # 6시간
+    batch-size: ${CLUSTERING_STALE_CLEANUP_BATCH_SIZE:2000}
+    max-batches-per-run: ${CLUSTERING_STALE_CLEANUP_MAX_BATCHES:10}
 
 # 하이브리드 분류 (Phase 4.9)
 classification:

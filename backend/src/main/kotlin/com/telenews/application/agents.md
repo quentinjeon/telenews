@@ -326,13 +326,19 @@ IDLE → RUNNING → COMPLETED → (5분 후) → IDLE
 **처리 파이프라인:**
 ```
 1. 소스 선택 (MANUAL: articleIds 직접 / LATEST_N: 필터 조건으로 ArticleRepository 조회)
-2. ContentJobSource 스냅샷 저장 (N개 기사)
+2. ContentJobSource 스냅샷 저장 (N개 기사 + `article_original_excerpt` 원문 발췌, V30)
 3. ContentGenerationJob PENDING 상태로 저장
 4. @Async로 executeJob(jobId) 호출
 5. Layer 1: ContentRefinerPort.refine(sources) → refined_context 저장, REFINING → GENERATING
-6. Layer 2: ContentGeneratorPort.generate(refinedContext, outputFormat) → GeneratedContent 저장, GENERATING → COMPLETED
-7. 실패 시: canRetry() 확인 → PENDING 재시도 or FAILED 처리
+6. Layer 2: ContentGeneratorPort.generate(refinedContext, outputFormat, sources) — RefinedContext + 원문 발췌 블록 증강
+7. URL footer 결정론적 첨부 → GeneratedContent 저장, GENERATING → COMPLETED
+8. 실패 시: canRetry() 확인 → PENDING 재시도 or FAILED 처리
 ```
+
+### ArticleSourceExcerptSupport.kt ✅ (2026-05-18)
+
+- `Article.originalContent` → HTML 제거 → 기사당 최대 1,000자 스냅샷
+- Layer 1/2 user 메시지에 `원문 발췌` / `【참고 원문 발췌】` 블록 주입 (총 3,500자 예산)
 
 **비즈니스 규칙:**
 - 사용자당 동시 진행 중(PENDING/REFINING/GENERATING) Job 최대 3개 제한

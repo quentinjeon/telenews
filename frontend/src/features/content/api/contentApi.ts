@@ -9,6 +9,8 @@ import type {
   GeneratedContent,
   PreviewSourcesRequest,
   PreviewSourcesResponse,
+  SuggestJobTitleRequest,
+  SuggestJobTitleResponse,
 } from '@/entities/content';
 
 export const contentApi = {
@@ -50,6 +52,15 @@ export const contentApi = {
       .post<ApiResponse<PreviewSourcesResponse>>('/api/v1/admin/content-jobs/preview-sources', request)
       .then((res) => res.data),
 
+  /**
+   * 작업 제목 AI 추천 (소스 기반)
+   * PRD 20260518-content-make-prompt-control-prd.md F3
+   */
+  suggestTitle: (request: SuggestJobTitleRequest) =>
+    apiClient
+      .post<ApiResponse<SuggestJobTitleResponse>>('/api/v1/admin/content-jobs/suggest-title', request)
+      .then((res) => res.data),
+
   // ===== 생성된 콘텐츠 =====
 
   /** 콘텐츠 목록 조회 */
@@ -82,5 +93,15 @@ export const contentApi = {
   rejectContent: (id: number, reason: string) =>
     apiClient
       .post<ApiResponse<GeneratedContent>>(`/api/v1/admin/generated-contents/${id}/reject`, { reason })
+      .then((res) => res.data),
+
+  /**
+   * 콘텐츠 Soft Delete
+   * PRD 20260518-content-make-stabilization-prd.md F5:
+   *   백엔드는 `deleted_at` 타임스탬프로 Soft Delete 적용 — 복구는 DB SQL 로만 가능.
+   */
+  deleteContent: (id: number) =>
+    apiClient
+      .delete<ApiResponse<void>>(`/api/v1/admin/generated-contents/${id}`)
       .then((res) => res.data),
 };

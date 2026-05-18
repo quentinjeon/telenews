@@ -13,7 +13,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuGroup,
 } from '@/components/ui/dropdown-menu';
-import { CheckCircle, RefreshCw, Download, Loader2, Newspaper, FileText, BookOpen, ChevronDown } from 'lucide-react';
+import { CheckCircle, RefreshCw, Download, Loader2, Newspaper, FileText, BookOpen, ChevronDown, Send } from 'lucide-react';
 import { CurationArticleCard } from './CurationArticleCard';
 import { CurationStatsCards } from './CurationStatsCards';
 import {
@@ -25,6 +25,7 @@ import {
   useRejectArticle,
   useHoldArticle,
   useBatchPublish,
+  usePublishAllArticles,
   useCollectRss,
 } from '../hooks/useCuration';
 import { useTriggerDartCollection, useDartCollectionStatus } from '@/features/dart/hooks/useDart';
@@ -87,6 +88,7 @@ export function CurationQueue() {
   const rejectArticle = useRejectArticle();
   const holdArticle = useHoldArticle();
   const batchPublish = useBatchPublish();
+  const publishAll = usePublishAllArticles();
   const collectRss = useCollectRss();
   const triggerDart = useTriggerDartCollection();
   const { data: dartJobData } = useDartCollectionStatus(true);
@@ -145,6 +147,28 @@ export function CurationQueue() {
       onSuccess: () => setSelectedIds([]),
     });
   }, [batchPublish, selectedIds]);
+
+  // 전체 발행 (현재 상태 탭 + 콘텐츠 유형 필터 적용)
+  const handlePublishAll = useCallback(() => {
+    // 현재 필터 라벨 조합
+    const statusLabel = STATUS_TABS.find((t) => t.value === activeTab)?.label ?? '전체';
+    const contentTypeLabel = CONTENT_TYPE_FILTERS.find((f) => f.value === contentTypeFilter)?.label ?? '전체';
+    const target = `[${statusLabel}] × [${contentTypeLabel}]`;
+
+    const confirmed = window.confirm(
+      `${target} 조건에 해당하는 모든 기사를 일괄 발행합니다.\n\n` +
+        `※ 발행 불가능한 기사(이미 발행됨, REJECTED, ARCHIVED 등)는 건너뜁니다.\n` +
+        `※ 콘텐츠 유형 필터(${contentTypeLabel})가 적용됩니다.\n\n` +
+        `계속할까요?`,
+    );
+    if (!confirmed) return;
+
+    // activeTab이 'all'이면 status 미지정 → 큐레이션 대상 5단계 전체 발행
+    publishAll.mutate({
+      status: activeTab === 'all' ? undefined : activeTab,
+      contentType: contentTypeFilter || undefined,
+    });
+  }, [activeTab, contentTypeFilter, publishAll]);
 
   return (
     <div className="space-y-6">
@@ -326,6 +350,21 @@ export function CurationQueue() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button
+            variant="default"
+            size="sm"
+            onClick={handlePublishAll}
+            disabled={publishAll.isPending}
+            className="gap-1 bg-green-600 text-white hover:bg-green-700"
+            title="현재 탭 + 콘텐츠 유형 필터에 해당하는 모든 기사를 일괄 발행"
+          >
+            {publishAll.isPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+            {publishAll.isPending ? '발행 중...' : '전체 발행'}
+          </Button>
           <Button
             variant="outline"
             size="sm"

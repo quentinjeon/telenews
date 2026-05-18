@@ -17,6 +17,17 @@ export interface ClusterListResponse {
   size: number;
 }
 
+/**
+ * 클러스터 전체 발행 결과
+ */
+export interface ClusterPublishAllResult {
+  publishedClusters: number;
+  publishedArticles: number;
+  skippedClusters: number;
+  failedClusters: number;
+  errors: string[];
+}
+
 export const clusterApi = {
   getClusters: (
     status?: ClusterStatus,
@@ -56,6 +67,20 @@ export const clusterApi = {
         reviewer,
         reason,
       })
+      .then((res) => res.data),
+
+  /**
+   * PENDING_REVIEW 상태의 모든 클러스터 일괄 발행
+   * - 클러스터 + 발행 가능한 멤버 기사 모두 PUBLISHED 전환
+   * - timeout 10분 (수천 클러스터 + 멤버 기사 처리 가능, 백엔드는 페이지 단위 별도 트랜잭션)
+   */
+  publishAllPending: (reviewer: string, note?: string) =>
+    apiClient
+      .post<ApiResponse<ClusterPublishAllResult>>(
+        '/api/v1/admin/clusters/publish-all',
+        { reviewer, note },
+        { timeout: 10 * 60 * 1000 },
+      )
       .then((res) => res.data),
 
   runPipeline: (embeddingBatch = 20, clusteringBatch = 50) =>

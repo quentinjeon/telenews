@@ -55,13 +55,21 @@ interface ArticleRepository {
     ): List<Article>
 
     // 콘텐츠 생성 소스 후보 조회 (LATEST_N 모드)
+    // PRD 20260518-content-make-stabilization-prd.md F2:
+    //   - statuses 기본값에 SUMMARIZED, REVIEW_PENDING 포함 → 신규 요약 직후 기사도 후보로 활용
+    //   - 시간 필터는 publishedAt 우선, null 이면 createdAt 사용 (JPQL 측에서 COALESCE 처리)
     fun findForContentGeneration(
         contentType: ContentType? = null,
         category: ArticleCategory? = null,
         minImportanceScore: Double = 0.5,
         hoursAgo: Int = 24,
         limit: Int = 5,
-        statuses: List<ArticleStatus> = listOf(ArticleStatus.PUBLISHED, ArticleStatus.AUTO_PUBLISHED),
+        statuses: List<ArticleStatus> = listOf(
+            ArticleStatus.SUMMARIZED,
+            ArticleStatus.REVIEW_PENDING,
+            ArticleStatus.AUTO_PUBLISHED,
+            ArticleStatus.PUBLISHED,
+        ),
     ): List<Article>
 
     fun findByIds(ids: List<Long>): List<Article>

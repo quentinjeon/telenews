@@ -1,9 +1,9 @@
 # 🤖 AGENTS.MD — 루트 인덱스 문서
 
 **프로젝트**: TeleNews — 다중 소스 투자 인사이트 플랫폼  
-**최초 작성**: 2026-03-13  
-**최종 업데이트**: 2026-05-17 (macOS 네이티브 Ollama 전환 — Metal GPU 가속 적용)  
-**버전**: v5.3.2 (Phase 4.10 완성형 — qwen2.5:3b 네이티브 Ollama)
+**최초 작성**: 2026-03-13 
+**최종 업데이트**: 2026-05-18 (콘텐츠 만들기 위저드 프롬프트 제어 + 트위터 X 스타일 + URL footer + AI 제목 추천) 
+**버전**: v5.3.4 (Phase 4.5 Prompt Control — content-make-prompt-control PRD v1.0.0 반영)
 
 > 📌 이 문서는 **전체 프로젝트 인덱스**입니다.  
 > 각 폴더별 상세 `agents.md`를 참조하세요.
@@ -217,6 +217,8 @@ cd frontend && npm install && npm run dev
 | **Phase 3.5** | ✅ 완료 | 종목 차트×뉴스 분석 (캔들 차트 + 날짜별 뉴스 매핑 + Yahoo Finance 주가 수집) |
 | **Phase 4** | 🔧 진행 중 | 에이전트 기반 트레이딩 시스템 (NewsAgent, ChartAgent, PortfolioAgent, SignalAggregator) — ⚠️ **사용자 테이블(`users`, `user_watchlists`, `user_portfolios`, `user_decisions`, `agent_conversations`, `signal_accuracy_checks`)은 스키마(V15~V17, V26)만 적용되어 있고 데이터 0건. Phase 4 사용자 시스템 출시까지 "예약 상태"임을 명시.** (2026-05-18 MCP 6관점 진단 결과 P2-4) |
 | **Phase 4.5** | ✅ 완료 | AI 콘텐츠 생성 시스템 (contents-make) — 수집 데이터 → 트위터/블로그 자동 생성 |
+| **Phase 4.5 Stabilization 2026-05-18** | ✅ 완료 | `/dashboard/contents` 운영 결함 5건 보정 (`20260518-content-make-stabilization-prd.md` v1.0.0) — F1 비동기 레이스(afterCommit 훅 + 조용한 종료 → 명시 FAILED) / F2 LATEST_N 소스 필터 완화(SUMMARIZED 포함 + COALESCE(publishedAt, createdAt)) / F3 위저드 폴링 종료(refetchInterval=false 동적 전환) / F4 Ollama timeout-seconds 실제 적용(전용 RestTemplate) / F5 콘텐츠 Soft Delete FE 연동(`useDeleteContent` + UI 버튼). ADR-048~052 추가. |
+| **Phase 4.5 Prompt Control 2026-05-18** | ✅ 완료 | 콘텐츠 만들기 위저드 프롬프트 제어 + 트위터 X 스타일 + URL footer + AI 제목 추천 (`20260518-content-make-prompt-control-prd.md` v1.0.0). **백엔드**: V29 마이그레이션(GENERATE_TWITTER v2 X 스타일 활성), `ContentGeneratorPort.generate(promptOverride)` 시그니처 확장, `OllamaContentGeneratorAdapter` TWITTER 자유 텍스트 분기(`jsonMode=false`, `format_style=X_FREE_TEXT_V29`), `CreateContentJobUseCase` 에서 소스 URL footer 자동 첨부(`📰 원문 • [제목](url)`) + `pendingPromptOverrides` ConcurrentHashMap 으로 1회성 override 운반, `SuggestJobTitleUseCase` + `POST /api/v1/admin/content-jobs/suggest-title` 신설. **프론트엔드**: `entities/content.ts` 에 `promptOverride`/`SuggestJobTitleRequest` 타입, `contentJobStore.promptOverrides` 추가, `PromptEditorDialog` 신설(인라인 편집 + "이번 작업에만 적용" / "DB 저장 + 새 버전 활성화"), `Step2OutputConfig` 리팩토링(카드별 "프롬프트 편집" 버튼 + 임시 적용 뱃지 + Step2 진입 시 AI 제목 자동 추천 + "다시 추천" 버튼). 종단 검증: 트위터 1건 18초 완료, URL footer/X 스타일 메타 적용, override 응답에 사용자 지시사항 반영, 한국어 제목 추천 9~15초. ADR-053~056 추가. |
 | **Phase 4.6** | ✅ 완료 | AI 프롬프트 템플릿 관리 시스템 — 배포 없이 프롬프트 편집/버전관리/드라이런 |
 | **Phase 4.7** | ✅ 완료 | 뉴스피드 자동 발행 + 열람 히스토리 시스템 (PRD newsfeed-auto-publish-prd.md) |
 | **Phase 4.10** | ✅ 완료 | 무료 AI 전면 적용 — macOS 네이티브 Ollama(qwen2.5:3b, Metal GPU) 로컬 LLM으로 요약/정제/생성 전환. OpenAI 의존 제거. 워밍업 791ms, RSS 요약 26~36s/건 실측 (Docker CPU 대비 ~10배 향상). PRD `20260517-free-ai-only-prd.md` v1.1.0 |
@@ -632,6 +634,15 @@ cd frontend && npm install && npm run dev
 | ADR-045 | RSS Job 최대 실행 시간 30분 제한 | RssCollectionJobService에 MAX_RUNNING_SECONDS=1800 추가, RUNNING 30분 초과 시 자동 FAILED 전환 + 강제 재시작 허용 — 네트워크 hang으로 인한 무한 수집 중단 방지 | 2026-05-17 |
 | ADR-046 | DART API Key 이중 관리 | application-local.yml에 하드코딩된 DART API Key를 .env에도 동기화 저장 (DART_API_KEY), application.yml은 환경변수 우선 + application-local.yml 오버라이드 방식 | 2026-05-17 |
 | ADR-048 | macOS 네이티브 Ollama 채택 (Metal GPU) | Docker 컨테이너 ollama는 Metal GPU 미지원으로 단건 100~350s → `brew install ollama` 호스트 네이티브 + Metal 가속으로 단건 26~36s(~10배). 기본 chat 모델 `qwen2.5:3b` 상향, timeout 120s, 스케줄러 batchSize=4(RSS) / 3(텔레그램)로 보수적 유지 | 2026-05-17 |
+| ADR-049 | 콘텐츠 생성 비동기 afterCommit 훅 | `CreateContentJobUseCase` 의 `@Transactional` 메서드 내부에서 `CoroutineScope.launch` 즉시 실행 시 커밋 전 비동기 코루틴이 job 을 조회하면 null 발생 가능. `TransactionSynchronizationManager.registerSynchronization` 의 afterCommit 훅으로 커밋 직후에만 비동기 파이프라인 시작 → 영구 PENDING 결함 제거 | 2026-05-18 |
+| ADR-050 | 비동기 콘텐츠 작업 실패 명시화 | `executeJobAsync` 가 `findById ?: return` 으로 조용히 종료되던 패턴 제거. job 미존재 시 ERROR 로그 + 소스 0건 시 즉시 FAILED 저장 + 모든 catch 분기는 `handleFailureOrRetry` 로 일관 처리 — 무한 PENDING/REFINING/GENERATING 클레임 차단 | 2026-05-18 |
+| ADR-051 | LATEST_N 소스 필터 완화 | 콘텐츠 생성 LATEST_N 모드의 기본 statuses 를 `[SUMMARIZED, REVIEW_PENDING, AUTO_PUBLISHED, PUBLISHED]` 로 확장하고, 시간 필터를 `COALESCE(publishedAt, createdAt) >= cutoffAt` 으로 변경 — 신규 요약 직후(publishedAt=null) 기사도 소스 후보 진입 가능, 빈 결과 → 즉시 실패 패턴 제거 | 2026-05-18 |
+| ADR-052 | Ollama 전용 RestTemplate + timeout-seconds 실제 적용 | `OllamaChatClient` 가 자체 `RestTemplateBuilder` 로 `readTimeout = ollama.chat.timeout-seconds(120s)` 적용된 전용 RestTemplate 생성. 기존 공용 RestTemplate(360s) 영향 분리 — Ollama 응답 지연 시 빠르게 끊고 FAILED 전환 | 2026-05-18 |
+| ADR-053 | 콘텐츠 위저드 폴링 종료 + Soft Delete FE 연동 | `useContentJobStatusPolling` 의 `refetchInterval` 을 함수형으로 변경해 COMPLETED/FAILED 상태에서 자동 false 전환 → 종료 후 폴링 정지. `contentApi.deleteContent` + `useDeleteContent` 추가, `GeneratedContentViewer` 에 모든 상태에서 노출되는 삭제 버튼 (window.confirm 2단계 확인) — Phase 4.5 라이프사이클 닫힌 루프 완성 | 2026-05-18 |
+| ADR-054 | 트위터 자유 텍스트 모드 (X 스타일 큐레이션) | V29 마이그레이션으로 `GENERATE_TWITTER` v2 활성, 사용자 정의 X 스타일 8개 규칙(첫 줄 훅, → 핵심, bullet, "핵심:", "결론:", 6~10줄 톤). `OllamaContentGeneratorAdapter` 의 TWITTER 분기를 `jsonMode=false` 로 변경, `parseTwitterFreeText` 가 trim 후 본문 그대로 contentBody 저장 + `format_style=X_FREE_TEXT_V29` 메타 기록. BLOG/NEWSLETTER/REPORT 는 여전히 JSON 모드 유지 | 2026-05-18 |
+| ADR-055 | 1회성 promptOverride 패턴 (ConcurrentHashMap 운반) | 콘텐츠 만들기 위저드에서 "이번 작업에만 적용" 클릭 시 store→DTO→`CreateContentJobUseCase.pendingPromptOverrides` 로 1회성 system 프롬프트를 운반. afterCommit 훅이 발화 후 `executeJobAsync` 에서 `remove(jobId)` 하여 generator 에 전달 후 폐기 — DB 영속화 없음. `ContentGeneratorPort.generate(promptOverride: String? = null)` 시그니처에 default null. 길이 10,000자 초과 시 폴백 + 경고 로그 | 2026-05-18 |
+| ADR-056 | 콘텐츠 본문 원본 URL footer 결정론적 첨부 | `CreateContentJobUseCase.appendSourceUrlsFooter` 가 사전 정해진 형식(`───\n📰 원문\n• [제목](url)`)으로 sources 의 `articleRepository.findByIds()` 결과를 첨부. originalUrl=null 행은 스킵, 본문에 이미 URL 포함 시 추가 스킵(LLM 환각 중복 방지), 모든 URL 누락 시 footer 생략. 출력 형식(TWITTER/BLOG/NEWSLETTER/REPORT) 무관 일괄 적용 | 2026-05-18 |
+| ADR-057 | AI 작업 제목 추천 (위저드 진입 시 자동) | `SuggestJobTitleUseCase` + `POST /api/v1/admin/content-jobs/suggest-title` — 소스 5건 추출 → Ollama qwen2.5:3b 단발 호출(max_tokens=80, temperature=0.5) → 후처리(따옴표/번호 제거, 36자 절단). 프론트엔드 `Step2OutputConfig` 가 Step 2 진입 시 jobTitle 가 비어있을 때 자동 1회 호출, 사용자가 "🤖 AI 제목 추천" 버튼으로 재요청 가능. 응답 5~15초, 한국어 기사일수록 품질 양호 | 2026-05-18 |
 
 ---
 

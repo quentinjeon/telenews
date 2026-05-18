@@ -1,6 +1,6 @@
 'use client';
 
-import { type FC, useState } from 'react';
+import { type FC, useState, useEffect, useRef, useCallback } from 'react';
 import { useContentJobStore } from '../../stores/contentJobStore';
 import { usePreviewSources } from '../../hooks/useContentJobs';
 import { Button } from '@/components/ui/button';
@@ -39,29 +39,92 @@ export const Step1SourceSelect: FC = () => {
   // 단순 셀렉터로 가져와 매 렌더 갱신 — 이전엔 getState() 호출로 캡처가 안 됐던 버그 수정
   const selectedArticles = useContentJobStore((s) => s.selectedArticles);
 
-  const [previewSources, setPreviewSources] = useState<ContentJobSource[]>([]);
+  // PRD 20260518-content-make-stabilization F3 후속 (followup-content-next-btn-v2):
+  //   - 초기 상태 null = 미실행 / [] = 실행 후 0건 / [...] = 실행 후 N건
+  //   - 자동 미리보기 (LATEST_N 모드 진입 + 필터 변경 시 debounce 600ms)
+  //   - 빈 결과 시 원인 안내 + 원클릭 필터 완화 (기간 확장)
+  const [previewSources, setPreviewSources] = useState<ContentJobSource[] | null>(null);
   const previewMutation = usePreviewSources();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handlePreview = () => {
-    previewMutation.mutate(
-      {
-        filterContentType: latestNFilter.filterContentType || undefined,
-        filterCategory: latestNFilter.filterCategory || undefined,
-        filterMinScore: latestNFilter.filterMinScore,
-        filterHoursAgo: latestNFilter.filterHoursAgo,
-        filterN: latestNFilter.filterN,
-      },
-      {
-        onSuccess: (res) => {
-          if (res.data) setPreviewSources(res.data.sources);
+  const runPreview = useCallback(
+    (silent: boolean = false) => {
+      previewMutation.mutate(
+        {
+          filterContentType: latestNFilter.filterContentType || undefined,
+          filterCategory: latestNFilter.filterCategory || undefined,
+          filterMinScore: latestNFilter.filterMinScore,
+          filterHoursAgo: latestNFilter.filterHoursAgo,
+          filterN: latestNFilter.filterN,
         },
-      }
-    );
+        {
+          onSuccess: (res) => {
+            const sources = res.data?.sources ?? [];
+            setPreviewSources(sources);
+            if (!silent && sources.length === 0) {
+              toast.warning('조건에 맞는 기사가 없습니다. 기간을 늘리거나 중요도를 낮춰 보세요.');
+            }
+          },
+          onError: () => {
+            if (!silent) toast.error('미리보기 조회에 실패했습니다');
+            setPreviewSources([]);
+          },
+        }
+      );
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      latestNFilter.filterContentType,
+      latestNFilter.filterCategory,
+      latestNFilter.filterMinScore,
+      latestNFilter.filterHoursAgo,
+      latestNFilter.filterN,
+    ]
+  );
+
+  // LATEST_N 모드 진입 + 필터 변경 시 자동 미리보기 (debounce 600ms, silent)
+  useEffect(() => {
+    if (selectionMode !== 'LATEST_N') return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => runPreview(true), 600);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [selectionMode, runPreview]);
+
+  // 모드 전환 시 미리보기 상태 초기화 — MANUAL → LATEST_N 진입 시 깔끔하게 다시 조회되도록
+  useEffect(() => {
+    if (selectionMode === 'MANUAL') setPreviewSources(null);
+  }, [selectionMode]);
+
+  // 0건일 때 원클릭 완화: 기간 두 단계 확장 (24 → 48 → 72) + 중요도 -0.1
+  const handleRelaxFilter = () => {
+    const next = [...new Set([6, 12, 24, 48, 72])].sort((a, b) => a - b);
+    const idx = next.indexOf(latestNFilter.filterHoursAgo);
+    const newHours = idx >= 0 && idx < next.length - 1 ? next[idx + 1] : 72;
+    const newScore = Math.max(0, Math.round((latestNFilter.filterMinScore - 0.1) * 10) / 10);
+    setLatestNFilter({ filterHoursAgo: newHours, filterMinScore: newScore });
+    toast.info(`조건 완화: 기간 ${newHours}시간 · 중요도 ${newScore}`);
   };
 
-  // CONTENT-001 / handoff §4.1 followup-content-next-btn — 미리보기 안 했거나 0건이면 진행 차단
+  // CONTENT-001 / followup-content-next-btn-v2:
+  //   - MANUAL: 1개 이상 선택
+  //   - LATEST_N: 미리보기 실행 후 1개 이상 결과
   const canProceed =
-    selectionMode === 'MANUAL' ? selectedArticles.length > 0 : previewSources.length > 0;
+    selectionMode === 'MANUAL'
+      ? selectedArticles.length > 0
+      : (previewSources?.length ?? 0) > 0;
+
+  const blockedReason =
+    selectionMode === 'MANUAL'
+      ? selectedArticles.length === 0
+        ? '기사를 1개 이상 선택하세요'
+        : null
+      : previewSources === null
+        ? '미리보기를 실행 중입니다...'
+        : previewSources.length === 0
+          ? '조건에 맞는 기사가 없습니다 — 기간/중요도를 조정하세요'
+          : null;
 
   return (
     <div className="space-y-6">
@@ -151,16 +214,69 @@ export const Step1SourceSelect: FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handlePreview}
+                onClick={() => runPreview(false)}
                 disabled={previewMutation.isPending}
               >
-                {previewMutation.isPending ? '조회 중...' : '소스 미리보기'}
+                {previewMutation.isPending ? '조회 중...' : '다시 조회'}
               </Button>
+              {previewMutation.isPending && (
+                <span className="text-xs text-muted-foreground">
+                  필터 변경에 따라 자동 조회 중...
+                </span>
+              )}
             </div>
 
-            {previewSources.length > 0 && (
+            {/* 결과 영역 — 3가지 상태 분기 */}
+            {previewSources === null ? (
+              <p className="text-sm text-muted-foreground py-3">
+                필터 조건에 맞춰 자동으로 기사를 조회합니다. 잠시만 기다려주세요...
+              </p>
+            ) : previewSources.length === 0 ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-amber-900">
+                    조건에 맞는 기사가 없습니다.
+                  </p>
+                  <p className="text-xs text-amber-700 mt-1">
+                    현재 조건: 최근 {latestNFilter.filterHoursAgo}시간 · 중요도 ≥{' '}
+                    {latestNFilter.filterMinScore}
+                    {latestNFilter.filterCategory && ` · 카테고리 ${latestNFilter.filterCategory}`}
+                    {latestNFilter.filterContentType && ` · 유형 ${latestNFilter.filterContentType}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-amber-400 text-amber-900 hover:bg-amber-100"
+                    onClick={handleRelaxFilter}
+                    disabled={previewMutation.isPending}
+                  >
+                    기간/중요도 자동 완화
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setLatestNFilter({
+                        filterCategory: '',
+                        filterContentType: '',
+                        filterMinScore: 0.3,
+                        filterHoursAgo: 72,
+                      });
+                      toast.info('필터를 초기화했습니다 (최근 72시간 · 중요도 0.3)');
+                    }}
+                    disabled={previewMutation.isPending}
+                  >
+                    필터 초기화
+                  </Button>
+                </div>
+              </div>
+            ) : (
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">총 {previewSources.length}개 기사 선택됨</p>
+                <p className="text-sm text-muted-foreground">
+                  총 {previewSources.length}개 기사 자동 선택됨
+                </p>
                 {previewSources.map((src) => (
                   <SourceItem key={src.articleId} source={src} />
                 ))}
@@ -170,26 +286,25 @@ export const Step1SourceSelect: FC = () => {
         </Card>
       )}
 
-      {selectionMode === 'MANUAL' && (
-        <ManualSourceSelector />
-      )}
+      {selectionMode === 'MANUAL' && <ManualSourceSelector />}
 
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          {selectionMode === 'MANUAL'
-            ? `선택 ${selectedArticles.length}/20`
-            : `미리보기 결과 ${previewSources.length}건`}
-        </p>
+        <div className="flex flex-col gap-0.5">
+          <p className="text-xs text-muted-foreground">
+            {selectionMode === 'MANUAL'
+              ? `선택 ${selectedArticles.length}/20`
+              : previewSources === null
+                ? '미리보기 준비 중...'
+                : `미리보기 결과 ${previewSources.length}건`}
+          </p>
+          {blockedReason && (
+            <p className="text-xs text-red-600 font-medium">⚠ {blockedReason}</p>
+          )}
+        </div>
         <Button
           onClick={() => setStep(2)}
           disabled={!canProceed}
-          title={
-            !canProceed
-              ? selectionMode === 'MANUAL'
-                ? '기사를 1개 이상 선택해야 다음으로 진행할 수 있습니다.'
-                : '먼저 "소스 미리보기"를 실행해 결과를 확보하세요.'
-              : '다음 단계로'
-          }
+          title={blockedReason ?? '다음 단계로'}
         >
           다음 →
         </Button>

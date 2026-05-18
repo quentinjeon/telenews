@@ -11,10 +11,12 @@ import { CONTENT_JOB_STATUS_MAP } from '@/entities/content';
 export const Step3Result: FC = () => {
   const { createdJobId, reset } = useContentJobStore();
 
-  const isPolling = true;
+  // PRD 20260518-content-make-stabilization-prd.md F3:
+  //   - 폴링 활성화 조건: createdJobId 존재
+  //   - 종료 상태 (COMPLETED/FAILED) 도달 시 refetchInterval=false 로 자동 정지 (훅 내부 처리)
   const { data: statusData } = useContentJobStatusPolling(
     createdJobId ?? 0,
-    isPolling,
+    !!createdJobId,
   );
   const status = statusData?.data?.status;
 

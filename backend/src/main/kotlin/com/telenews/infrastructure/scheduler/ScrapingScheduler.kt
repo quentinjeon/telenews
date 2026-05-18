@@ -6,6 +6,7 @@ import com.telenews.application.classification.usecase.EmbedCategoryAnchorsUseCa
 import com.telenews.application.classification.usecase.HybridClassifyArticleUseCase
 import com.telenews.application.cluster.usecase.ApplyClusterPublishRulesUseCase
 import com.telenews.application.cluster.usecase.AssignArticleToClusterUseCase
+import com.telenews.application.cluster.usecase.ExcludeStaleUnclusteredArticlesUseCase
 import com.telenews.application.cluster.usecase.RecomputeClusterTrendingScoreUseCase
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
 import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
@@ -42,6 +43,7 @@ class ScrapingScheduler(
     private val autoPublishUseCase: AutoPublishUseCase,
     private val generateEmbeddingUseCase: GenerateEmbeddingUseCase,
     private val assignArticleToClusterUseCase: AssignArticleToClusterUseCase,
+    private val excludeStaleUnclusteredArticlesUseCase: ExcludeStaleUnclusteredArticlesUseCase,
     private val applyClusterPublishRulesUseCase: ApplyClusterPublishRulesUseCase,
     private val recomputeClusterTrendingScoreUseCase: RecomputeClusterTrendingScoreUseCase,
     private val embedCategoryAnchorsUseCase: EmbedCategoryAnchorsUseCase,
@@ -50,6 +52,8 @@ class ScrapingScheduler(
     private val articleRepository: ArticleRepository,
     @Value("\${signal.accuracy-tracking.enabled:true}") private val signalAccuracyTrackingEnabled: Boolean,
     @Value("\${clustering.embedding.batch-size:200}") private val embeddingBatchSize: Int,
+    @Value("\${clustering.cluster.batch-size:50}") private val clusteringBatchSize: Int,
+    @Value("\${clustering.stale-cleanup.enabled:true}") private val staleCleanupEnabled: Boolean,
     @Value("\${classification.hybrid.batch-size:300}") private val hybridBatchSize: Int,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -209,8 +213,7 @@ class ScrapingScheduler(
     fun scheduleArticleClustering() {
         log.info("===== 클러스터링 스케줄러 실행 =====")
         try {
-            val batchSize = 50
-            val result = assignArticleToClusterUseCase.assignBatch(batchSize)
+            val result = assignArticleToClusterUseCase.assignBatch(clusteringBatchSize)
             if (result.total > 0) {
                 log.info(
                     "클러스터링 완료: 총={}, 흡수={}, 신규={}, 스킵={}",
@@ -219,6 +222,27 @@ class ScrapingScheduler(
             }
         } catch (e: Exception) {
             log.error("클러스터링 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 6시간마다(기본) 클러스터링 후보 윈도우 밖 미할당 NEWS → embedding_status=SKIPPED
+     * - 부팅 2분 후 1회 실행 후 interval 반복
+     */
+    @Scheduled(
+        fixedDelayString = "\${clustering.stale-cleanup.interval-ms:21600000}",
+        initialDelay = 120000,
+    )
+    fun scheduleStaleUnclusteredCleanup() {
+        if (!staleCleanupEnabled) return
+        log.info("===== 오래된 미클러스터 기사 정리 스케줄러 실행 =====")
+        try {
+            val result = excludeStaleUnclusteredArticlesUseCase.execute()
+            if (result.excluded > 0) {
+                log.info("오래된 미클러스터 기사 정리: {}건 SKIPPED", result.excluded)
+            }
+        } catch (e: Exception) {
+            log.error("미클러스터 기사 정리 스케줄러 에러: ${e.message}", e)
         }
     }
 

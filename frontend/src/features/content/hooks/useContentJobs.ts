@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { contentApi } from '../api/contentApi';
-import type { CreateLatestNJobRequest, CreateManualJobRequest, PreviewSourcesRequest } from '@/entities/content';
+import type {
+  CreateLatestNJobRequest,
+  CreateManualJobRequest,
+  PreviewSourcesRequest,
+  SuggestJobTitleRequest,
+} from '@/entities/content';
 import { toast } from 'sonner';
 
 export const contentKeys = {
@@ -27,13 +32,24 @@ export const useContentJob = (id: number) =>
     enabled: id > 0,
   });
 
-/** 작업 상태 폴링 (진행 중일 때만 활성) */
+/**
+ * 작업 상태 폴링 (진행 중일 때만 활성)
+ *
+ * PRD 20260518-content-make-stabilization-prd.md F3:
+ *   - status 가 COMPLETED 또는 FAILED 에 도달하면 refetchInterval 을 false 로 전환해
+ *     자동으로 폴링을 종료한다. 이후에도 마지막 응답은 캐시에 남아 UI 가 안정적으로 표시됨.
+ *   - enabled 자체를 끄면 마지막 status 가 사라질 수 있으므로 refetchInterval 만 조정.
+ */
 export const useContentJobStatusPolling = (id: number, enabled: boolean) =>
   useQuery({
     queryKey: contentKeys.jobStatus(id),
     queryFn: () => contentApi.getJobStatus(id),
     enabled: enabled && id > 0,
-    refetchInterval: 3000,
+    refetchInterval: (query) => {
+      const status = query.state.data?.data?.status;
+      if (status === 'COMPLETED' || status === 'FAILED') return false;
+      return 3000;
+    },
     refetchIntervalInBackground: false,
   });
 
@@ -41,6 +57,16 @@ export const useContentJobStatusPolling = (id: number, enabled: boolean) =>
 export const usePreviewSources = () =>
   useMutation({
     mutationFn: (request: PreviewSourcesRequest) => contentApi.previewSources(request),
+  });
+
+/**
+ * 작업 제목 AI 추천 (소스 기반)
+ * PRD 20260518-content-make-prompt-control-prd.md F3
+ */
+export const useSuggestJobTitle = () =>
+  useMutation({
+    mutationFn: (request: SuggestJobTitleRequest) => contentApi.suggestTitle(request),
+    onError: () => toast.error('제목 추천에 실패했습니다'),
   });
 
 /** 수동 선택 작업 생성 */
@@ -114,5 +140,21 @@ export const useEditContent = () => {
       toast.success('콘텐츠가 수정되었습니다');
     },
     onError: () => toast.error('수정에 실패했습니다'),
+  });
+};
+
+/**
+ * 콘텐츠 Soft Delete
+ * PRD 20260518-content-make-stabilization-prd.md F5
+ */
+export const useDeleteContent = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => contentApi.deleteContent(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: contentKeys.contents() });
+      toast.success('콘텐츠가 삭제되었습니다');
+    },
+    onError: () => toast.error('삭제에 실패했습니다'),
   });
 };
