@@ -1,5 +1,6 @@
 package com.telenews.application.article.usecase
 
+import com.telenews.application.instrument.ResolveArticleInstrumentsUseCase
 import com.telenews.application.scraper.port.AiSummarizerPort
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleRepository
@@ -19,6 +20,7 @@ class ProcessArticleUseCase(
     private val rawMessageRepository: RawMessageRepository,
     private val articleRepository: ArticleRepository,
     private val aiSummarizer: AiSummarizerPort,
+    private val resolveArticleInstrumentsUseCase: ResolveArticleInstrumentsUseCase,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -84,9 +86,19 @@ class ProcessArticleUseCase(
 
         // 4. 자동 발행 (요약 완료 → 바로 발행)
         val published = summarized.publish()
-        articleRepository.save(published)
+        val saved = articleRepository.save(published)
 
-        // 5. 원본 메시지를 '처리 완료'로 변경
+        // 5. Lane C — TELEGRAM instrument resolution (best-effort)
+        val savedId = saved.id
+        if (savedId != null) {
+            try {
+                resolveArticleInstrumentsUseCase.execute(savedId, result.stockTags)
+            } catch (e: Exception) {
+                log.error("Lane C instrument resolution 실패 [id={}]: {}", savedId, e.message, e)
+            }
+        }
+
+        // 6. 원본 메시지를 '처리 완료'로 변경
         rawMessageRepository.save(message.markProcessed())
 
         log.info("아티클 생성 완료: title=\"${published.title}\", category=${published.category}")

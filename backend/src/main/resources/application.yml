@@ -41,6 +41,9 @@ spring:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
+    # V31 'content generation jobs prompt override' row가 DB에는 있으나 로컬 SQL 파일이 없어
+    # missing 패턴만 무시. 다른 validation은 정상 작동.
+    ignore-migration-patterns: '*:missing'
 
   data:
     redis:

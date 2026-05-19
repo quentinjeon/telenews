@@ -5,6 +5,7 @@ package com.telenews.domain.stock
  */
 interface StockTagRepository {
     fun findByArticleId(articleId: Long): List<StockTag>
+    fun findByArticleIds(articleIds: List<Long>): List<StockTag>
     fun findByStockId(stockId: Long): List<StockTag>
     fun save(stockTag: StockTag): StockTag
     fun saveAll(stockTags: List<StockTag>): List<StockTag>

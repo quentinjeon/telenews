@@ -11,16 +11,30 @@ import type { StockMarket } from '@/entities/stock';
 import { Search, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+type MarketFilter = 'ALL' | StockMarket;
+const MARKET_FILTERS: { value: MarketFilter; label: string }[] = [
+  { value: 'ALL', label: '전체' },
+  { value: 'KOSPI', label: '코스피' },
+  { value: 'KOSDAQ', label: '코스닥' },
+  { value: 'NASDAQ', label: 'NASDAQ' },
+  { value: 'NYSE', label: 'NYSE' },
+];
+
 /**
  * 종목 검색 컴포넌트
  * - 검색어 입력 → 종목 목록 필터링 → 클릭 시 종목 상세 페이지 이동
+ * - 시장 필터 (전체/코스피/코스닥/NASDAQ/NYSE)
  */
 export const StockSearch = () => {
   const [query, setQuery] = useState('');
+  const [marketFilter, setMarketFilter] = useState<MarketFilter>('ALL');
   const debouncedQuery = useDebounce(query, 300);
   const router = useRouter();
 
-  const { data, isLoading } = useStockList(debouncedQuery || undefined);
+  const { data, isLoading } = useStockList(
+    debouncedQuery || undefined,
+    marketFilter === 'ALL' ? undefined : marketFilter,
+  );
   const stocks = data?.data ?? [];
 
   return (
@@ -34,6 +48,26 @@ export const StockSearch = () => {
           onChange={(e) => setQuery(e.target.value)}
           className="pl-10"
         />
+      </div>
+
+      {/* 시장 필터 (검색어 없을 때만 의미 있음) */}
+      <div className="flex flex-wrap gap-1.5">
+        {MARKET_FILTERS.map((m) => (
+          <button
+            key={m.value}
+            onClick={() => setMarketFilter(m.value)}
+            className={cn(
+              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+              marketFilter === m.value
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-input bg-background text-muted-foreground hover:bg-accent',
+            )}
+            disabled={!!debouncedQuery}
+            title={debouncedQuery ? '검색어 입력 중에는 필터가 적용되지 않습니다' : undefined}
+          >
+            {m.label}
+          </button>
+        ))}
       </div>
 
       {/* 종목 목록 */}

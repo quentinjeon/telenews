@@ -12,6 +12,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.core.AuthenticationException
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.AccessDeniedHandler
@@ -30,6 +32,9 @@ class SecurityConfig(
     private val jwtAuthenticationEntryPoint: JwtAuthenticationEntryPoint,
     private val jwtAccessDeniedHandler: JwtAccessDeniedHandler,
 ) {
+
+    @Bean
+    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
@@ -94,6 +99,8 @@ class SecurityConfig(
                     ).hasRole("ADMIN")
                     // 관리자 API — 인증 필요
                     .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                    // 사용자 개인화 API — 인증된 사용자 (USER 이상)
+                    .requestMatchers("/api/v1/users/me/**").authenticated()
                     .anyRequest().authenticated()
             }
             .cors {}

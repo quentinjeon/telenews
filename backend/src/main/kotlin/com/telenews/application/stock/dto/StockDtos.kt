@@ -76,6 +76,21 @@ data class StockArticleResponse(
 )
 
 /**
+ * 종목과 연결된 클러스터 응답 DTO (Lane D 집계)
+ */
+data class StockClusterResponse(
+    val clusterId: Long,
+    val label: String?,
+    val representativeArticleId: Long,
+    val representativeTitle: String?,
+    val relevanceScore: Double,
+    val rawScore: Double,
+    val articleCount: Int,
+    val memberCount: Int,
+    val computedAt: Instant,
+)
+
+/**
  * 종목별 기사 타임라인 응답 DTO
  */
 data class StockTimelineResponse(

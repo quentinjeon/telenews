@@ -13,11 +13,12 @@ import { toast } from 'sonner';
 export const stockKeys = {
   all: ['stocks'] as const,
   lists: () => [...stockKeys.all, 'list'] as const,
-  list: (query?: string) => [...stockKeys.lists(), query] as const,
+  list: (query?: string, market?: string) => [...stockKeys.lists(), query, market] as const,
   details: () => [...stockKeys.all, 'detail'] as const,
   detail: (code: string) => [...stockKeys.details(), code] as const,
   timelines: () => [...stockKeys.all, 'timeline'] as const,
   timeline: (code: string) => [...stockKeys.timelines(), code] as const,
+  clusters: (code: string) => [...stockKeys.all, 'clusters', code] as const,
   // 종목 분석
   analysis: () => [...stockKeys.all, 'analysis'] as const,
   prices: (code: string, period: ChartPeriod) => [...stockKeys.analysis(), 'prices', code, period] as const,
@@ -28,13 +29,25 @@ export const stockKeys = {
 };
 
 /**
- * 종목 목록 조회 훅
+ * 종목 목록 조회 훅 (검색어 + market 필터)
  */
-export const useStockList = (query?: string) => {
+export const useStockList = (query?: string, market?: string) => {
   return useQuery({
-    queryKey: stockKeys.list(query),
-    queryFn: () => stockApi.getStocks(query),
+    queryKey: stockKeys.list(query, market),
+    queryFn: () => stockApi.getStocks(query, market),
     staleTime: 1000 * 60 * 5, // 5분
+  });
+};
+
+/**
+ * 종목 클러스터 조회 훅 (Lane D 집계)
+ */
+export const useStockClusters = (code: string, limit: number = 20) => {
+  return useQuery({
+    queryKey: stockKeys.clusters(code),
+    queryFn: () => stockApi.getStockClusters(code, limit),
+    enabled: !!code,
+    staleTime: 1000 * 60 * 2,
   });
 };
 

@@ -1,8 +1,10 @@
 package com.telenews.presentation.rest.stock
 
+import com.telenews.application.stock.dto.StockClusterResponse
 import com.telenews.application.stock.dto.StockDetailResponse
 import com.telenews.application.stock.dto.StockResponse
 import com.telenews.application.stock.dto.StockTimelineResponse
+import com.telenews.application.stock.usecase.GetStockClustersUseCase
 import com.telenews.application.stock.usecase.GetStocksUseCase
 import com.telenews.presentation.common.ApiResponse
 import org.springframework.http.ResponseEntity
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/v1/stocks")
 class StockController(
     private val getStocksUseCase: GetStocksUseCase,
+    private val getStockClustersUseCase: GetStockClustersUseCase,
 ) {
 
     /**
@@ -25,11 +28,12 @@ class StockController(
     @GetMapping
     fun getStocks(
         @RequestParam(required = false) query: String?,
+        @RequestParam(required = false) market: String?,
     ): ResponseEntity<ApiResponse<List<StockResponse>>> {
-        val stocks = if (query.isNullOrBlank()) {
-            getStocksUseCase.getAllActiveStocks()
-        } else {
-            getStocksUseCase.searchStocks(query)
+        val stocks = when {
+            !query.isNullOrBlank() -> getStocksUseCase.searchStocks(query)
+            !market.isNullOrBlank() -> getStocksUseCase.getStocksByMarket(market)
+            else -> getStocksUseCase.getAllActiveStocks()
         }
         return ResponseEntity.ok(ApiResponse.success(stocks))
     }
@@ -58,5 +62,18 @@ class StockController(
     ): ResponseEntity<ApiResponse<StockTimelineResponse>> {
         val timeline = getStocksUseCase.getStockTimeline(code, page, size)
         return ResponseEntity.ok(ApiResponse.success(timeline))
+    }
+
+    /**
+     * 종목과 연결된 클러스터 (Lane D 집계)
+     * GET /api/v1/stocks/{code}/clusters?limit=20
+     */
+    @GetMapping("/{code}/clusters")
+    fun getStockClusters(
+        @PathVariable code: String,
+        @RequestParam(defaultValue = "20") limit: Int,
+    ): ResponseEntity<ApiResponse<List<StockClusterResponse>>> {
+        val clusters = getStockClustersUseCase.getByStockCode(code, limit)
+        return ResponseEntity.ok(ApiResponse.success(clusters))
     }
 }

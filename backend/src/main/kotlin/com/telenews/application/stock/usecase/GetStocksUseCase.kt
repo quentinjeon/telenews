@@ -6,6 +6,7 @@ import com.telenews.application.stock.dto.StockResponse
 import com.telenews.application.stock.dto.StockTimelineResponse
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.common.DomainException
+import com.telenews.domain.stock.Market
 import com.telenews.domain.stock.StockRepository
 import com.telenews.domain.stock.StockTagRepository
 import org.slf4j.LoggerFactory
@@ -40,6 +41,19 @@ class GetStocksUseCase(
     }
 
     /**
+     * Market 필터로 활성 종목 조회 (KOSPI / KOSDAQ / NYSE / NASDAQ / KONEX)
+     * @param market enum name 또는 null (null이면 전체)
+     */
+    fun getStocksByMarket(market: String?): List<StockResponse> {
+        if (market.isNullOrBlank()) return getAllActiveStocks()
+        val parsed = runCatching { Market.valueOf(market.uppercase()) }.getOrNull()
+            ?: return emptyList()
+        return stockRepository.findByMarket(parsed)
+            .filter { it.isActive }
+            .map { StockResponse.from(it) }
+    }
+
+    /**
      * 종목 상세 조회
      */
     fun getStockByCode(code: String): StockDetailResponse {
@@ -53,7 +67,7 @@ class GetStocksUseCase(
         // 관련 기사 조회 (최근 50건)
         val articles = articleIds.take(50).mapNotNull { articleId ->
             articleRepository.findById(articleId)
-        }.filter { it.status.isPublished() }
+        }.filter { it.status != com.telenews.domain.article.ArticleStatus.DRAFT && it.status != com.telenews.domain.article.ArticleStatus.REJECTED }
             .sortedByDescending { it.publishedAt ?: it.createdAt }
 
         val articleResponses = articles.map { article ->
@@ -77,7 +91,7 @@ class GetStocksUseCase(
 
         val allArticles = articleIds.mapNotNull { articleId ->
             articleRepository.findById(articleId)
-        }.filter { it.status.isPublished() }
+        }.filter { it.status != com.telenews.domain.article.ArticleStatus.DRAFT && it.status != com.telenews.domain.article.ArticleStatus.REJECTED }
             .sortedByDescending { it.publishedAt ?: it.createdAt }
 
         // 수동 페이지네이션

@@ -12,6 +12,10 @@ class StockTagRepositoryImpl(
     override fun findByArticleId(articleId: Long): List<StockTag> =
         jpaRepository.findAllByArticleId(articleId).map { it.toDomain() }
 
+    override fun findByArticleIds(articleIds: List<Long>): List<StockTag> =
+        if (articleIds.isEmpty()) emptyList()
+        else jpaRepository.findAllByArticleIdIn(articleIds).map { it.toDomain() }
+
     override fun findByStockId(stockId: Long): List<StockTag> =
         jpaRepository.findAllByStockId(stockId).map { it.toDomain() }
 

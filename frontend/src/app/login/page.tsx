@@ -22,15 +22,15 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const loginMutation = useLogin();
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, role } = useAuthStore();
   const router = useRouter();
 
-  // 이미 로그인 상태면 대시보드로 리다이렉트
+  // 이미 로그인 상태면 role 기반 라우팅
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace('/dashboard');
+      router.replace(role === 'ADMIN' ? '/dashboard' : '/me/watchlist');
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, role, router]);
 
   const {
     register,
@@ -98,6 +98,13 @@ export default function LoginPage() {
             >
               {loginMutation.isPending ? '로그인 중...' : '로그인'}
             </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              계정이 없으신가요?{' '}
+              <a href="/register" className="text-primary hover:underline">
+                회원가입
+              </a>
+            </p>
           </form>
         </CardContent>
       </Card>
