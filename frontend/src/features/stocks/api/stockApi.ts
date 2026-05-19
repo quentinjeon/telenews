@@ -1,6 +1,7 @@
 import { apiClient } from '@/shared/api/apiClient';
 import type {
   Stock,
+  StockCluster,
   StockDetail,
   StockTimeline,
   StockPriceResponse,
@@ -22,11 +23,25 @@ import type {
  */
 export const stockApi = {
   /**
-   * 종목 목록 조회 (검색 포함)
+   * 종목 목록 조회 (검색 + market 필터 지원)
    */
-  getStocks: async (query?: string) => {
-    const params = query ? { query } : {};
+  getStocks: async (query?: string, market?: string) => {
+    const params: Record<string, string> = {};
+    if (query) params.query = query;
+    if (market) params.market = market;
     const res = await apiClient.get<{ success: boolean; data: Stock[] }>('/api/v1/stocks', { params });
+    return res.data;
+  },
+
+  /**
+   * 종목과 연결된 클러스터 (Lane D 집계)
+   * GET /api/v1/stocks/{code}/clusters?limit=20
+   */
+  getStockClusters: async (code: string, limit: number = 20) => {
+    const res = await apiClient.get<{ success: boolean; data: StockCluster[] }>(
+      `/api/v1/stocks/${code}/clusters`,
+      { params: { limit } },
+    );
     return res.data;
   },
 

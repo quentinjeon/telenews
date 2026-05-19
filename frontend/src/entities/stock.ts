@@ -50,6 +50,21 @@ export interface StockArticle {
 }
 
 /**
+ * 종목과 연결된 클러스터 (Lane D 집계 — cluster_instrument_links)
+ */
+export interface StockCluster {
+  clusterId: number;
+  label: string | null;
+  representativeArticleId: number;
+  representativeTitle: string | null;
+  relevanceScore: number;
+  rawScore: number;
+  articleCount: number;
+  memberCount: number;
+  computedAt: string;
+}
+
+/**
  * 종목 타임라인 응답
  */
 export interface StockTimeline {

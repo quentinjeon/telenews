@@ -9,6 +9,11 @@ import com.telenews.application.cluster.usecase.AssignArticleToClusterUseCase
 import com.telenews.application.cluster.usecase.ExcludeStaleUnclusteredArticlesUseCase
 import com.telenews.application.cluster.usecase.RecomputeClusterTrendingScoreUseCase
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
+import com.telenews.application.instrument.AggregateClusterInstrumentsUseCase
+import com.telenews.domain.article.ContentType
+import com.telenews.domain.cluster.ArticleClusterRepository
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
 import com.telenews.application.feed.usecase.AutoPublishUseCase
 import com.telenews.application.insight.usecase.TrackSignalAccuracyUseCase
@@ -50,6 +55,8 @@ class ScrapingScheduler(
     private val hybridClassifyArticleUseCase: HybridClassifyArticleUseCase,
     private val trackSignalAccuracyUseCase: TrackSignalAccuracyUseCase,
     private val articleRepository: ArticleRepository,
+    private val articleClusterRepository: ArticleClusterRepository,
+    private val aggregateClusterInstrumentsUseCase: AggregateClusterInstrumentsUseCase,
     @Value("\${signal.accuracy-tracking.enabled:true}") private val signalAccuracyTrackingEnabled: Boolean,
     @Value("\${clustering.embedding.batch-size:200}") private val embeddingBatchSize: Int,
     @Value("\${clustering.cluster.batch-size:50}") private val clusteringBatchSize: Int,
@@ -258,6 +265,34 @@ class ScrapingScheduler(
             }
         } catch (e: Exception) {
             log.error("트렌딩 점수 재계산 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 5분마다 활성 클러스터의 instrument 집계 재계산 (Lane D)
+     * - 최근 24시간 내 활성 클러스터를 contentType별로 순회
+     * - 각 클러스터의 article_stock_tags를 aggregate → cluster_instrument_links UPSERT
+     */
+    @Scheduled(fixedDelayString = "\${cluster.instrument.aggregation.interval-ms:300000}", initialDelay = 120000)
+    fun scheduleClusterInstrumentAggregation() {
+        val since = Instant.now().minus(24, ChronoUnit.HOURS)
+        var total = 0
+        var failed = 0
+        listOf(ContentType.NEWS, ContentType.DISCLOSURE, ContentType.RESEARCH).forEach { ct ->
+            val clusters = articleClusterRepository.findActiveClusters(ct, since)
+            clusters.forEach { cluster ->
+                val cid = cluster.id ?: return@forEach
+                try {
+                    aggregateClusterInstrumentsUseCase.aggregate(cid)
+                    total++
+                } catch (e: Exception) {
+                    failed++
+                    log.error("Lane D 배치 집계 실패 [clusterId={}]: {}", cid, e.message, e)
+                }
+            }
+        }
+        if (total > 0 || failed > 0) {
+            log.info("Lane D 배치 집계: 성공={}건, 실패={}건", total, failed)
         }
     }
 

@@ -1,11 +1,12 @@
 'use client';
 
-import { Search, Menu, Bell } from 'lucide-react';
+import { Search, Menu, Bell, UserCircle, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useState, useEffect } from 'react';
 import { useArticleFilterStore } from '@/features/articles/stores/articleFilterStore';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { Sidebar } from './Sidebar';
 import Link from 'next/link';
@@ -16,6 +17,8 @@ export const Header = () => {
   const setKeyword = useArticleFilterStore((s) => s.setKeyword);
   const storeKeyword = useArticleFilterStore((s) => s.keyword);
   const debouncedKeyword = useDebounce(localKeyword, 400);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userId = useAuthStore((s) => s.userId);
 
   // handoff §4.2 followup-header-search — React 19 SSR/Concurrent 안전:
   // 렌더 본문에서 setState 호출 금지, 부수효과는 useEffect 로 격리한다.
@@ -76,6 +79,21 @@ export const Header = () => {
             <Bell className="h-5 w-5" />
             <span className="sr-only">알림</span>
           </Button>
+
+          {isAuthenticated && userId != null ? (
+            <Link href="/me/watchlist">
+              <Button variant="ghost" size="icon" aria-label="내 계정">
+                <UserCircle className="h-5 w-5" />
+              </Button>
+            </Link>
+          ) : (
+            <Link href="/login">
+              <Button variant="ghost" size="sm" aria-label="로그인">
+                <LogIn className="mr-1 h-4 w-4" />
+                <span className="hidden sm:inline">로그인</span>
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
     </header>

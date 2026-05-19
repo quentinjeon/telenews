@@ -2,7 +2,7 @@
 
 **문서 버전**: v1.0.0  
 **최초 작성**: 2026-05-17  
-**최종 갱신**: 2026-05-17 23:35 KST (agent-foxtrot DEV-STAB-PHASE4-002 완료 — 핸드오프 §4.1 P1 6건 + §4.2 P2 6건 + §3.2.3 JWT_SECRET 전부 해소, 핸드오프 후속 잔여 0건)  
+**최종 갱신**: 2026-05-19 09:15 KST (agent-kilo Group 1 사용자 수직선 풀스택 완료 — 인증 브리지 + UseCase 11 + Controller 3 + FE features 3 + 테스트 10/10 + E2E API)  
 **관리 주체**: 모든 작업 중인 에이전트 (셀프 갱신)
 
 > 📌 이 파일은 **여러 서브에이전트가 동시에 개발/검수 작업을 수행할 때 충돌을 막기 위한 락(Lock) 관리 파일**입니다.  
@@ -112,16 +112,16 @@
 
 | task_id | title | touch_files | prd_ref |
 |---------|-------|-------------|---------|
-| `DEV-BE-DOM-001` | 시그널 적중률 자동 추적 배치 (1/3/7/30일) | `application/insight/`, `domain/agent/` | `agent-based-trading-system-prd.md` |
+| ~~`DEV-BE-DOM-001`~~ | ~~시그널 적중률 자동 추적 배치 (1/3/7/30일)~~ | ~~`application/insight/`~~ | ✅ Completed (agent-charlie) |
 | `DEV-BE-DOM-002` | 일일 브리핑 생성 유즈케이스 (07:00 cron) | `application/briefing/`, `domain/briefing/` | `multi-source-investment-insight-prd.md` |
-| `DEV-BE-DOM-003` | 사용자 의사결정 기록 유즈케이스 (RecordDecisionUseCase) | `application/user/`, `domain/user/` | `multi-source-investment-insight-prd.md` |
-| `DEV-BE-DOM-004` | 관심종목/포트폴리오 CRUD 유즈케이스 | `application/user/`, `domain/user/` | `multi-source-investment-insight-prd.md` |
+| ~~`DEV-BE-DOM-003`~~ | ~~사용자 의사결정 기록 유즈케이스 (RecordDecisionUseCase)~~ | ~~`application/user/usecase/decision/`~~ | ✅ Completed (agent-kilo, 2026-05-19) |
+| ~~`DEV-BE-DOM-004`~~ | ~~관심종목/포트폴리오 CRUD 유즈케이스~~ | ~~`application/user/usecase/{watchlist,portfolio}/`~~ | ✅ Completed (agent-kilo, 2026-05-19) |
 
 ### 5.2 백엔드 인프라/API (DEV-BE-INF)
 
 | task_id | title | touch_files | prd_ref |
 |---------|-------|-------------|---------|
-| `DEV-BE-INF-001` | 사용자 API 컨트롤러 (관심종목/포트폴리오) | `presentation/rest/user/`, `infrastructure/persistence/user/` | `multi-source-investment-insight-prd.md` |
+| ~~`DEV-BE-INF-001`~~ | ~~사용자 API 컨트롤러 (관심종목/포트폴리오/의사결정)~~ | ~~`presentation/rest/user/`~~ | ✅ Completed (agent-kilo, 2026-05-19) |
 | `DEV-BE-INF-002` | 일일 브리핑 API + 알림 시스템 | `presentation/rest/briefing/`, `infrastructure/notification/` | `multi-source-investment-insight-prd.md` |
 | `DEV-BE-INF-003` | KIND 거래소공시 어댑터 (HTML 파싱) | `infrastructure/kind/` | `multi-source-investment-insight-prd.md` Phase 3 |
 | `DEV-BE-INF-004` | 증권사 리서치 수집기 (RSS/HTML) | `infrastructure/research/`, `presentation/rest/admin/AdminResearchController.kt` | `multi-source-investment-insight-prd.md` Phase 5 |
@@ -130,16 +130,16 @@
 
 | task_id | title | touch_files | prd_ref |
 |---------|-------|-------------|---------|
-| `DEV-DB-001` | V22 사용자 알림(notifications) + 의사결정 인덱스 강화 | `backend/src/main/resources/db/migration/V22__*.sql` | `multi-source-investment-insight-prd.md` |
-| `DEV-DB-002` | V23 일일 브리핑(daily_briefings) | `backend/src/main/resources/db/migration/V23__*.sql` | `multi-source-investment-insight-prd.md` |
+| ~~`DEV-DB-001`~~ | ~~V22 사용자 알림(notifications) + 의사결정 인덱스 강화~~ | — | ⏭ **SKIP** — V15/V16/V17 이미 `users`/`user_watchlists`/`user_portfolios`/`user_decisions`/`notifications` 테이블 생성. 추가 마이그레이션 불필요 (2026-05-19 agent-kilo). |
+| `DEV-DB-002` | V23 일일 브리핑(daily_briefings) | `backend/src/main/resources/db/migration/V33__*.sql` | `multi-source-investment-insight-prd.md` (※ V17 에 `daily_briefings` 가 이미 있을 가능성 — 사전 확인 후 진행) |
 
 ### 5.4 프론트엔드 (DEV-FE)
 
 | task_id | title | touch_files | prd_ref |
 |---------|-------|-------------|---------|
-| `DEV-FE-001` | 종목 타임라인 페이지 (Phase 3 후속) | `frontend/src/app/(public)/stocks/[code]/`, `frontend/src/features/stocks/` | `stock-chart-news-analysis-prd.md` |
+| ~~`DEV-FE-001`~~ | ~~종목 타임라인 페이지~~ | — | ✅ Completed (agent-bravo) |
 | `DEV-FE-002` | 시그널 대시보드 UI (에이전트별 분해 + 요인 상세) | `frontend/src/features/stocks/components/SignalDashboard.tsx` | `agent-based-trading-system-prd.md` |
-| `DEV-FE-003` | 관심종목/포트폴리오 패널 | `frontend/src/features/watchlist/`, `frontend/src/app/(public)/me/` | `multi-source-investment-insight-prd.md` |
+| ~~`DEV-FE-003`~~ | ~~관심종목/포트폴리오/의사결정 패널~~ | ~~`frontend/src/features/{watchlist,portfolio,decisions}/`, `frontend/src/app/me/`~~ | ✅ Completed (agent-kilo, 2026-05-19) |
 | `DEV-FE-004` | 일일 브리핑 페이지 | `frontend/src/features/briefing/`, `frontend/src/app/(public)/briefings/` | `multi-source-investment-insight-prd.md` |
 | `DEV-FE-005` | 클러스터 카드 피드 노출 (대표 + N건 묶음) | `frontend/src/features/articles/components/ClusterCard.tsx`, `frontend/src/app/(public)/page.tsx` | `20260517-news-clustering-curation-prd.md` |
 
@@ -222,6 +222,12 @@
 | `QA-CONTENT-001` | 콘텐츠 만들기 위저드 검증 (CONTENT-001~006) | agent-juliet | 2026-05-17 22:30 | 2026-05-17 22:44 | ⚠️ 부분 통과 (3 ✅ / 3 ⚠️) — CONTENT-003/004/006 ✅, CONTENT-001/002/005 ⚠️. 백엔드 11 엔드포인트 + 4 UseCase + 2쌍 AI 어댑터(Ollama @Primary + OpenAI Fallback) + V19 마이그레이션 + 프론트 6 컴포넌트 + 10 hooks 모두 일치. **CONTENT-001 P1 "다음 →" disabled 미연결**, **CONTENT-002 P1 수동 모드 ID 입력 UX 부재**, **CONTENT-005 P2 편집 API PUT vs PATCH 명세 불일치 + Soft Delete API 미노출**. QA_CHECKLIST CONTENT-001~006 갱신 완료. |
 | `DEV-STAB-PHASE4-001` | Phase 4 운영 진입 안정화 (V26 충돌 + AgentType + Aggregator 수식 + JSON 컨버터 확장) | agent-foxtrot | 2026-05-17 22:55 | 2026-05-17 23:05 | ✅ 완료 — PRD `20260517-phase4-stabilization-prd.md` 작성 + 4건 일괄 처리: (1) **V26 충돌 해소**: `V26__enforce_dedup_uniqueness.sql` → `V27__enforce_dedup_uniqueness.sql` rename + procedure/메시지 V26→V27 통일 (golf 의 V26 signal_accuracy 유지). (2) **AgentType enum 통일**: FE 4곳 (`signal.ts`/`SignalCard.tsx`/`SignalPanel.tsx`/`StockOverview.tsx` 라인 103 포함 — 핸드오프가 놓친 5번째 위치) + BE 문서 3곳 (`domain/agents.md`/`application/agents.md`/루트 `agents.md`) `AGGREGATOR`→`AGGREGATED`. (3) **SignalAggregator 수식 수정**: `divide(W).multiply(W)` → `divide(W)` 표준 가중 평균. (4) **StringListJsonConverter 확장**: `StockNewsDailySummaryEntity.topKeywords` String→`List<String>` + `@Convert` + parseKeywords/serializeKeywords 제거. 검증: 잔존 `AGGREGATOR`/`parseKeywords`/`multiply(totalWeight)` 0건, V26=1/V27=1, ReadLints 0건. 문서 동기화: handoff §3.1/§3.2.2/§4.1/§8.3 ✅ 해소 / db-lite.mdc V26~V29 표 갱신 / DB_CLEAN_ARCH_AUDIT §4.1~4.3 갱신. |
 | `DEV-STAB-PHASE4-002` | Phase 4 운영 진입 안정화 2차 (핸드오프 §3.2.3 + §4.1 P1 6건 + §4.2 P2 6건 일괄) | agent-foxtrot | 2026-05-17 23:18 | 2026-05-17 23:35 | ✅ 완료 — 13건 일괄 처리: **(보안 1건)** §3.2.3 JWT_SECRET `.env` placeholder → 48자 random 교체. **(P1 6건)** `followup-cls` ManageCategoryRuleUseCase.deleteRule isActive 가드 + `CategoryRuleStillActive` 예외 + GlobalExceptionHandler 409 + FE Trash disabled. `followup-prompt` DryRunPromptUseCase Ollama @Primary → OpenAI Fallback → 목업 3단계 라우팅. `followup-research-section` FE entities/ArticleDetail RESEARCH 분기 + BE ArticleDtos.ResearchDetailResponse + GetArticlesUseCase.getArticleById 분기. `followup-admin-stock-api` QA_CHECKLIST STOCK-006 명세를 실제 컨트롤러(`/prices/collect[/{stockCode}]`)에 맞춰 갱신. `followup-content-next-btn` Step1SourceSelect canProceed 수정(MANUAL+LATEST_N 양쪽) + Button disabled 연결 + zustand 셀렉터 캡처 버그 해소. `followup-content-manual-id` ManualSourceSelector 에 기사 ID 직접 입력 폼 추가(콤마/공백 다중, articleApi.getById, 최대 20개 가드). **(P2 6건)** `followup-cls2` classificationApi.reclassifyAll + useReclassifyAll 훅 + ClassificationRuleManager "전체 재분류" 버튼 추가. `followup-search-api` QA_CHECKLIST FEED-007 명세를 GET 으로 갱신. `followup-header-search` Header.tsx 렌더 본문 setState → useEffect 이동 + 셀렉터 사용. `followup-stock-news-api` QA_CHECKLIST STOCK-005 명세를 `news-by-date?date=` 로 갱신. `followup-content-edit-method` AdminGeneratedContentController `@RequestMapping(method=[PUT,PATCH])` 양쪽 허용 + `DELETE /{id}` Soft Delete API 신설 + ApproveContentUseCase.softDelete(). `followup-stock-cleanup` StockTimeline.tsx 에 `@deprecated` JSDoc 표기. 검증: ReadLints 0건(16파일), 잔존 `useContentJobStore.getState()` 안티패턴 0건. 문서: handoff §0/§3.2.3/§4.1/§4.2 ✅ 해소 표기 + QA_CHECKLIST STOCK-005/006/CONTENT-005/FEED-007 ✅ 통과 갱신. 핸드오프 후속 잔여: 0건(Phase 6 보류 제외). |
+| `DEV-SEC-AUTH-001` | 인증 브리지 (UserPrincipal + JWT userId 클레임 + register/login/me) | agent-kilo | 2026-05-19 09:00 | 2026-05-19 09:05 | ✅ 완료 — (1) `UserPrincipal: UserDetails` 신설, JwtAuthenticationFilter principal 을 `UserPrincipal` 로 교체 → `@AuthenticationPrincipal` 정상 작동. (2) `JwtTokenProvider.generateAccessToken(userId)` + `getUserId()` 추가. (3) `AuthController.login` DB 사용자 우선 + env-admin fallback / `register` 신규 / `me` 신규. (4) `RegisterUserUseCase` (BCrypt + 중복 가드). (5) `SecurityConfig` `BCryptPasswordEncoder @Bean` + `/api/v1/users/me/**.authenticated()`. **DB(V15-V17) + 도메인/JPA 영속성 모두 사전 존재 — 추가 마이그레이션 불필요.** |
+| `DEV-BE-DOM-003` | 사용자 의사결정 기록 유즈케이스 (RecordDecision/Check/Get) | agent-kilo | 2026-05-19 09:05 | 2026-05-19 09:08 | ✅ 완료 — `application/user/usecase/decision/` 3개: `RecordDecisionUseCase` (signalSnapshot 직렬화 — 도메인은 Jackson 의존 X), `GetUserDecisionsUseCase`, `CheckDecisionResultsUseCase` (`@Scheduled` 평일 18:00 KST). DTO `DecisionDtos.kt`. |
+| `DEV-BE-DOM-004` | 관심종목/포트폴리오 CRUD 유즈케이스 | agent-kilo | 2026-05-19 09:05 | 2026-05-19 09:08 | ✅ 완료 — `application/user/usecase/watchlist/` 4개 + `portfolio/` 4개. 도메인 `UserWatchlist.MAX_WATCHLIST_SIZE=50`, `UserPortfolio.addPosition` 평단가 재계산 100% 도메인 위임. DTO `WatchlistDtos.kt` + `PortfolioDtos.kt` (StockPriceRepository 로 currentPrice/pnlPct/marketValue 즉시 계산). |
+| `DEV-BE-INF-001` | 사용자 API 컨트롤러 (관심종목/포트폴리오/의사결정) | agent-kilo | 2026-05-19 09:08 | 2026-05-19 09:10 | ✅ 완료 — `presentation/rest/user/` 4개: `UserWatchlistController`, `UserPortfolioController`, `UserDecisionController`, `UserPrincipalSupport.kt`(env-admin 401 가드). 모든 엔드포인트 `@AuthenticationPrincipal UserPrincipal` + `ApiResponse<T>` + Swagger Tag. `IllegalArgumentException` 은 GlobalExceptionHandler 가 400 BAD_REQUEST 로 자동 매핑. |
+| `DEV-FE-003` | 관심종목/포트폴리오/의사결정 패널 (FE 풀스택) | agent-kilo | 2026-05-19 09:10 | 2026-05-19 09:13 | ✅ 완료 — `features/watchlist|portfolio|decisions/` 신설 (각 api+hooks+components) + `app/me/{layout,page,watchlist,portfolio,decisions}` + `app/register/page.tsx` + `entities/user.ts` + `shared/api/errorMessage.ts`(AxiosError 안전 추출). authStore 에 `userId` 추가 + persist version 2 + migrate 함수. Header 우측 로그인/UserCircle 토글 추가. `tsc --noEmit` ✅ / `npm run lint` 본 PR 신규 코드 0 errors (기존 사전 위반만 잔존). |
+| `QA-USER-001` | 사용자 수직선 단위 테스트 + E2E API | agent-kilo | 2026-05-19 09:13 | 2026-05-19 09:15 | ✅ 완료 — 단위 테스트 4개 신설 (`AddWatchlist`, `AddPosition`, `RecordDecision`, `CheckDecisionResults`) **10/10 PASS**. E2E 백엔드 API 검증: register → login(JWT userId 클레임 OK) → /me → 관심종목 추가/조회 → 포트폴리오 매수 2회(평단 70000→75000 정확) + 시세 매핑(71869) + P&L(-4.17%) → 의사결정 BUY 기록/조회 → 미인증 401 가드 모두 ✅. 기존 ArchUnit 위반 1건(34개 사전 위반)은 본 작업과 무관(`AssignArticleToClusterUseCase` 등 기존 코드의 application→infrastructure 누수). FE 페이지 렌더링 확인(login 카드 + "회원가입" 링크 정상). |
 
 ---
 
@@ -250,6 +256,7 @@
 | agent-juliet | QA-CONTENT | claude-4.6-sonnet | 2026-05-17 22:30 | 2026-05-17 22:44 (DONE) | 콘텐츠 만들기 위저드 검수 — 완료 |
 | agent-delta | QA-CLS | claude-4.6-sonnet | 2026-05-17 22:15 | 2026-05-17 22:25 (DONE) | 분류 규칙 검수 — 완료 |
 | agent-echo | QA-PROMPT | claude-4.6-sonnet | 2026-05-17 22:15 | 2026-05-17 22:25 (DONE) | 프롬프트 관리 검수 — 완료 |
+| agent-kilo | DEV-SEC-AUTH + DEV-BE-DOM + DEV-BE-INF + DEV-FE + QA-USER | claude-opus-4.7 | 2026-05-19 09:00 | 2026-05-19 09:15 (DONE) | Group 1 사용자 수직선 풀스택 — 완료 |
 
 ---
 

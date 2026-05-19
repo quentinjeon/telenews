@@ -1,5 +1,6 @@
 package com.telenews.application.article.usecase
 
+import com.telenews.application.instrument.ResolveArticleInstrumentsUseCase
 import com.telenews.application.scraper.port.AiSummarizerPort
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleRepository
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional
 class SummarizeRssArticlesUseCase(
     private val articleRepository: ArticleRepository,
     private val aiSummarizer: AiSummarizerPort,
+    private val resolveArticleInstrumentsUseCase: ResolveArticleInstrumentsUseCase,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -86,6 +88,13 @@ class SummarizeRssArticlesUseCase(
         ).submitForReview()
 
         articleRepository.save(summarized)
+
+        try {
+            val irResult = resolveArticleInstrumentsUseCase.execute(articleId, result.stockTags)
+            log.debug("Lane B IR 결과 [id={}]: {}", articleId, irResult)
+        } catch (e: Exception) {
+            log.error("Lane B instrument resolution 실패 [id={}]: {}", articleId, e.message, e)
+        }
 
         log.debug(
             "RSS 기사 요약 완료 [id={}]: 제목=\"{}\", 중요도={}, 감성={}",

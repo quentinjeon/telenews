@@ -344,12 +344,14 @@ class CollectDartDisclosuresUseCase(
                 return
             }
 
-            // 공시는 종목과 100% 관련 → relevance 1.0
+            // 공시는 종목과 100% 관련 → relevance 1.0, confidence 1.0 (DART_CODE)
             stockTagRepository.save(
                 StockTag.create(
                     articleId = article.id,
                     stockId = stock.id,
                     relevance = 1.0,
+                    confidence = 1.0,
+                    matchMethod = com.telenews.domain.instrument.MatchMethod.DART_CODE,
                     taggedBy = TagSource.AI,
                 ),
             )

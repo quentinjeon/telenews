@@ -387,7 +387,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("BatchResult(total=15, succeeded=15, failed=0)") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             val drafts = (1..15).map { i -> makeDraftRssArticle(id = i.toLong()) }
             every { articleRepository.findDraftsBySourceType(SourceType.NEWS_OUTLET, 20) } returns drafts
@@ -406,7 +406,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("findDraftsBySourceType(limit=20) 1회 호출, BatchResult.total=20") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             // DB는 limit=20 적용하여 20건만 반환 (나머지 30건은 다음 배치에서 처리)
             val drafts = (1..20).map { i -> makeDraftRssArticle(id = i.toLong()) }
@@ -425,7 +425,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("BatchResult(total=0, succeeded=0, failed=0), AI API 미호출") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             every { articleRepository.findDraftsBySourceType(SourceType.NEWS_OUTLET, 20) } returns emptyList()
 
@@ -442,7 +442,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("3건 중 2번째 AI 실패 → failed=1, succeeded=2, 전체 중단 없음") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             val drafts = listOf(
                 makeDraftRssArticle(id = 1L),
@@ -468,7 +468,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("findDraftsBySourceType(NEWS_OUTLET, limit) 호출, TELEGRAM 조회 없음") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             every { articleRepository.findDraftsBySourceType(SourceType.NEWS_OUTLET, 20) } returns emptyList()
 
@@ -483,7 +483,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("originalContent=6,000자 → AI에 전달되는 텍스트는 제목+4,000자로 트림") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             val longContent = "내".repeat(6000)
             val title = "삼성전자 반도체 투자 확대 발표"
@@ -509,7 +509,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("title=blank → '제목\\n\\n본문' 대신 '본문'만 전달됨") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             val bodyText = "기사 본문 내용입니다. " + "내".repeat(200)
             val article = makeDraftRssArticle(
@@ -535,7 +535,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("buildAiInput 결과가 blank → AI 호출 없이 스킵 처리") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             // title="", rssDescription="", fullContent=null → originalContent="" → buildAiInput="" (isBlank=true) → skip
             // makeDraftRssArticle 헬퍼는 rssDescription="RSS 요약 N"을 자동 설정하므로 직접 생성
@@ -675,7 +675,7 @@ class NewsContentUpgradeEvalTest : DescribeSpec({
         it("id=null 기사는 AI 호출 없이 스킵, 예외 없이 루프 계속 (succeeded 카운트는 구현 의존)") {
             val articleRepository = mockk<ArticleRepository>()
             val aiSummarizer = mockk<AiSummarizerPort>()
-            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer)
+            val sut = SummarizeRssArticlesUseCase(articleRepository, aiSummarizer, mockk(relaxed = true))
 
             // id=null 상태 (copy() 없이 생성)
             val nullIdArticle = Article.createFromRss(

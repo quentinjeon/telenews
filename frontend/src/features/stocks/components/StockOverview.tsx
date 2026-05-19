@@ -27,14 +27,16 @@ import {
   FALLBACK_CATEGORY_INFO,
   FALLBACK_CONTENT_TYPE_INFO,
   FALLBACK_SENTIMENT_INFO,
+  FALLBACK_SOURCE_TYPE_INFO,
   SENTIMENT_MAP,
+  SOURCE_TYPE_MAP,
 } from '@/entities/article';
-import type { Article } from '@/entities/article';
+import type { Article, SourceType } from '@/entities/article';
 import { MARKET_MAP, PERIOD_MAP } from '@/entities/stock';
 import type { ChartPeriod, StockMarket } from '@/entities/stock';
 import { timeAgo } from '@/shared/lib/dateUtils';
 import { useIntersectionObserver } from '@/shared/hooks/useIntersectionObserver';
-import { useNewsDensity, useSignalHistory, useStockDetail, useStockPrices, useStockTimeline } from '../hooks/useStocks';
+import { useNewsDensity, useSignalHistory, useStockClusters, useStockDetail, useStockPrices, useStockTimeline } from '../hooks/useStocks';
 import { useChartPeriod } from '../hooks/useStockTimeline';
 import { SignalCard } from './SignalCard';
 
@@ -69,6 +71,7 @@ export const StockOverview: FC<StockOverviewProps> = ({ code }) => {
   const { data: priceData, isLoading: isPriceLoading } = useStockPrices(code, period);
   const { data: densityData } = useNewsDensity(code, period);
   const { data: signalsData } = useSignalHistory(code);
+  const { data: clustersData } = useStockClusters(code);
 
   const {
     data: timelineData,
@@ -226,6 +229,39 @@ export const StockOverview: FC<StockOverviewProps> = ({ code }) => {
         )}
       </section>
 
+      {clustersData?.data && clustersData.data.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center gap-2">
+            <Newspaper className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold">관련 클러스터</h2>
+            <span className="text-[11px] text-muted-foreground/70">
+              {clustersData.data.length}건
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {clustersData.data.slice(0, 6).map((cluster) => (
+              <Link key={cluster.clusterId} href={`/clusters/${cluster.clusterId}`} className="block">
+                <Card className="transition-all hover:-translate-y-0.5 hover:shadow-md">
+                  <CardContent className="p-3">
+                    <div className="mb-1 flex items-center gap-2">
+                      <Badge variant="secondary" className="text-[10px]">
+                        관련도 {(cluster.relevanceScore * 100).toFixed(0)}%
+                      </Badge>
+                      <span className="text-[11px] text-muted-foreground">
+                        기사 {cluster.articleCount} / 전체 {cluster.memberCount}
+                      </span>
+                    </div>
+                    <p className="line-clamp-2 text-sm font-medium">
+                      {cluster.label || cluster.representativeTitle || `클러스터 #${cluster.clusterId}`}
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {latestAggregatorSignal && (
         <section>
           <div className="mb-2 flex items-center gap-2">
@@ -365,6 +401,9 @@ const TimelineArticleCard: FC<TimelineArticleCardProps> = ({ article }) => {
   const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType] ?? FALLBACK_CONTENT_TYPE_INFO;
   const categoryInfo = CATEGORY_MAP[article.category] ?? FALLBACK_CATEGORY_INFO;
   const sentimentInfo = SENTIMENT_MAP[article.sentiment] ?? FALLBACK_SENTIMENT_INFO;
+  const sourceTypeInfo =
+    SOURCE_TYPE_MAP[article.sourceType as SourceType] ?? FALLBACK_SOURCE_TYPE_INFO;
+  const isSns = article.sourceType === 'TELEGRAM';
 
   const Icon =
     article.contentType === 'DISCLOSURE'
@@ -390,6 +429,13 @@ const TimelineArticleCard: FC<TimelineArticleCardProps> = ({ article }) => {
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className={cn('text-[10px]', contentTypeInfo.color, contentTypeInfo.bgColor)}>
                 {contentTypeInfo.emoji} {contentTypeInfo.label}
+              </Badge>
+              <Badge
+                variant={isSns ? 'outline' : 'secondary'}
+                className={cn('text-[10px]', isSns && 'border-amber-300 bg-amber-50 text-amber-800')}
+              >
+                {sourceTypeInfo.emoji} {sourceTypeInfo.label}
+                {isSns && ' · 참고용'}
               </Badge>
               <Badge variant="secondary" className="text-[10px]">
                 {categoryInfo.emoji} {categoryInfo.label}

@@ -12,7 +12,7 @@ class WebConfig : WebMvcConfigurer {
 
     override fun addCorsMappings(registry: CorsRegistry) {
         registry.addMapping("/api/**")
-            .allowedOrigins("http://localhost:3000") // Next.js 프론트엔드
+            .allowedOrigins("http://localhost:3000", "http://localhost:3003") // Next.js 프론트엔드 (default + alt port)
             .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             .allowedHeaders("*")
             .allowCredentials(true)

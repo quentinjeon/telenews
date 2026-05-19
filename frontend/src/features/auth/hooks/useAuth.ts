@@ -21,9 +21,13 @@ export const useLogin = () => {
           refreshToken: response.data.refreshToken,
           username: response.data.username,
           role: response.data.role,
+          userId: response.data.userId ?? null,
         });
         toast.success('로그인 성공');
-        router.push('/dashboard');
+        // ADMIN → 어드민 대시보드, 일반 USER → 개인화 페이지
+        const destination =
+          response.data.role === 'ADMIN' ? '/dashboard' : '/me/watchlist';
+        router.push(destination);
       } else {
         toast.error(response.error?.message ?? '로그인 실패');
       }
@@ -64,6 +68,7 @@ export const useRefreshToken = () => {
           refreshToken: response.data.refreshToken,
           username: response.data.username,
           role: response.data.role,
+          userId: response.data.userId ?? null,
         });
       } else {
         clearAuth();

@@ -33,19 +33,26 @@ class JwtTokenProvider(
 
     /**
      * Access Token 생성
+     *
+     * @param userId DB user.id (env-admin 하위호환을 위해 null 허용)
      */
-    fun generateAccessToken(username: String, role: String): String {
+    fun generateAccessToken(username: String, role: String, userId: Long? = null): String {
         val now = Date()
         val expiry = Date(now.time + jwtProperties.accessTokenExpiryMs)
 
-        return Jwts.builder()
+        val builder = Jwts.builder()
             .subject(username)
             .claim("role", role)
             .claim("type", "access")
             .issuedAt(now)
             .expiration(expiry)
             .signWith(signingKey)
-            .compact()
+
+        if (userId != null) {
+            builder.claim("userId", userId)
+        }
+
+        return builder.compact()
     }
 
     /**
@@ -92,6 +99,18 @@ class JwtTokenProvider(
      * 토큰에서 역할 추출
      */
     fun getRole(token: String): String? = getClaims(token)?.get("role", String::class.java)
+
+    /**
+     * 토큰에서 userId 추출 (env-admin 하위호환 시 null)
+     */
+    fun getUserId(token: String): Long? {
+        val raw = getClaims(token)?.get("userId") ?: return null
+        return when (raw) {
+            is Number -> raw.toLong()
+            is String -> raw.toLongOrNull()
+            else -> null
+        }
+    }
 
     /**
      * 토큰 유효성 검증
