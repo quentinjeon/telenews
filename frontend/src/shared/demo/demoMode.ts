@@ -18,33 +18,21 @@ export const useDemoMode = create<DemoModeState>((set) => ({
   setDemo: (value) => set({ isDemo: value }),
 }));
 
-/** API 호출이 실패하거나 빈 데이터일 때 호출 */
+/**
+ * Demo Mode 비활성화 (2026-05-24) — 함수 시그니처는 유지해 caller 호환성 보장.
+ * markDemoFallback 은 no-op, withDemoFallback 은 fallback 호출 없이 단순 await 만 수행.
+ * API 실패 시 caller 의 React Query 등이 자연스럽게 isError 상태로 처리한다.
+ */
 export function markDemoFallback() {
-  if (typeof window === 'undefined') return;
-  if (!useDemoMode.getState().isDemo) {
-    useDemoMode.setState({ isDemo: true });
-  }
+  // no-op
 }
 
-/**
- * try → catch → fallback 패턴을 줄이는 헬퍼.
- * - call() 이 성공하고 결과가 hasData(result)=true 면 그대로 반환.
- * - call() 이 실패하거나 hasData(result)=false 면 fallback() 결과를 반환하면서 demo 모드 표시.
- */
 export async function withDemoFallback<T>(
   call: () => Promise<T>,
   fallback: () => T,
   hasData: (value: T) => boolean = () => true,
 ): Promise<T> {
-  try {
-    const value = await call();
-    if (!hasData(value)) {
-      markDemoFallback();
-      return fallback();
-    }
-    return value;
-  } catch {
-    markDemoFallback();
-    return fallback();
-  }
+  void fallback;
+  void hasData;
+  return await call();
 }
