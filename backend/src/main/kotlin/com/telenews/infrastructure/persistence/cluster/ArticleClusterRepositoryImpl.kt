@@ -45,6 +45,15 @@ class ArticleClusterRepositoryImpl(
                 lastUpdatedAt = cluster.lastUpdatedAt
                 publishedAt = cluster.publishedAt
                 trendingScore = cluster.trendingScore
+                aiHook = cluster.aiHook
+                aiHookGeneratedAt = cluster.aiHookGeneratedAt
+                aiHookModel = cluster.aiHookModel
+                velocity1h = cluster.velocity1h
+                velocity30m = cluster.velocity30m
+                avgMemberView24h = cluster.avgMemberView24h
+                stockImpactScore = cluster.stockImpactScore
+                advancedScore = cluster.advancedScore
+                signalsUpdatedAt = cluster.signalsUpdatedAt
             }
         } else {
             ArticleClusterEntity.fromDomain(cluster)
@@ -96,6 +105,31 @@ class ArticleClusterRepositoryImpl(
 
     override fun findActiveSince(since: Instant, limit: Int): List<ArticleCluster> =
         jpa.findActiveSince(since, PageRequest.of(0, limit)).map { it.toDomain() }
+
+    override fun findHookPending(minMembers: Int, backoffCutoff: Instant, limit: Int): List<ArticleCluster> =
+        jpa.findHookPending(minMembers, backoffCutoff, PageRequest.of(0, limit))
+            .map { it.toDomain() }
+
+    override fun findTopByAdvancedScore(
+        category: com.telenews.domain.article.ArticleCategory?,
+        since: Instant,
+        minMembers: Int,
+        limit: Int,
+    ): List<ArticleCluster> =
+        jpa.findTopByAdvancedScore(category, since, minMembers, PageRequest.of(0, limit))
+            .map { it.toDomain() }
+
+    override fun findNewlyCreatedSince(
+        category: com.telenews.domain.article.ArticleCategory?,
+        since: Instant,
+        excludeIds: Collection<Long>,
+        limit: Int,
+    ): List<ArticleCluster> {
+        // JPA `IN :ids` 가 빈 컬렉션을 거부할 수 있어 sentinel(-1) 추가
+        val ids = if (excludeIds.isEmpty()) listOf(-1L) else excludeIds.toList()
+        return jpa.findNewlyCreatedSince(category, since, ids, PageRequest.of(0, limit))
+            .map { it.toDomain() }
+    }
 
     override fun deleteById(id: Long) {
         jpa.deleteById(id)

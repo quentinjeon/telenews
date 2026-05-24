@@ -203,7 +203,7 @@ const ThemeCard = ({ theme }: { theme: Theme }) => {
       </CardHeader>
       <CardContent className="pt-0">
         <div className="flex items-center justify-between">
-          <Badge variant={theme.isActive ? 'default' : 'secondary'} className="text-[10px]">
+          <Badge variant={theme.isActive ? 'default' : 'secondary'} className="text-xs">
             {theme.isActive ? '활성' : '비활성'}
           </Badge>
           <div className="flex items-center gap-1">

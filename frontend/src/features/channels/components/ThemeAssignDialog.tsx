@@ -122,7 +122,7 @@ export const ThemeAssignDialog = ({
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium">{theme.name}</span>
                       {assignedThemeIds.has(theme.id) && (
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="text-xs">
                           할당됨
                         </Badge>
                       )}

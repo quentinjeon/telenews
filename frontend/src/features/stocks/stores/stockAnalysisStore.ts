@@ -30,8 +30,8 @@ export const useStockAnalysisStore = create<StockAnalysisState>()(
   devtools(
     persist(
       (set, get) => ({
-        selectedStockCode: null,
-        favoriteStocks: [],
+        selectedStockCode: '005930',
+        favoriteStocks: ['005930', '000660'],
         chartPeriod: '1M',
         selectedDate: null,
 

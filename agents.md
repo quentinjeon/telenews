@@ -177,6 +177,22 @@ agents.md (AI 행동 규칙)
 Eval (검증 기준)    → eval/<feature>-cases.md
 ```
 
+### 비주얼 디자인 (UI/UX) — 별도 트랙
+
+```
+design.mdc (루트, 비주얼 디자인 규칙)             → /design.mdc
+     ↓
+Docs/design/visual/ (디자인 시스템 자산)          → tokens, ui_kits, bundles
+     ↓
+.claude/skills/telenews-design/SKILL.md (Skill)   → 사용자가 /telenews-design 로 호출
+     ↓
+frontend/src/app/design-lab/ (시안 검증 라우트)   → 본 코드 이식 전 임시 공간
+```
+
+- 진입 문서: [`design.mdc`](design.mdc)
+- 디자인 시스템 manifest: [`Docs/design/visual/README.md`](Docs/design/visual/README.md)
+- 관련 PRD: [`Docs/prd/20260524-mobile-optimization-prd.md`](Docs/prd/20260524-mobile-optimization-prd.md)
+
 ---
 
 ## 개발 환경 설정

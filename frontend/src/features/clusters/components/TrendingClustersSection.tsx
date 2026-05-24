@@ -31,7 +31,7 @@ export function TrendingClustersSection() {
     () => ({
       category: category ?? undefined,
       windowHours,
-      minMembers: 1,
+      minMembers: 2,
       limit: 12,
     }),
     [category, windowHours],
@@ -114,11 +114,22 @@ export function TrendingClustersSection() {
       )}
 
       {!isLoading && clusters.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {clusters.map((c) => (
-            <TrendingClusterCard key={c.id} cluster={c} onClick={handleClick} />
-          ))}
-        </div>
+        <>
+          {/* 모바일: 가로 스크롤 카루젤 */}
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:hidden">
+            {clusters.map((c) => (
+              <div key={c.id} className="w-[72vw] shrink-0">
+                <TrendingClusterCard cluster={c} onClick={handleClick} compact />
+              </div>
+            ))}
+          </div>
+          {/* sm 이상: 그리드 */}
+          <div className="hidden gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+            {clusters.map((c) => (
+              <TrendingClusterCard key={c.id} cluster={c} onClick={handleClick} />
+            ))}
+          </div>
+        </>
       )}
 
       <ClusterDetailDialog

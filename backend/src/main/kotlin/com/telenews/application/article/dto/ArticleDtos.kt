@@ -112,6 +112,10 @@ data class DisclosureDetailResponse(
     val reporterName: String?,
     val stockCode: String?,
     val stockName: String?,
+    /** HIGH / MEDIUM / LOW — 공시 유형별 임팩트 수준 (DisclosureTypeWeights) */
+    val impactLevel: String?,
+    /** UP / DOWN / NEUTRAL — 공시 자체의 호재/악재/중립 방향 */
+    val impactDirection: String?,
 ) {
     companion object {
         fun from(detail: DisclosureDetail): DisclosureDetailResponse = DisclosureDetailResponse(
@@ -122,6 +126,8 @@ data class DisclosureDetailResponse(
             reporterName = detail.reporterName,
             stockCode = detail.stockCode,
             stockName = detail.stockName,
+            impactLevel = detail.impactLevel,
+            impactDirection = detail.impactDirection,
         )
     }
 }

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Article card</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 18px; font-family: var(--font-sans); }
+  .card-spec { background: var(--card); border-radius: var(--radius-xl); overflow: hidden;
+        box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+                    0 1px 2px rgba(0,0,0,0.03); }
+  .thumb { background: linear-gradient(135deg, #dbeafe, #eff6ff); height: 110px;
+           display: flex; align-items: center; justify-content: center;
+           font-size: 40px; opacity: 0.65; }
+  .body { padding: 12px 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .b   { display: inline-flex; align-items: center; gap: 3px;
+         height: 19px; padding: 0 7px; border-radius: 9999px;
+         font-size: 11px; font-weight: 500; border: 1px solid transparent; }
+  .title { font-size: 14.5px; font-weight: 700; line-height: 1.35; color: var(--foreground);
+           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sum   { font-size: 12.5px; line-height: 1.55; color: var(--muted-foreground); margin-top: 4px;
+           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .kw    { display:flex; gap:4px; margin-top:8px; flex-wrap:wrap; }
+  .kw span { background: var(--muted); color: var(--muted-foreground);
+             border-radius: 999px; padding: 1px 7px; font-size: 10.5px; }
+  .foot { display:flex; justify-content:space-between; align-items:center;
+          padding: 0 14px 10px; font-size: 11px; color: var(--muted-foreground); }
+</style></head>
+<body>
+  <div class="card-spec">
+    <div class="thumb">📈</div>
+    <div class="body">
+      <div class="meta">
+        <span class="b" style="background:var(--secondary);color:var(--secondary-foreground)">📈 주식</span>
+        <span class="b" style="border-color:var(--border);color:#16a34a">긍정</span>
+        <span class="b" style="background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive)">▲ 중요</span>
+      </div>
+      <div class="title">코스피 2,650 회복 — 외국인 매수세 7거래일 연속</div>
+      <div class="sum">반도체·2차전지 업종 강세에 힘입어 외국인 자금이 7거래일 연속 순매수를 기록. 환율 안정세도 외국인 복귀에 우호적 요인.</div>
+      <div class="kw"><span>#코스피</span><span>#외국인</span><span>#반도체</span><span>#2차전지</span></div>
+    </div>
+    <div class="foot">
+      <span>🕐 3시간 전 · <span style="color:#3b82f6">⚡ 자동</span></span>
+      <span>👁 1,284 · 중요도 87%</span>
+    </div>
+  </div>
+</body></html>

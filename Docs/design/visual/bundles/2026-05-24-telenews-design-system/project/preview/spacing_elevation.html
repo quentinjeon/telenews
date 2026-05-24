@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Elevation & ring</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 20px; font-family: var(--font-sans); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .b { background: var(--card); border-radius: var(--radius-xl); padding: 16px; min-height: 90px;
+       display: flex; flex-direction: column; justify-content: space-between; }
+  .b .l1 { font-size: 12.5px; font-weight: 600; }
+  .b .l2 { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted-foreground); }
+  .ring  { box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent); }
+  .shsm  { box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+                       0 1px 2px rgba(0,0,0,0.04); }
+  .shmd  { box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+                       0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.05); }
+  .focus { box-shadow: 0 0 0 1px var(--ring),
+                       0 0 0 4px color-mix(in oklab, var(--ring) 50%, transparent); }
+</style></head>
+<body>
+  <div class="grid">
+    <div class="b ring">  <div class="l1">card · default</div><div class="l2">ring-1 ring-fg/10</div></div>
+    <div class="b shsm">  <div class="l1">card · resting</div><div class="l2">+ shadow-sm</div></div>
+    <div class="b shmd">  <div class="l1">card · hover</div>  <div class="l2">+ shadow-md · -translate-y-0.5</div></div>
+    <div class="b focus"> <div class="l1">focus-visible</div>  <div class="l2">ring 3px · 50%</div></div>
+    <div class="b" style="background: color-mix(in oklab, var(--primary) 5%, transparent);
+                          box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 20%, transparent);">
+      <div class="l1">AI summary tint</div><div class="l2">primary/5 + primary/20 ring</div></div>
+    <div class="b" style="background: color-mix(in oklab, var(--muted) 50%, transparent);
+                          box-shadow: 0 0 0 1px var(--border);">
+      <div class="l1">subtle inset</div><div class="l2">muted/50 + border</div></div>
+  </div>
+</body></html>

@@ -51,6 +51,10 @@ export interface DisclosureDetail {
   reporterName: string | null;
   stockCode: string | null;
   stockName: string | null;
+  /** HIGH / MEDIUM / LOW — 공시 유형별 임팩트 수준 */
+  impactLevel: 'HIGH' | 'MEDIUM' | 'LOW' | null;
+  /** UP / DOWN / NEUTRAL — 공시 자체의 호재/악재/중립 */
+  impactDirection: 'UP' | 'DOWN' | 'NEUTRAL' | null;
 }
 
 /**
@@ -136,6 +140,7 @@ export type ArticleCategory =
   | 'SPORTS'
   | 'ENTERTAINMENT'
   | 'SOCIETY'
+  | 'DISCLOSURE'
   | 'OTHERS';
 
 /**
@@ -159,6 +164,7 @@ export const CATEGORY_MAP: Record<ArticleCategory, { label: string; emoji: strin
   SPORTS: { label: '스포츠', emoji: '⚽' },
   ENTERTAINMENT: { label: '연예', emoji: '🎬' },
   SOCIETY: { label: '사회', emoji: '🏙️' },
+  DISCLOSURE: { label: '공시', emoji: '📋' },
   OTHERS: { label: '기타', emoji: '📌' },
 };
 
@@ -291,6 +297,7 @@ export const CATEGORY_GRADIENT_MAP: Record<ArticleCategory, string> = {
   SPORTS: 'from-sky-100 to-sky-50',
   ENTERTAINMENT: 'from-rose-100 to-rose-50',
   SOCIETY: 'from-zinc-200 to-zinc-100',
+  DISCLOSURE: 'from-indigo-100 to-indigo-50',
   OTHERS: 'from-gray-100 to-gray-50',
 };
 
@@ -312,5 +319,6 @@ export const ALL_CATEGORIES: ArticleCategory[] = [
   'SPORTS',
   'ENTERTAINMENT',
   'SOCIETY',
+  'DISCLOSURE',
   'OTHERS',
 ];

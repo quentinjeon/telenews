@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { ArrowLeft, Eye, TrendingUp, Clock, Tag, ExternalLink, FileText } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { NewsImpactSection } from './NewsImpactSection';
 
 interface ArticleDetailProps {
   articleId: number;
@@ -305,6 +306,9 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
           </div>
         </div>
       </div>
+
+      {/* 뉴스 송출 시점 ± 분봉 임팩트 (종목 태그가 있을 때만 표시 — 백엔드가 stockTag 없으면 400) */}
+      <NewsImpactSection articleId={articleId} windowMinutes={60} />
 
       {/* 원문 보기 링크 */}
       {article.originalUrl && (

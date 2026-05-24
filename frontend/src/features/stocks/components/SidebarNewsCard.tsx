@@ -70,11 +70,11 @@ export const SidebarNewsCard: FC<SidebarNewsCardProps> = ({ article }) => {
       {/* 공시 중요도 태그 (HIGH일 때만) */}
       {article.disclosureDetail?.impactLevel === 'HIGH' && (
         <div className="mt-2 flex items-center gap-1">
-          <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
+          <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-700">
             중요 공시
           </span>
           {article.disclosureDetail.disclosureType && (
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {article.disclosureDetail.disclosureType}
             </span>
           )}
@@ -83,7 +83,7 @@ export const SidebarNewsCard: FC<SidebarNewsCardProps> = ({ article }) => {
 
       {/* 리서치 목표가 (있을 때만) */}
       {article.researchDetail?.targetPrice != null && (
-        <div className="mt-2 flex items-center gap-2 text-[10px]">
+        <div className="mt-2 flex items-center gap-2 text-xs">
           <span className="rounded bg-purple-100 px-1.5 py-0.5 font-semibold text-purple-700">
             목표가 {article.researchDetail.targetPrice.toLocaleString()}원
           </span>

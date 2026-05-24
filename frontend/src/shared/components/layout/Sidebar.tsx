@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useArticleFilterStore } from '@/features/articles/stores/articleFilterStore';
 import { ALL_CATEGORIES, CATEGORY_MAP, type ArticleCategory } from '@/entities/article';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Rss, FileSearch, TrendingUp, BarChart3, Sparkles, Bot } from 'lucide-react';
+import { LayoutDashboard, Rss, FileSearch, TrendingUp, BarChart3, Sparkles, Bot, History, Cpu, Newspaper } from 'lucide-react';
 
 export const Sidebar = () => {
   const { category: selectedCategory, setCategory } = useArticleFilterStore();
@@ -70,6 +70,18 @@ export const Sidebar = () => {
       {/* 하단 링크 — Link로 SPA 클라이언트 네비게이션 */}
       <div className="mt-auto flex flex-col gap-1 border-t pt-4">
         <Link
+          href="/blog"
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            pathname?.startsWith('/blog')
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          <Newspaper className="h-4 w-4" />
+          AI 블로그
+        </Link>
+        <Link
           href="/analysis"
           className={cn(
             'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
@@ -118,13 +130,25 @@ export const Sidebar = () => {
           href="/dashboard/contents"
           className={cn(
             'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-            pathname?.startsWith('/dashboard/contents')
+            pathname === '/dashboard/contents'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
           )}
         >
           <Sparkles className="h-4 w-4" />
           콘텐츠 만들기
+        </Link>
+        <Link
+          href="/dashboard/contents/list"
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            pathname?.startsWith('/dashboard/contents/list')
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          <History className="h-4 w-4" />
+          콘텐츠 히스토리
         </Link>
         <Link
           href="/dashboard/prompts"
@@ -137,6 +161,18 @@ export const Sidebar = () => {
         >
           <Bot className="h-4 w-4" />
           프롬프트 관리
+        </Link>
+        <Link
+          href="/dashboard/agent"
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            pathname?.startsWith('/dashboard/agent')
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          <Cpu className="h-4 w-4" />
+          자율 에이전트
         </Link>
       </div>
     </aside>

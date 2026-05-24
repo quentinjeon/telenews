@@ -29,6 +29,9 @@ enum class PromptTemplateKey(val layer: PromptLayer) {
     /** N개 기사 요약 → 핵심 인사이트 JSON 응축. 사용처: OpenAiContentRefinerAdapter.refine() */
     REFINE_COMMON(PromptLayer.LAYER_1),
 
+    /** 클러스터 멤버들 → 1줄 임팩트 헤드라인. 사용처: OllamaClusterHookAdapter.generate() */
+    GENERATE_CLUSTER_HOOK(PromptLayer.LAYER_1),
+
     // ── Layer 2: 콘텐츠 만들기 — 포맷 생성 ───────────────────────────────
     /** 트위터 스레드 생성 (280자 제한). 사용처: OpenAiContentGeneratorAdapter.generate(TWITTER) */
     GENERATE_TWITTER(PromptLayer.LAYER_2),

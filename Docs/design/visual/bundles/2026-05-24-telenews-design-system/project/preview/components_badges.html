@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Badges</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 20px; font-family: var(--font-sans); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .row:last-child { margin: 0; }
+  .lbl { font-size: 10.5px; font-family: var(--font-mono); color: var(--muted-foreground); width: 76px; }
+  .b   { display: inline-flex; align-items: center; gap: 4px;
+         height: 20px; padding: 0 8px; border-radius: 9999px;
+         font-size: 11.5px; font-weight: 500; border: 1px solid transparent; }
+</style></head>
+<body>
+  <div class="row">
+    <span class="lbl">variant</span>
+    <span class="b" style="background:var(--primary);color:var(--primary-foreground)">default</span>
+    <span class="b" style="background:var(--secondary);color:var(--secondary-foreground)">secondary</span>
+    <span class="b" style="border-color:var(--border);color:var(--foreground)">outline</span>
+    <span class="b" style="background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive)">destructive</span>
+    <span class="b" style="color:var(--muted-foreground)">ghost</span>
+  </div>
+  <div class="row">
+    <span class="lbl">content type</span>
+    <span class="b" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe">📰 뉴스</span>
+    <span class="b" style="background:#fffbeb;color:#b45309;border-color:#fde68a">📋 공시</span>
+    <span class="b" style="background:#faf5ff;color:#7e22ce;border-color:#e9d5ff">📊 리서치</span>
+  </div>
+  <div class="row">
+    <span class="lbl">sentiment</span>
+    <span class="b" style="border-color:var(--border);color:#16a34a">긍정</span>
+    <span class="b" style="border-color:var(--border);color:#dc2626">부정</span>
+    <span class="b" style="border-color:var(--border);color:#6b7280">중립</span>
+    <span class="b" style="background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive)">▲ 중요</span>
+  </div>
+  <div class="row">
+    <span class="lbl">status</span>
+    <span class="b" style="background:#dcfce7;color:#15803d">발행됨</span>
+    <span class="b" style="background:#d1fae5;color:#047857">자동 발행</span>
+    <span class="b" style="background:#fef3c7;color:#b45309">검토 대기</span>
+    <span class="b" style="background:#f3e8ff;color:#7e22ce">검토 중</span>
+    <span class="b" style="background:#fee2e2;color:#b91c1c">반려됨</span>
+    <span class="b" style="background:#ffedd5;color:#c2410c">보류</span>
+  </div>
+</body></html>

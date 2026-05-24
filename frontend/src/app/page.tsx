@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { Bot } from 'lucide-react';
 import { ArticleList } from '@/features/articles/components/ArticleList';
 import { ArticleCategoryTabs } from '@/features/articles/components/ArticleSearch';
 import { ContentTypeFilter } from '@/features/articles/components/ContentTypeFilter';
@@ -13,7 +15,7 @@ export default function Home() {
   const { keyword, category, contentType, sort, setSort } = useArticleFilterStore();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-3 py-3 sm:px-6 sm:py-6 lg:px-8">
       {/* 페이지 헤더 */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
@@ -23,6 +25,23 @@ export default function Home() {
           뉴스·공시·리서치를 AI가 통합 분석해드립니다.
         </p>
       </div>
+
+      {/* AI 블로그 진입 배너 */}
+      <Link
+        href="/blog"
+        className="mb-4 flex items-center justify-between rounded-lg border bg-gradient-to-r from-primary/5 to-primary/10 px-4 py-3 transition-colors hover:from-primary/10 hover:to-primary/15"
+      >
+        <div className="flex items-center gap-3">
+          <Bot className="h-5 w-5 text-primary" />
+          <div>
+            <p className="text-sm font-semibold">AI 자율 에이전트 블로그</p>
+            <p className="text-xs text-muted-foreground">
+              공시·시장 임팩트를 AI가 직접 분석해 발행하는 글 모음
+            </p>
+          </div>
+        </div>
+        <span className="text-xs text-primary">보러가기 →</span>
+      </Link>
 
       {/* 1차 필터: 카테고리(테마) 탭 */}
       <ArticleCategoryTabs />

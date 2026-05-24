@@ -127,3 +127,18 @@
     @apply font-sans;
   }
 }
+
+@layer utilities {
+  .pt-safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .h-bottom-nav {
+    height: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  .pb-bottom-nav {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}

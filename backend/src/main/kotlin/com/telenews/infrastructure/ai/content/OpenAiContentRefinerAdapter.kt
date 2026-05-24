@@ -70,7 +70,7 @@ class OpenAiContentRefinerAdapter(
 
     private fun callOpenAi(systemPrompt: String, userContent: String): String {
         if (apiKey.isBlank()) {
-            log.warn("OpenAI API 키 미설정 — 정제 레이어 목업 반환")
+            log.error("[OPENAI_FALLBACK_ATTEMPTED] OpenAiContentRefinerAdapter — Layer1 정제 레이어가 OpenAI를 호출하려 함. 키가 없어서 목업 RefinedContext를 반환함. (Ollama 정제 경로가 왜 안 탔는지 확인 필요)")
             return buildMockRefinedContext()
         }
 

@@ -3,7 +3,9 @@ package com.telenews.infrastructure.persistence.cluster
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.cluster.ArticleCluster
+import com.telenews.domain.cluster.ClusterIntradayImpact
 import com.telenews.domain.cluster.ClusterStatus
+import com.telenews.domain.cluster.ImpactDirection
 import jakarta.persistence.*
 import java.time.Instant
 
@@ -73,6 +75,57 @@ class ArticleClusterEntity(
 
     @Column(name = "trending_score", nullable = false)
     var trendingScore: Double = 0.0,
+
+    @Column(name = "ai_hook", length = 120)
+    var aiHook: String? = null,
+
+    @Column(name = "ai_hook_generated_at")
+    var aiHookGeneratedAt: Instant? = null,
+
+    @Column(name = "ai_hook_model", length = 50)
+    var aiHookModel: String? = null,
+
+    @Column(name = "velocity_1h", nullable = false)
+    var velocity1h: Int = 0,
+
+    @Column(name = "velocity_30m", nullable = false)
+    var velocity30m: Int = 0,
+
+    @Column(name = "avg_member_view_24h", nullable = false)
+    var avgMemberView24h: Double = 0.0,
+
+    @Column(name = "stock_impact_score", nullable = false)
+    var stockImpactScore: Double = 0.0,
+
+    @Column(name = "advanced_score", nullable = false)
+    var advancedScore: Double = 0.0,
+
+    @Column(name = "signals_updated_at")
+    var signalsUpdatedAt: Instant? = null,
+
+    @Column(name = "intraday_price_change_pct")
+    var intradayPriceChangePct: Double? = null,
+
+    @Column(name = "intraday_volume_amplification")
+    var intradayVolumeAmplification: Double? = null,
+
+    @Column(name = "intraday_peak_volume_minute")
+    var intradayPeakVolumeMinute: Int? = null,
+
+    @Column(name = "intraday_impact_direction", length = 20)
+    var intradayImpactDirection: String? = null,
+
+    @Column(name = "intraday_impact_score")
+    var intradayImpactScore: Double? = null,
+
+    @Column(name = "intraday_member_sample_size")
+    var intradayMemberSampleSize: Int? = null,
+
+    @Column(name = "intraday_window_minutes")
+    var intradayWindowMinutes: Int? = null,
+
+    @Column(name = "intraday_updated_at")
+    var intradayUpdatedAt: Instant? = null,
 ) {
     fun toDomain(): ArticleCluster = ArticleCluster(
         id = id,
@@ -94,7 +147,31 @@ class ArticleClusterEntity(
         lastUpdatedAt = lastUpdatedAt,
         publishedAt = publishedAt,
         trendingScore = trendingScore,
+        aiHook = aiHook,
+        aiHookGeneratedAt = aiHookGeneratedAt,
+        aiHookModel = aiHookModel,
+        velocity1h = velocity1h,
+        velocity30m = velocity30m,
+        avgMemberView24h = avgMemberView24h,
+        stockImpactScore = stockImpactScore,
+        advancedScore = advancedScore,
+        signalsUpdatedAt = signalsUpdatedAt,
+        intradayImpact = buildIntradayImpact(),
     )
+
+    private fun buildIntradayImpact(): ClusterIntradayImpact? {
+        val updated = intradayUpdatedAt ?: return null
+        return ClusterIntradayImpact(
+            priceChangePct = intradayPriceChangePct ?: 0.0,
+            volumeAmplification = intradayVolumeAmplification ?: 0.0,
+            peakVolumeMinute = intradayPeakVolumeMinute ?: -1,
+            impactDirection = ImpactDirection.fromString(intradayImpactDirection) ?: ImpactDirection.NEUTRAL,
+            impactScore = intradayImpactScore ?: 0.0,
+            memberSampleSize = intradayMemberSampleSize ?: 0,
+            windowMinutes = intradayWindowMinutes ?: 0,
+            updatedAt = updated,
+        )
+    }
 
     companion object {
         fun fromDomain(cluster: ArticleCluster): ArticleClusterEntity = ArticleClusterEntity(
@@ -117,6 +194,23 @@ class ArticleClusterEntity(
             lastUpdatedAt = cluster.lastUpdatedAt,
             publishedAt = cluster.publishedAt,
             trendingScore = cluster.trendingScore,
+            aiHook = cluster.aiHook,
+            aiHookGeneratedAt = cluster.aiHookGeneratedAt,
+            aiHookModel = cluster.aiHookModel,
+            velocity1h = cluster.velocity1h,
+            velocity30m = cluster.velocity30m,
+            avgMemberView24h = cluster.avgMemberView24h,
+            stockImpactScore = cluster.stockImpactScore,
+            advancedScore = cluster.advancedScore,
+            signalsUpdatedAt = cluster.signalsUpdatedAt,
+            intradayPriceChangePct = cluster.intradayImpact?.priceChangePct,
+            intradayVolumeAmplification = cluster.intradayImpact?.volumeAmplification,
+            intradayPeakVolumeMinute = cluster.intradayImpact?.peakVolumeMinute,
+            intradayImpactDirection = cluster.intradayImpact?.impactDirection?.name,
+            intradayImpactScore = cluster.intradayImpact?.impactScore,
+            intradayMemberSampleSize = cluster.intradayImpact?.memberSampleSize,
+            intradayWindowMinutes = cluster.intradayImpact?.windowMinutes,
+            intradayUpdatedAt = cluster.intradayImpact?.updatedAt,
         )
 
         /**

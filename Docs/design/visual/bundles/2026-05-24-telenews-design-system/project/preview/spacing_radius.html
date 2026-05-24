@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Radius scale</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 18px; font-family: var(--font-sans); }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .b { aspect-ratio: 1 / 1;
+       background: var(--muted);
+       box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+       display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; }
+  .l1 { font-size: 11px; font-weight: 600; color: var(--foreground); }
+  .l2 { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted-foreground); }
+</style></head>
+<body>
+  <div class="grid">
+    <div class="b" style="border-radius:6px"> <div class="l1">sm</div><div class="l2">6px</div></div>
+    <div class="b" style="border-radius:8px"> <div class="l1">md</div><div class="l2">8px</div></div>
+    <div class="b" style="border-radius:10px"><div class="l1">lg · base</div><div class="l2">10px</div></div>
+    <div class="b" style="border-radius:14px"><div class="l1">xl · card</div><div class="l2">14px</div></div>
+    <div class="b" style="border-radius:18px"><div class="l1">2xl</div><div class="l2">18px</div></div>
+    <div class="b" style="border-radius:9999px"><div class="l1">full · pill</div><div class="l2">9999px</div></div>
+  </div>
+</body></html>

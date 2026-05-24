@@ -197,7 +197,7 @@ export const ClassificationRuleManager = () => {
           >
             {type === 'ALL' ? '전체' : RULE_TYPE_LABELS[type]}
             {type !== 'ALL' && (
-              <Badge variant="secondary" className="ml-1.5 text-[10px]">
+              <Badge variant="secondary" className="ml-1.5 text-xs">
                 {rules.filter((r) => r.ruleType === type).length}
               </Badge>
             )}
@@ -305,10 +305,10 @@ const RuleCard = ({ rule }: { rule: CategoryRule }) => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-sm font-semibold truncate">{rule.name}</h3>
-              <Badge variant="outline" className="text-[10px] shrink-0">
+              <Badge variant="outline" className="text-xs shrink-0">
                 {RULE_TYPE_LABELS[rule.ruleType]}
               </Badge>
-              <Badge variant="secondary" className="text-[10px] shrink-0">
+              <Badge variant="secondary" className="text-xs shrink-0">
                 우선순위: {rule.priority}
               </Badge>
             </div>
@@ -841,7 +841,7 @@ const EditRuleDialog = ({ rule }: { rule: CategoryRule }) => {
                     <Badge
                       key={index}
                       variant="secondary"
-                      className="text-[10px] cursor-pointer hover:bg-destructive/20"
+                      className="text-xs cursor-pointer hover:bg-destructive/20"
                       onClick={() => handleRemoveKeyword(index)}
                     >
                       {keyword} ×

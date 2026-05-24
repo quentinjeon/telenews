@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import { Activity, ExternalLink, Loader2, TrendingDown, TrendingUp } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { usePublicClusterDetail } from '../hooks/useClusters';
+import { useClusterIntraday, usePublicClusterDetail } from '../hooks/useClusters';
+import { ClusterIntradayChart } from './ClusterIntradayChart';
+import {
+  IMPACT_DIRECTION_COLOR,
+  IMPACT_DIRECTION_LABEL,
+  type ClusterIntradayImpact,
+} from '@/entities/cluster';
 
 interface Props {
   clusterId: number | null;
@@ -22,10 +28,14 @@ interface Props {
 export function ClusterDetailDialog({ clusterId, open, onOpenChange }: Props) {
   const { data, isLoading, error } = usePublicClusterDetail(open ? clusterId : null);
   const detail = data?.data;
+  const intradayQuery = useClusterIntraday(
+    open && detail?.cluster.contentType === 'DISCLOSURE' ? clusterId : null,
+  );
+  const intraday = intradayQuery.data?.data;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-left line-clamp-2 pr-6">
             {detail?.cluster.label ?? '클러스터 멤버 기사'}
@@ -60,6 +70,30 @@ export function ClusterDetailDialog({ clusterId, open, onOpenChange }: Props) {
               </span>
             </div>
 
+            {detail.cluster.intradayImpact && (
+              <IntradayImpactSummary impact={detail.cluster.intradayImpact} />
+            )}
+
+            {detail.cluster.contentType === 'DISCLOSURE' && (
+              <section className="space-y-2 rounded-lg border bg-card p-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-semibold">공시 직후 분봉 임팩트</h4>
+                  {intradayQuery.isFetching && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                  )}
+                </div>
+                {intraday ? (
+                  <ClusterIntradayChart members={intraday.members} />
+                ) : (
+                  !intradayQuery.isFetching && (
+                    <p className="text-xs text-muted-foreground">
+                      분봉 데이터를 불러올 수 없습니다.
+                    </p>
+                  )
+                )}
+              </section>
+            )}
+
             <ul className="divide-y divide-border rounded-md border">
               {detail.members.length === 0 && (
                 <li className="p-4 text-sm text-muted-foreground">
@@ -80,7 +114,7 @@ export function ClusterDetailDialog({ clusterId, open, onOpenChange }: Props) {
                       <p className="line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:text-primary">
                         {m.title.split('\n')[0]}
                         {m.isRepresentative && (
-                          <Badge variant="outline" className="ml-2 text-[10px]">
+                          <Badge variant="outline" className="ml-2 text-xs">
                             대표
                           </Badge>
                         )}
@@ -108,5 +142,36 @@ export function ClusterDetailDialog({ clusterId, open, onOpenChange }: Props) {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function IntradayImpactSummary({ impact }: { impact: ClusterIntradayImpact }) {
+  const isUp = impact.impactDirection === 'UP';
+  const isDown = impact.impactDirection === 'DOWN';
+  const Icon = isUp ? TrendingUp : isDown ? TrendingDown : Activity;
+  const sign = impact.priceChangePct > 0 ? '+' : '';
+  const colorClass = IMPACT_DIRECTION_COLOR[impact.impactDirection];
+
+  return (
+    <div className={`flex flex-wrap items-center gap-3 rounded-md border px-3 py-2 text-xs ${colorClass}`}>
+      <span className="inline-flex items-center gap-1 text-sm font-bold">
+        <Icon className="h-4 w-4" aria-hidden />
+        {IMPACT_DIRECTION_LABEL[impact.impactDirection]}
+      </span>
+      <span className="tabular-nums">
+        가격 <strong>{sign}{impact.priceChangePct.toFixed(2)}%</strong>
+      </span>
+      <span className="tabular-nums">
+        거래량 <strong>×{impact.volumeAmplification.toFixed(2)}</strong>
+      </span>
+      {impact.peakVolumeMinute >= 0 && (
+        <span className="tabular-nums">
+          피크 <strong>+{impact.peakVolumeMinute}분</strong>
+        </span>
+      )}
+      <span className="ml-auto opacity-70">
+        n={impact.memberSampleSize} · ±{impact.windowMinutes}분 윈도우
+      </span>
+    </div>
   );
 }

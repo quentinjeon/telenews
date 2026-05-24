@@ -137,11 +137,12 @@ class DryRunPromptUseCase(
                     errorMessage = null,
                 )
             }
-            log.info("Ollama 드라이런 실패 — OpenAI Fallback 시도")
+            log.error("[OPENAI_FALLBACK_ATTEMPTED] DryRunPromptUseCase — Ollama 드라이런 실패. OpenAI 폴백을 시도하려 함.")
         }
 
         // 2. OpenAI Fallback (apiKey 설정된 경우만)
         if (apiKey.isNotBlank()) {
+            log.error("[OPENAI_FALLBACK_ATTEMPTED] DryRunPromptUseCase — OpenAI 호출이 실제로 발생함 (유료 결제 가능성). 의도된 동작인지 확인 필요.")
             return callOpenAi(systemPrompt, userContent)
         }
 

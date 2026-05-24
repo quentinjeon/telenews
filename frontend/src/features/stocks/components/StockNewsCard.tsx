@@ -60,12 +60,12 @@ export const StockNewsCard: FC<StockNewsCardProps> = ({ article }) => {
         <div className="min-w-0 flex-1">
           {/* 헤더 */}
           <div className="mb-1 flex items-center gap-2">
-            <Badge variant="outline" className={cn('text-[10px]', typeConfig.text, typeConfig.bg)}>
+            <Badge variant="outline" className={cn('text-xs', typeConfig.text, typeConfig.bg)}>
               {article.contentTypeDisplayName}
             </Badge>
             <SentimentIcon className={cn('h-3.5 w-3.5', sentimentConfig.color)} />
             {article.importanceScore >= 0.8 && (
-              <Badge variant="destructive" className="text-[10px]">
+              <Badge variant="destructive" className="text-xs">
                 HIGH
               </Badge>
             )}
@@ -81,9 +81,9 @@ export const StockNewsCard: FC<StockNewsCardProps> = ({ article }) => {
 
           {/* 공시 상세 */}
           {article.disclosureDetail && (
-            <div className="mt-2 flex items-center gap-2 text-[10px]">
+            <div className="mt-2 flex items-center gap-2 text-xs">
               {article.disclosureDetail.disclosureType && (
-                <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700">
+                <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700">
                   {article.disclosureDetail.disclosureType}
                 </Badge>
               )}
@@ -106,9 +106,9 @@ export const StockNewsCard: FC<StockNewsCardProps> = ({ article }) => {
 
           {/* 리서치 상세 */}
           {article.researchDetail && (
-            <div className="mt-2 flex items-center gap-2 text-[10px]">
+            <div className="mt-2 flex items-center gap-2 text-xs">
               {article.researchDetail.securitiesFirm && (
-                <Badge variant="outline" className="text-[10px] bg-purple-50 text-purple-700">
+                <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700">
                   {article.researchDetail.securitiesFirm}
                 </Badge>
               )}
@@ -121,7 +121,7 @@ export const StockNewsCard: FC<StockNewsCardProps> = ({ article }) => {
                 <Badge
                   variant="outline"
                   className={cn(
-                    'text-[10px]',
+                    'text-xs',
                     article.researchDetail.investmentOpinion === 'BUY' || article.researchDetail.investmentOpinion === 'STRONG_BUY'
                       ? 'bg-red-50 text-red-700'
                       : article.researchDetail.investmentOpinion === 'SELL' || article.researchDetail.investmentOpinion === 'UNDERPERFORM'
@@ -136,7 +136,7 @@ export const StockNewsCard: FC<StockNewsCardProps> = ({ article }) => {
           )}
 
           {/* 푸터 */}
-          <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
+          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
               <span>{article.sourceName}</span>
               <span>·</span>

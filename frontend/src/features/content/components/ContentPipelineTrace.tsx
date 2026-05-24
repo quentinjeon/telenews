@@ -224,7 +224,7 @@ const SentimentBadge: FC<{ sentiment: string }> = ({ sentiment }) => {
     NEUTRAL: 'bg-gray-100 text-gray-600',
   };
   return (
-    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${map[sentiment] ?? 'bg-muted text-muted-foreground'}`}>
+    <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${map[sentiment] ?? 'bg-muted text-muted-foreground'}`}>
       {sentiment}
     </span>
   );

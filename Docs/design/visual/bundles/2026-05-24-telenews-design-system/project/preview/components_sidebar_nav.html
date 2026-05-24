@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Sidebar nav</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 14px; font-family: var(--font-sans); }
+  .wrap { display: grid; grid-template-columns: 220px 1fr; gap: 18px; }
+  .nav { display: flex; flex-direction: column; gap: 3px; padding: 8px;
+         background: var(--sidebar); border-right: 1px solid var(--border); border-radius: 10px; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+          border-radius: 8px; font-size: 13px; font-weight: 500;
+          color: var(--muted-foreground); cursor: pointer; }
+  .item.active { background: var(--primary); color: var(--primary-foreground); }
+  .item:hover:not(.active) { background: var(--accent); color: var(--accent-foreground); }
+  .eye { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+         color: var(--muted-foreground); padding: 4px 12px; margin: 6px 0 2px; }
+  .ico { width: 16px; display: inline-block; text-align: center; }
+  .notes { font-size: 12.5px; line-height: 1.6; }
+  .notes h3 { font-size: 13px; margin: 0 0 6px; }
+  .notes code { font-family: var(--font-mono); font-size: 11px; background: var(--muted); padding: 1px 5px; border-radius: 4px; }
+</style></head>
+<body>
+  <div class="wrap">
+    <div class="nav">
+      <div class="item"><span class="ico">▤</span>전체 뉴스</div>
+      <div class="eye">카테고리</div>
+      <div class="item active"><span class="ico">📈</span>주식</div>
+      <div class="item"><span class="ico">💰</span>경제</div>
+      <div class="item"><span class="ico">₿</span>암호화폐</div>
+      <div class="item" style="background:var(--accent);color:var(--accent-foreground)"><span class="ico">🚀</span>스타트업<span style="opacity:0.5;font-size:10px;margin-left:auto">← hover</span></div>
+    </div>
+    <div class="notes">
+      <h3>Sidebar nav item</h3>
+      <p style="color: var(--muted-foreground); margin: 0 0 8px;">
+        <code>flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors</code>
+      </p>
+      <ul style="margin: 0; padding-left: 18px; color: var(--muted-foreground);">
+        <li><b style="color:var(--foreground)">Active</b> — <code>bg-primary text-primary-foreground</code></li>
+        <li><b style="color:var(--foreground)">Hover</b> — <code>hover:bg-accent</code></li>
+        <li><b style="color:var(--foreground)">Default</b> — <code>text-muted-foreground</code></li>
+        <li>Emoji = category data · lucide = system nav</li>
+      </ul>
+    </div>
+  </div>
+</body></html>

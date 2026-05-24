@@ -1,14 +1,20 @@
 package com.telenews.presentation.rest.admin
 
+import com.telenews.application.cluster.dto.CategoryBreakdown
+import com.telenews.application.cluster.dto.ClusterAnalyticsSummary
 import com.telenews.application.cluster.dto.ClusterDetailResponse
 import com.telenews.application.cluster.dto.ClusterStatsResponse
 import com.telenews.application.cluster.dto.ClusterSummaryResponse
+import com.telenews.application.cluster.dto.ClusterTimelineResponse
 import com.telenews.application.cluster.dto.PublishClusterRequest
 import com.telenews.application.cluster.dto.RejectClusterRequest
 import com.telenews.application.cluster.usecase.ApplyClusterPublishRulesUseCase
 import com.telenews.application.cluster.usecase.AssignArticleToClusterUseCase
 import com.telenews.application.cluster.usecase.ClusterPublishAllResult
+import com.telenews.application.cluster.usecase.GenerateClusterHookUseCase
+import com.telenews.application.cluster.usecase.GetClusterAnalyticsUseCase
 import com.telenews.application.cluster.usecase.ManageClusterUseCase
+import kotlinx.coroutines.runBlocking
 import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.cluster.ClusterStatus
@@ -30,6 +36,8 @@ class AdminClusterController(
     private val assignArticleToClusterUseCase: AssignArticleToClusterUseCase,
     private val applyClusterPublishRulesUseCase: ApplyClusterPublishRulesUseCase,
     private val generateEmbeddingUseCase: GenerateEmbeddingUseCase,
+    private val getClusterAnalyticsUseCase: GetClusterAnalyticsUseCase,
+    private val generateClusterHookUseCase: GenerateClusterHookUseCase,
 ) {
 
     @Operation(summary = "클러스터 목록 (상태/카테고리 필터)")
@@ -64,6 +72,37 @@ class AdminClusterController(
     @GetMapping("/stats")
     fun getStats(): ResponseEntity<ApiResponse<ClusterStatsResponse>> {
         return ResponseEntity.ok(ApiResponse.success(manageClusterUseCase.getStats()))
+    }
+
+    @Operation(
+        summary = "분석 요약 (KPI + 상태/멤버 분포)",
+        description = "지난 windowHours 동안의 활성 클러스터 평균 메트릭과 상태/멤버 분포를 한 번에 반환",
+    )
+    @GetMapping("/analytics/summary")
+    fun getAnalyticsSummary(
+        @RequestParam(defaultValue = "24") windowHours: Long,
+    ): ResponseEntity<ApiResponse<ClusterAnalyticsSummary>> {
+        return ResponseEntity.ok(ApiResponse.success(getClusterAnalyticsUseCase.getSummary(windowHours)))
+    }
+
+    @Operation(summary = "카테고리별 분포 + 발행율")
+    @GetMapping("/analytics/by-category")
+    fun getAnalyticsByCategory(): ResponseEntity<ApiResponse<List<CategoryBreakdown>>> {
+        return ResponseEntity.ok(ApiResponse.success(getClusterAnalyticsUseCase.getCategoryBreakdown()))
+    }
+
+    @Operation(
+        summary = "시계열 (신규 클러스터 + 발행 클러스터)",
+        description = "interval=DAY (기본, 최대 30일) 또는 HOUR (24~48시간 권장)",
+    )
+    @GetMapping("/analytics/timeline")
+    fun getAnalyticsTimeline(
+        @RequestParam(defaultValue = "168") windowHours: Long,
+        @RequestParam(defaultValue = "DAY") interval: String,
+    ): ResponseEntity<ApiResponse<ClusterTimelineResponse>> {
+        return ResponseEntity.ok(
+            ApiResponse.success(getClusterAnalyticsUseCase.getTimeline(windowHours, interval)),
+        )
     }
 
     @Operation(summary = "클러스터 발행 (관리자 수동 발행)")
@@ -102,6 +141,22 @@ class AdminClusterController(
         val reviewer = principal?.name ?: request?.reviewer ?: "admin"
         val result = manageClusterUseCase.publishAllPending(reviewer, request?.note)
         return ResponseEntity.ok(ApiResponse.success(result))
+    }
+
+    @Operation(
+        summary = "AI 헤드라인 훅 재생성",
+        description = "기존 ai_hook 유무와 무관하게 강제 재생성 (어드민 수동)",
+    )
+    @PostMapping("/{id}/regenerate-hook")
+    fun regenerateClusterHook(@PathVariable id: Long): ResponseEntity<ApiResponse<Map<String, Any?>>> {
+        val hook = runBlocking { generateClusterHookUseCase.regenerate(id) }
+        return if (hook != null) {
+            ResponseEntity.ok(ApiResponse.success(mapOf("clusterId" to id, "aiHook" to hook)))
+        } else {
+            ResponseEntity.status(409).body(
+                ApiResponse.error("훅 생성 실패 — 멤버 부족 또는 LLM 오류", "HOOK_GENERATION_FAILED"),
+            )
+        }
     }
 
     @Operation(summary = "임베딩 + 클러스터링 + 자동발행 일괄 수동 트리거")

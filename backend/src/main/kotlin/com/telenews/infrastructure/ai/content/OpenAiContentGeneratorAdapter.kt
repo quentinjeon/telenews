@@ -97,7 +97,7 @@ class OpenAiContentGeneratorAdapter(
 
     private fun callOpenAi(systemPrompt: String, userContent: String, outputFormat: OutputFormat): String {
         if (apiKey.isBlank()) {
-            log.warn("OpenAI API 키 미설정 — 생성 레이어 목업 반환 (format={})", outputFormat)
+            log.error("[OPENAI_FALLBACK_ATTEMPTED] OpenAiContentGeneratorAdapter — Layer2 생성 레이어가 OpenAI를 호출하려 함 (format={}). 키가 없어서 목업 응답을 반환함. (Ollama 생성 경로가 왜 안 탔는지 확인 필요)", outputFormat)
             return buildMockResponse(outputFormat)
         }
 

@@ -25,7 +25,8 @@ enum class ArticleStatus {
     fun isPublished(): Boolean = this == PUBLISHED || this == AUTO_PUBLISHED
     fun canPublish(): Boolean =
         this == DRAFT || this == SUMMARIZED || this == REVIEW_PENDING || this == IN_REVIEW || this == ON_HOLD
-    fun canAutoPublish(): Boolean = this == DRAFT || this == SUMMARIZED
+    fun canAutoPublish(): Boolean =
+        this == DRAFT || this == SUMMARIZED || this == REVIEW_PENDING || this == IN_REVIEW || this == ON_HOLD
     fun canReview(): Boolean = this == DRAFT || this == SUMMARIZED || this == REVIEW_PENDING || this == ON_HOLD
     fun canReject(): Boolean = this == DRAFT || this == SUMMARIZED || this == IN_REVIEW || this == REVIEW_PENDING
     fun canHold(): Boolean = this == DRAFT || this == SUMMARIZED || this == IN_REVIEW || this == REVIEW_PENDING

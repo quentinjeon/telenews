@@ -12,7 +12,12 @@ class WebConfig : WebMvcConfigurer {
 
     override fun addCorsMappings(registry: CorsRegistry) {
         registry.addMapping("/api/**")
-            .allowedOrigins("http://localhost:3000", "http://localhost:3003") // Next.js 프론트엔드 (default + alt port)
+            .allowedOriginPatterns(
+                "http://localhost:3000",
+                "http://localhost:3003",
+                "https://*.vercel.app",          // Vercel 프리뷰/프로덕션
+                "https://frontend-nine-rho-82.vercel.app",
+            )
             .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             .allowedHeaders("*")
             .allowCredentials(true)

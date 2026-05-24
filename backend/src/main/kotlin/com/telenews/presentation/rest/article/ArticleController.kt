@@ -3,7 +3,9 @@ package com.telenews.presentation.rest.article
 import com.telenews.application.article.dto.ArticleListResponse
 import com.telenews.application.article.dto.ArticleResponse
 import com.telenews.application.article.dto.ArticleSearchQuery
+import com.telenews.application.article.dto.NewsImpactResponse
 import com.telenews.application.article.usecase.GetArticlesUseCase
+import com.telenews.application.article.usecase.GetNewsImpactUseCase
 import com.telenews.application.feed.usecase.ArticleViewResult
 import com.telenews.application.feed.usecase.RecordArticleViewUseCase
 import com.telenews.domain.article.ArticleCategory
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.*
 class ArticleController(
     private val getArticlesUseCase: GetArticlesUseCase,
     private val recordArticleViewUseCase: RecordArticleViewUseCase,
+    private val getNewsImpactUseCase: GetNewsImpactUseCase,
 ) {
 
     @Operation(summary = "발행된 콘텐츠 목록 조회 (테마 × 콘텐츠유형 2차원 필터 + 정렬)")
@@ -111,6 +114,22 @@ class ArticleController(
     @GetMapping("/{id}")
     fun getArticle(@PathVariable id: Long): ResponseEntity<ApiResponse<ArticleResponse>> {
         val result = getArticlesUseCase.getArticleById(id)
+        return ResponseEntity.ok(ApiResponse.success(result))
+    }
+
+    @Operation(
+        summary = "뉴스 송출 시점 ±윈도우 분봉 임팩트 분석",
+        description = "기사 published_at 기준 ±windowMinutes 의 분봉(1m/5m 자동 선택) 가격·거래량과 baseline 대비 spike 비율을 반환. " +
+            "stockCode 미지정 시 article_stock_tags 의 최고 relevance 종목 자동 사용. Lazy-fetch: DB 캐시 미스 시에만 Yahoo 호출.",
+    )
+    @GetMapping("/{id}/impact")
+    fun getImpact(
+        @PathVariable id: Long,
+        @RequestParam(required = false) stockCode: String?,
+        @RequestParam(required = false, defaultValue = "60") windowMinutes: Int,
+    ): ResponseEntity<ApiResponse<NewsImpactResponse>> {
+        val safeWindow = windowMinutes.coerceIn(15, 240)
+        val result = getNewsImpactUseCase.execute(id, stockCode, safeWindow)
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 }

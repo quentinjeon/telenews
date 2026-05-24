@@ -12,11 +12,16 @@ import {
   FALLBACK_SENTIMENT_INFO,
   FALLBACK_CONTENT_TYPE_INFO,
 } from '@/entities/article';
+import {
+  DISCLOSURE_SENTIMENT_DIRECTION_COLOR,
+  DISCLOSURE_SENTIMENT_DIRECTION_LABEL,
+  DISCLOSURE_SENTIMENT_LEVEL_LABEL,
+} from '@/entities/cluster';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { timeAgo } from '@/shared/lib/dateUtils';
 import { cn } from '@/lib/utils';
-import { TrendingUp, Clock, Eye, Zap } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Clock, Eye, Zap } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -80,6 +85,16 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
             >
               {sentimentInfo.label}
             </Badge>
+            {/* 공시 자체의 호재/악재 + 강도 배지 (DISCLOSURE 전용) */}
+            {article.contentType === 'DISCLOSURE' &&
+              article.disclosureDetail?.impactDirection &&
+              article.disclosureDetail?.impactLevel && (
+                <DisclosureImpactBadge
+                  direction={article.disclosureDetail.impactDirection}
+                  level={article.disclosureDetail.impactLevel}
+                  disclosureType={article.disclosureDetail.disclosureType}
+                />
+              )}
             {article.importanceScore >= 0.7 && (
               <Badge variant="destructive" className="text-xs">
                 <TrendingUp className="mr-1 h-3 w-3" />
@@ -144,3 +159,46 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
     </Link>
   );
 };
+
+/**
+ * 공시 자체의 호재/악재/중립 + 강도 배지.
+ *
+ * 트렌딩 클러스터 카드(`TrendingClusterCard.DisclosureSentimentBadge`)와 동일한 시각 언어를 사용 —
+ * 사용자가 단일 기사 카드와 묶음 클러스터 카드를 같은 색/형식으로 인지할 수 있도록.
+ *
+ * 데이터 소스:
+ *   - DisclosureDetail.impactLevel  (HIGH/MEDIUM/LOW) — DisclosureTypeWeights 매핑
+ *   - DisclosureDetail.impactDirection (UP/DOWN/NEUTRAL)
+ *
+ * NEWS / RESEARCH 카드는 렌더 안 함 (호출 측에서 contentType 가드).
+ */
+function DisclosureImpactBadge({
+  direction,
+  level,
+  disclosureType,
+}: {
+  direction: 'UP' | 'DOWN' | 'NEUTRAL';
+  level: 'HIGH' | 'MEDIUM' | 'LOW';
+  disclosureType: string | null;
+}) {
+  const dirLabel = DISCLOSURE_SENTIMENT_DIRECTION_LABEL[direction];
+  const lvlLabel = DISCLOSURE_SENTIMENT_LEVEL_LABEL[level];
+  const colorClass = DISCLOSURE_SENTIMENT_DIRECTION_COLOR[direction];
+  const Icon = direction === 'UP' ? TrendingUp : direction === 'DOWN' ? TrendingDown : Minus;
+  const title = disclosureType
+    ? `${disclosureType} → ${dirLabel}·${lvlLabel}`
+    : `공시 ${dirLabel}·${lvlLabel}`;
+  return (
+    <span
+      title={title}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-semibold',
+        colorClass,
+      )}
+    >
+      <Icon className="h-3 w-3" aria-hidden />
+      <span>{dirLabel}</span>
+      <span className="opacity-70">·{lvlLabel}</span>
+    </span>
+  );
+}

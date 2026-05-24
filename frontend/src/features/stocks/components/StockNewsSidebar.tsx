@@ -113,7 +113,7 @@ export const StockNewsSidebar: FC<StockNewsSidebarProps> = ({
 
       {/* 건수 표시 */}
       {articles.length > 0 && (
-        <div className="shrink-0 border-t px-4 py-1.5 text-center text-[10px] text-muted-foreground">
+        <div className="shrink-0 border-t px-4 py-1.5 text-center text-xs text-muted-foreground">
           {articles.length}건의 관련 뉴스
         </div>
       )}

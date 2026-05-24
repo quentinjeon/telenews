@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Buttons</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 20px; font-family: var(--font-sans); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .row:last-child { margin: 0; }
+  .lbl { font-size: 10.5px; font-family: var(--font-mono); color: var(--muted-foreground); width: 70px; }
+  .btn-d { background: var(--destructive); background: color-mix(in oklab, var(--destructive) 10%, transparent);
+           color: var(--destructive); }
+</style></head>
+<body>
+  <div class="row">
+    <span class="lbl">variant</span>
+    <button class="btn">로그인</button>
+    <button class="btn btn-outline">취소</button>
+    <button class="btn btn-secondary">전체 보기</button>
+    <button class="btn btn-ghost">새로고침</button>
+    <button class="btn btn-d">로그아웃</button>
+    <button class="btn" style="background:none;color:var(--primary);text-decoration:underline;text-underline-offset:4px;padding:0">회원가입</button>
+  </div>
+  <div class="row">
+    <span class="lbl">size</span>
+    <button class="btn btn-sm">xs · 7</button>
+    <button class="btn btn-sm">sm</button>
+    <button class="btn">default · h-8</button>
+    <button class="btn btn-lg">lg · h-9</button>
+    <button class="btn" style="width:32px;padding:0">📡</button>
+  </div>
+  <div class="row">
+    <span class="lbl">state</span>
+    <button class="btn">기본</button>
+    <button class="btn" style="background: color-mix(in oklab, var(--primary) 80%, var(--background));">hover</button>
+    <button class="btn" style="transform:translateY(1px)">press · y+1</button>
+    <button class="btn" style="box-shadow:0 0 0 1px var(--ring),0 0 0 4px color-mix(in oklab,var(--ring) 50%,transparent)">focus</button>
+    <button class="btn" style="opacity:0.5;cursor:not-allowed">disabled</button>
+  </div>
+</body></html>

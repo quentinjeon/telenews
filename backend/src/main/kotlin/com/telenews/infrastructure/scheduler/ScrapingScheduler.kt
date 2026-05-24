@@ -7,6 +7,9 @@ import com.telenews.application.classification.usecase.HybridClassifyArticleUseC
 import com.telenews.application.cluster.usecase.ApplyClusterPublishRulesUseCase
 import com.telenews.application.cluster.usecase.AssignArticleToClusterUseCase
 import com.telenews.application.cluster.usecase.ExcludeStaleUnclusteredArticlesUseCase
+import com.telenews.application.cluster.usecase.GenerateClusterHookUseCase
+import com.telenews.application.cluster.usecase.RecomputeClusterIntradayImpactUseCase
+import com.telenews.application.cluster.usecase.RecomputeClusterSignalsUseCase
 import com.telenews.application.cluster.usecase.RecomputeClusterTrendingScoreUseCase
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
 import com.telenews.application.instrument.AggregateClusterInstrumentsUseCase
@@ -22,6 +25,7 @@ import com.telenews.application.scraper.usecase.ScrapeChannelsUseCase
 import com.telenews.application.stock.usecase.AggregateNewsDensityUseCase
 import com.telenews.application.stock.usecase.CollectStockPricesUseCase
 import com.telenews.domain.article.ArticleRepository
+import com.telenews.domain.article.DisclosureDetailRepository
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -56,7 +60,11 @@ class ScrapingScheduler(
     private val trackSignalAccuracyUseCase: TrackSignalAccuracyUseCase,
     private val articleRepository: ArticleRepository,
     private val articleClusterRepository: ArticleClusterRepository,
+    private val disclosureDetailRepository: DisclosureDetailRepository,
     private val aggregateClusterInstrumentsUseCase: AggregateClusterInstrumentsUseCase,
+    private val generateClusterHookUseCase: GenerateClusterHookUseCase,
+    private val recomputeClusterSignalsUseCase: RecomputeClusterSignalsUseCase,
+    private val recomputeClusterIntradayImpactUseCase: RecomputeClusterIntradayImpactUseCase,
     @Value("\${signal.accuracy-tracking.enabled:true}") private val signalAccuracyTrackingEnabled: Boolean,
     @Value("\${clustering.embedding.batch-size:200}") private val embeddingBatchSize: Int,
     @Value("\${clustering.cluster.batch-size:50}") private val clusteringBatchSize: Int,
@@ -297,6 +305,42 @@ class ScrapingScheduler(
     }
 
     /**
+     * 5분마다 클러스터 advanced_score 시그널 재계산 (Phase 2)
+     * - velocity_1h/30m, avg_member_view_24h, stock_impact_score, advanced_score
+     */
+    @Scheduled(fixedDelayString = "\${clustering.signals.interval-ms:300000}", initialDelay = 100000)
+    fun scheduleRecomputeClusterSignals() {
+        try {
+            val result = recomputeClusterSignalsUseCase.execute(lookbackHours = 48L, batchSize = 1000)
+            if (result.updated > 0) {
+                log.info("클러스터 시그널 재계산 완료: scanned={}, updated={}", result.scanned, result.updated)
+            }
+        } catch (e: Exception) {
+            log.error("클러스터 시그널 재계산 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 5분마다 클러스터 AI 헤드라인 훅 생성 (Layer 1.5)
+     * - ai_hook IS NULL + status ∈ active + memberCount ≥ 2
+     * - 실패 시 1시간 백오프
+     */
+    @Scheduled(fixedDelayString = "\${cluster.hook.interval-ms:300000}", initialDelay = 150000)
+    fun scheduleClusterHookGeneration() {
+        runBlocking {
+            try {
+                val result = generateClusterHookUseCase.executeBatch(batchSize = 5)
+                if (result.total > 0) {
+                    log.info("클러스터 훅 생성: total={}, ok={}, fail={}",
+                        result.total, result.succeeded, result.failed)
+                }
+            } catch (e: Exception) {
+                log.error("클러스터 훅 생성 스케줄러 에러: ${e.message}", e)
+            }
+        }
+    }
+
+    /**
      * 10분마다 비활성 클러스터 보관 (12시간 미갱신) — Phase 4.8
      */
     @Scheduled(fixedDelayString = "PT10M", initialDelay = 180000)
@@ -391,6 +435,60 @@ class ScrapingScheduler(
             )
         } catch (e: Exception) {
             log.error("주가 수집 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 공시 클러스터 분봉 임팩트 재계산 (B1)
+     * - 최근 활성 클러스터들의 분봉 데이터(캐시)를 보고 price change% / volume amplification / direction 갱신
+     * - 분봉 캐시는 CollectDartDisclosuresUseCase 의 lazy-fetch hook 으로 적재됨
+     * - 캐시 미스면 NULL impact 유지 (다음 사이클 재시도)
+     * - 5분 주기 (장 중에는 더 자주 봐도 좋지만, 외부 API 호출은 hook 에서 처리되므로 부담 작음)
+     */
+    @Scheduled(fixedDelayString = "\${cluster.intraday.recompute.interval-ms:300000}", initialDelay = 90000)
+    fun scheduleClusterIntradayImpactRecompute() {
+        try {
+            val result = recomputeClusterIntradayImpactUseCase.execute()
+            if (result.updated > 0 || result.nullified > 0) {
+                log.info(
+                    "클러스터 분봉 임팩트 재계산: scanned={}, updated={}, no-data={}",
+                    result.scanned, result.updated, result.nullified,
+                )
+            }
+        } catch (e: Exception) {
+            log.error("클러스터 분봉 임팩트 재계산 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 공시 클러스터 종목 오염 감시 (P0-4)
+     * - 한 DISCLOSURE 클러스터에 stock_code 가 서로 다른 멤버 2개 이상 섞여 있으면 ERROR 로그.
+     * - filterClustersBySameStock 가드(P0-1) 적용 후에도 우회 경로(기존 contaminated 잔존,
+     *   룰 외 흡수 등)가 발생하는지 감시. 6시간 주기로 가볍게 확인.
+     * - 검출 시 [DISCLOSURE_STOCK_CONTAMINATION] 태그로 grep 가능하게 남김.
+     * - 참고: eval/2026-05-24-disclosure-clustering-improvement.md §4
+     */
+    @Scheduled(fixedDelayString = "\${monitoring.disclosure-contamination.interval-ms:21600000}", initialDelay = 300000)
+    fun scheduleDisclosureContaminationCheck() {
+        try {
+            val since = Instant.now().minus(7, ChronoUnit.DAYS)
+            val contaminated = disclosureDetailRepository.findContaminatedDisclosureClusters(since = since, limit = 50)
+            if (contaminated.isEmpty()) {
+                log.info("[DISCLOSURE_STOCK_CONTAMINATION] check OK — 오염 클러스터 없음 (since={})", since)
+                return
+            }
+            log.error(
+                "[DISCLOSURE_STOCK_CONTAMINATION] 발견={}건 (최근 7일) — 한 클러스터에 다른 종목이 섞여 있음. P0-1 가드 우회 가능성 조사 필요.",
+                contaminated.size,
+            )
+            contaminated.forEach { c ->
+                log.error(
+                    "[DISCLOSURE_STOCK_CONTAMINATION] clusterId={}, distinctStocks={}, members={}, stockCodes=[{}], stockNames=[{}]",
+                    c.clusterId, c.distinctStockCount, c.memberCount, c.stockCodes, c.stockNames,
+                )
+            }
+        } catch (e: Exception) {
+            log.error("[DISCLOSURE_STOCK_CONTAMINATION] 모니터링 쿼리 실패: ${e.message}", e)
         }
     }
 }
