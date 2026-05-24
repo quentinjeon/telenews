@@ -7,6 +7,7 @@ import type {
   ArticleSortOption,
   ContentType,
 } from '@/entities/article';
+import type { NewsImpactResponse } from '@/entities/newsImpact';
 
 export interface ArticleViewResult {
   articleId: number;
@@ -63,6 +64,24 @@ export const articleApi = {
         viewerId,
         viewerType: 'ANONYMOUS',
         referrer,
+      })
+      .then((res) => res.data),
+
+  /**
+   * 뉴스 송출 시각 ±윈도우 분봉 임팩트 분석
+   * - 시간 ~30초 소요 가능성 (캐시 미스 시 Yahoo API 호출)
+   */
+  getImpact: (
+    id: number,
+    options?: { stockCode?: string; windowMinutes?: number },
+  ) =>
+    apiClient
+      .get<ApiResponse<NewsImpactResponse>>(`/api/v1/articles/${id}/impact`, {
+        params: {
+          stockCode: options?.stockCode,
+          windowMinutes: options?.windowMinutes ?? 60,
+        },
+        timeout: 60_000,
       })
       .then((res) => res.data),
 };

@@ -18,6 +18,8 @@ import {
   Rss,
   Network,
   Target,
+  History,
+  BarChart3,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/stores/authStore';
@@ -28,12 +30,14 @@ const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
   { href: '/dashboard/channels', label: '소스 · 테마 관리', icon: Radio },
   { href: '/dashboard/clusters', label: '클러스터 큐레이션', icon: Network },
+  { href: '/dashboard/clusters/analytics', label: '클러스터 대시보드', icon: BarChart3 },
   { href: '/dashboard/curation', label: '콘텐츠 큐레이션', icon: FileSearch },
   { href: '/dashboard/feed', label: '피드 관리', icon: Rss },
   { href: '/dashboard/classification', label: '분류 규칙', icon: Tags },
   { href: '/dashboard/category-anchors', label: 'AI 분류 anchor', icon: Target },
   { href: '/dashboard/dart', label: 'DART 공시', icon: FileText },
   { href: '/dashboard/contents', label: '콘텐츠 만들기', icon: Sparkles },
+  { href: '/dashboard/contents/list', label: '콘텐츠 히스토리', icon: History },
   { href: '/dashboard/prompts', label: '프롬프트 관리', icon: Bot },
 ];
 
@@ -86,7 +90,12 @@ export default function AdminLayout({
           {/* 네비게이션 */}
           <nav className="flex flex-col gap-1">
             {adminNavItems.map(({ href, label, icon: Icon }) => {
-              const isActive = href === '/dashboard'
+              // 부모-자식 경로 충돌 방지: 자식 라우트(/contents/list 등)가 있는 메뉴는
+              // 정확히 일치할 때만 active. 그 외는 startsWith.
+              const hasChildRoute = adminNavItems.some(
+                (other) => other.href !== href && other.href.startsWith(`${href}/`),
+              );
+              const isActive = href === '/dashboard' || hasChildRoute
                 ? pathname === href
                 : pathname?.startsWith(href);
               return (

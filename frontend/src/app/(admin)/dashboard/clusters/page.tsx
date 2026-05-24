@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   Network,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   Users,
   AlertCircle,
   Send,
+  BarChart3,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -97,6 +99,12 @@ export default function ClustersPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/dashboard/clusters/analytics">
+            <Button variant="outline" className="gap-2 whitespace-nowrap">
+              <BarChart3 className="h-4 w-4" />
+              분석 대시보드
+            </Button>
+          </Link>
           {statusFilter === 'PENDING_REVIEW' && (
             <Button
               onClick={handlePublishAll}

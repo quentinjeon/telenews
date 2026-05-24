@@ -1,11 +1,15 @@
 import { apiClient } from '@/shared/api/apiClient';
 import type { ApiResponse } from '@/entities/common';
 import type {
+  CategoryBreakdown,
+  ClusterAnalyticsSummary,
   ClusterDetail,
+  ClusterIntradayResponse,
   ClusterPipelineRunResult,
   ClusterStats,
   ClusterStatus,
   ClusterSummary,
+  ClusterTimelineResponse,
   TrendingCluster,
 } from '@/entities/cluster';
 
@@ -94,6 +98,28 @@ export const clusterApi = {
       )
       .then((res) => res.data),
 
+  /** 분석 — KPI + 상태/멤버 분포 */
+  getAnalyticsSummary: (windowHours = 24) =>
+    apiClient
+      .get<ApiResponse<ClusterAnalyticsSummary>>('/api/v1/admin/clusters/analytics/summary', {
+        params: { windowHours },
+      })
+      .then((res) => res.data),
+
+  /** 분석 — 카테고리별 분포 + 발행율 */
+  getAnalyticsByCategory: () =>
+    apiClient
+      .get<ApiResponse<CategoryBreakdown[]>>('/api/v1/admin/clusters/analytics/by-category')
+      .then((res) => res.data),
+
+  /** 분석 — 시계열 (신규 + 발행) */
+  getAnalyticsTimeline: (windowHours = 168, interval: 'DAY' | 'HOUR' = 'DAY') =>
+    apiClient
+      .get<ApiResponse<ClusterTimelineResponse>>('/api/v1/admin/clusters/analytics/timeline', {
+        params: { windowHours, interval },
+      })
+      .then((res) => res.data),
+
   /** 공개 — 트렌딩 클러스터 목록 (메인 피드용) */
   getTrending: (params?: {
     category?: string;
@@ -124,5 +150,11 @@ export const clusterApi = {
   getPublicClusterDetail: (id: number) =>
     apiClient
       .get<ApiResponse<ClusterDetail>>(`/api/v1/clusters/${id}`)
+      .then((res) => res.data),
+
+  /** 공개 — 클러스터 분봉 임팩트 (멤버별 캔들 + 집계) */
+  getClusterIntraday: (id: number) =>
+    apiClient
+      .get<ApiResponse<ClusterIntradayResponse>>(`/api/v1/clusters/${id}/intraday`)
       .then((res) => res.data),
 };

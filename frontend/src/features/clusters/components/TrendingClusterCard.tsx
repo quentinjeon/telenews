@@ -2,7 +2,18 @@
 
 import { formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
-import { Flame, Users, Newspaper, BadgeCheck, ChevronRight } from 'lucide-react';
+import {
+  Flame,
+  Users,
+  Newspaper,
+  BadgeCheck,
+  ChevronRight,
+  Sparkles,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Activity,
+} from 'lucide-react';
 import type { TrendingCluster } from '@/entities/cluster';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -53,26 +64,47 @@ export function TrendingClusterCard({ cluster, onClick, compact = false }: Props
         }
       }}
       className={`group cursor-pointer border bg-card p-4 shadow-sm transition hover:shadow-md hover:border-primary/30 ${
-        compact ? 'min-h-[140px]' : 'min-h-[180px]'
+        compact ? 'min-h-[140px]' : 'min-h-[200px]'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <Badge variant="outline" className={`text-xs font-medium ${categoryClass}`}>
           {cluster.categoryDisplayName}
         </Badge>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Flame className="h-3.5 w-3.5 text-orange-500" aria-hidden />
-          <span className="font-medium tabular-nums">
-            {cluster.trendingScore.toFixed(2)}
-          </span>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {cluster.intradayImpact && (
+            <IntradayImpactBadge impact={cluster.intradayImpact} />
+          )}
+          <div className="flex items-center gap-1">
+            <Flame className="h-3.5 w-3.5 text-orange-500" aria-hidden />
+            <span className="font-medium tabular-nums">
+              {cluster.trendingScore.toFixed(2)}
+            </span>
+          </div>
         </div>
       </div>
 
-      <h3 className="mt-2 line-clamp-2 text-base font-semibold leading-snug text-card-foreground group-hover:text-primary">
+      {cluster.aiHook && (
+        <p
+          className="mt-2 line-clamp-2 text-sm font-bold leading-tight text-foreground group-hover:text-primary"
+          title={cluster.aiHook}
+        >
+          <Sparkles className="mr-1 inline-block h-3.5 w-3.5 -translate-y-0.5 text-amber-500" aria-hidden />
+          {cluster.aiHook}
+        </p>
+      )}
+
+      <h3
+        className={`line-clamp-2 leading-snug text-card-foreground ${
+          cluster.aiHook
+            ? 'mt-1 text-xs font-normal text-muted-foreground'
+            : 'mt-2 text-base font-semibold group-hover:text-primary'
+        }`}
+      >
         {title}
       </h3>
 
-      {!compact && summary && (
+      {!compact && summary && !cluster.aiHook && (
         <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{summary}</p>
       )}
 
@@ -103,5 +135,52 @@ export function TrendingClusterCard({ cluster, onClick, compact = false }: Props
         </span>
       </div>
     </Card>
+  );
+}
+
+/**
+ * 분봉 임팩트 배지 — UP/DOWN/NEUTRAL 색상 + 가격% + 거래량 배수.
+ * 데이터 없거나 sampleSize 0 인 클러스터는 호출 측에서 렌더 안 함.
+ */
+function IntradayImpactBadge({
+  impact,
+}: {
+  impact: NonNullable<TrendingCluster['intradayImpact']>;
+}) {
+  if (impact.memberSampleSize === 0) return null;
+
+  const isUp = impact.impactDirection === 'UP';
+  const isDown = impact.impactDirection === 'DOWN';
+  const color = isUp
+    ? 'text-red-600 bg-red-50 border-red-200'
+    : isDown
+      ? 'text-blue-600 bg-blue-50 border-blue-200'
+      : 'text-slate-600 bg-slate-50 border-slate-200';
+  const Icon = isUp ? TrendingUp : isDown ? TrendingDown : Minus;
+  const sign = impact.priceChangePct > 0 ? '+' : '';
+  const priceLabel = `${sign}${impact.priceChangePct.toFixed(1)}%`;
+  const volLabel =
+    impact.volumeAmplification >= 1.5
+      ? `vol ×${impact.volumeAmplification.toFixed(1)}`
+      : null;
+
+  const title = `공시 직후 ±${impact.windowMinutes}분 — 가격 ${priceLabel}${
+    volLabel ? `, 거래량 ${impact.volumeAmplification.toFixed(2)}배` : ''
+  } (n=${impact.memberSampleSize})`;
+
+  return (
+    <span
+      title={title}
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${color}`}
+    >
+      <Icon className="h-3 w-3" aria-hidden />
+      <span>{priceLabel}</span>
+      {volLabel && (
+        <span className="inline-flex items-center gap-0.5 opacity-90">
+          <Activity className="h-2.5 w-2.5" aria-hidden />
+          {impact.volumeAmplification.toFixed(1)}×
+        </span>
+      )}
+    </span>
   );
 }

@@ -31,7 +31,7 @@ export function TrendingClustersSection() {
     () => ({
       category: category ?? undefined,
       windowHours,
-      minMembers: 1,
+      minMembers: 2,
       limit: 12,
     }),
     [category, windowHours],

@@ -11,6 +11,7 @@ backend/.env.*
 !backend/.env.example
 frontend/.env
 frontend/.env.local
+!frontend/.env.example
 frontend/.env.*.local
 frontend/.env.production
 frontend/.env.production.local

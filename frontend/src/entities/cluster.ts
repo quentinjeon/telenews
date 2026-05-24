@@ -11,6 +11,36 @@ export type ClusterStatus =
 
 export type ClusterContentType = 'NEWS' | 'DISCLOSURE' | 'RESEARCH';
 
+export type ImpactDirection = 'UP' | 'DOWN' | 'NEUTRAL';
+
+/** 클러스터 단위 분봉 임팩트 (Area 1 백엔드 산출 → Area 7 UI 노출) */
+export interface ClusterIntradayImpact {
+  /** 가중 평균 가격 변화율(%) — 양수 상승, 음수 하락 */
+  priceChangePct: number;
+  /** 거래량 증폭률 — 1.0 baseline, 5.0 = 5배 폭증 */
+  volumeAmplification: number;
+  /** 최대 거래량 분봉 — 발행 시각 기준 분 오프셋 (음수 가능) */
+  peakVolumeMinute: number;
+  impactDirection: ImpactDirection;
+  /** 0~1 정규화 통합 임팩트 점수 */
+  impactScore: number;
+  memberSampleSize: number;
+  windowMinutes: number;
+  updatedAt: string;
+}
+
+export const IMPACT_DIRECTION_LABEL: Record<ImpactDirection, string> = {
+  UP: '상승',
+  DOWN: '하락',
+  NEUTRAL: '횡보',
+};
+
+export const IMPACT_DIRECTION_COLOR: Record<ImpactDirection, string> = {
+  UP: 'bg-red-50 text-red-700 border-red-200',
+  DOWN: 'bg-blue-50 text-blue-700 border-blue-200',
+  NEUTRAL: 'bg-slate-50 text-slate-600 border-slate-200',
+};
+
 export const CLUSTER_STATUS_LABEL: Record<ClusterStatus, string> = {
   PENDING_REVIEW: '검토 대기',
   AUTO_PUBLISHED: '자동 발행',
@@ -45,6 +75,7 @@ export interface ClusterSummary {
   publishedAt: string | null;
   isAutoPublishEligible: boolean;
   trendingScore: number;
+  intradayImpact?: ClusterIntradayImpact | null;
 }
 
 /** 메인 피드 "지금 뜨는 이슈" 카드용 */
@@ -65,6 +96,9 @@ export interface TrendingCluster {
   lastUpdatedAt: string;
   trendingScore: number;
   topSourceNames: string[];
+  /** AI 생성 1줄 임팩트 헤드라인 (없으면 null) */
+  aiHook?: string | null;
+  intradayImpact?: ClusterIntradayImpact | null;
 }
 
 export interface ClusterMember {
@@ -102,4 +136,96 @@ export interface ClusterPipelineRunResult {
     skipped: number;
     articlesPublished: number;
   };
+}
+
+// ===== 분석 대시보드 =====
+
+export interface StatusCount {
+  status: ClusterStatus;
+  statusDisplayName: string;
+  count: number;
+}
+
+export interface BucketCount {
+  bucket: string;
+  count: number;
+}
+
+export interface ClusterAnalyticsSummary {
+  windowHours: number;
+  totalClusters: number;
+  activeClusters: number;
+  pendingReview: number;
+  autoPublished: number;
+  published: number;
+  rejected: number;
+  archived: number;
+  avgMembers: number;
+  avgSources: number;
+  avgTrendingScore: number;
+  trustedSourceRatio: number;
+  statusDistribution: StatusCount[];
+  memberDistribution: BucketCount[];
+}
+
+export interface CategoryBreakdown {
+  category: string;
+  categoryDisplayName: string;
+  total: number;
+  published: number;
+  pendingReview: number;
+  rejected: number;
+  archived: number;
+  publishRate: number;
+}
+
+export interface TimelinePoint {
+  bucket: string;
+  createdCount: number;
+  publishedCount: number;
+}
+
+export interface ClusterTimelineResponse {
+  interval: 'DAY' | 'HOUR';
+  windowHours: number;
+  points: TimelinePoint[];
+}
+
+// ===== 분봉 임팩트 (Area 7) =====
+
+/** 분봉 1개 캔들 — lightweight-charts 호환 (time 은 ISO LocalDateTime 문자열) */
+export interface IntradayCandlePoint {
+  time: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  /** true = 공시 발행 시각 이후 */
+  afterPublish: boolean;
+}
+
+/** 클러스터 멤버 한 건의 분봉 임팩트 — 발행 시각 ±윈도우 캔들 + 종합 메트릭 */
+export interface ClusterMemberIntraday {
+  articleId: number;
+  title: string;
+  stockCode: string;
+  stockName: string | null;
+  disclosureType: string | null;
+  /** KST LocalDateTime (장 외 시간이면 직전 거래일 15:00 으로 매핑됨) */
+  filingTime: string;
+  candles: IntradayCandlePoint[];
+  priceChangePct: number;
+  volumeAmplification: number;
+  peakVolumeMinute: number;
+  baselineAvgVolume: number;
+  avgVolumeAfter: number;
+  /** "MIN_1" | "MIN_5" */
+  interval: string;
+}
+
+export interface ClusterIntradayResponse {
+  clusterId: number;
+  impact: ClusterIntradayImpact | null;
+  members: ClusterMemberIntraday[];
 }

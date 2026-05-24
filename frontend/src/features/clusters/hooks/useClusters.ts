@@ -1,3 +1,4 @@
+// Cluster hooks — Area 7 intraday extensions appended below existing analytics/trending/admin hooks.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { clusterApi } from '../api/clusterApi';
@@ -28,7 +29,37 @@ export const clusterKeys = {
   trending: (filters: object) => [...clusterKeys.all, 'trending', filters] as const,
   trendingByCategory: (filters: object) =>
     [...clusterKeys.all, 'trending-by-category', filters] as const,
+  analyticsSummary: (windowHours: number) =>
+    [...clusterKeys.all, 'analytics', 'summary', windowHours] as const,
+  analyticsByCategory: () => [...clusterKeys.all, 'analytics', 'by-category'] as const,
+  analyticsTimeline: (windowHours: number, interval: 'DAY' | 'HOUR') =>
+    [...clusterKeys.all, 'analytics', 'timeline', windowHours, interval] as const,
 };
+
+export function useClusterAnalyticsSummary(windowHours = 24) {
+  return useQuery({
+    queryKey: clusterKeys.analyticsSummary(windowHours),
+    queryFn: () => clusterApi.getAnalyticsSummary(windowHours),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useClusterAnalyticsByCategory() {
+  return useQuery({
+    queryKey: clusterKeys.analyticsByCategory(),
+    queryFn: () => clusterApi.getAnalyticsByCategory(),
+    staleTime: 60_000,
+  });
+}
+
+export function useClusterAnalyticsTimeline(windowHours = 168, interval: 'DAY' | 'HOUR' = 'DAY') {
+  return useQuery({
+    queryKey: clusterKeys.analyticsTimeline(windowHours, interval),
+    queryFn: () => clusterApi.getAnalyticsTimeline(windowHours, interval),
+    staleTime: 60_000,
+  });
+}
 
 export function useTrendingClusters(filters: {
   category?: string;
@@ -62,6 +93,15 @@ export function usePublicClusterDetail(id: number | null) {
     queryKey: id ? clusterKeys.detail(id) : ['public-cluster-detail', 'null'],
     queryFn: () => (id ? clusterApi.getPublicClusterDetail(id) : null),
     enabled: id !== null,
+  });
+}
+
+export function useClusterIntraday(id: number | null) {
+  return useQuery({
+    queryKey: id ? [...clusterKeys.detail(id), 'intraday'] : ['cluster-intraday', 'null'],
+    queryFn: () => (id ? clusterApi.getClusterIntraday(id) : null),
+    enabled: id !== null,
+    staleTime: 60_000,
   });
 }
 
