@@ -208,7 +208,7 @@ const CurrentSignalView: FC<CurrentSignalViewProps> = ({ result, isGenerating, o
             <span className={cn('text-3xl font-bold tabular-nums', getScoreColor(aggregatedSignal.score))}>
               {aggregatedSignal.score > 0 ? '+' : ''}{aggregatedSignal.score.toFixed(1)}
             </span>
-            <div className="mt-0.5 text-[10px] text-muted-foreground">점수 (-100 ~ +100)</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">점수 (-100 ~ +100)</div>
           </div>
         </div>
 

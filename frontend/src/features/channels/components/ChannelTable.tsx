@@ -152,7 +152,7 @@ const ChannelRow = ({ channel }: { channel: Channel }) => {
                   <Badge
                     key={theme.id}
                     variant="outline"
-                    className="text-[10px] px-1.5 py-0 h-4"
+                    className="text-xs px-1.5 py-0 h-4"
                   >
                     {theme.name}
                   </Badge>

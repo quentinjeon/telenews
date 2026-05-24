@@ -45,7 +45,7 @@ export const StockNewsByDate: FC<StockNewsByDateProps> = ({ stockCode, date, onC
         <div className="flex items-center gap-2">
           <CalendarDays className="h-4 w-4 text-primary" />
           <span className="text-sm font-semibold">{formattedDate}</span>
-          <Badge variant="secondary" className="text-[10px]">
+          <Badge variant="secondary" className="text-xs">
             {articles.length}건
           </Badge>
         </div>

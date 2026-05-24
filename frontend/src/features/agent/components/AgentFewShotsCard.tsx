@@ -14,7 +14,7 @@ export function AgentFewShotsCard() {
         <Sparkles className="h-4 w-4 text-violet-500" />
         <h3 className="text-sm font-semibold">few-shot 메모리</h3>
         {data && (
-          <Badge variant="outline" className="ml-auto text-[10px]">
+          <Badge variant="outline" className="ml-auto text-xs">
             {data.total} · pinned {data.pinned}
           </Badge>
         )}
@@ -34,7 +34,7 @@ export function AgentFewShotsCard() {
             <li key={fs.id} className="flex items-start gap-2 py-2">
               {fs.pinned && <Pin className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" aria-hidden />}
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
                   <span>{fs.category}</span>
                   <span>·</span>
                   <span>{fs.disclosure_type}</span>

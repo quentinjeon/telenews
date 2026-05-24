@@ -110,7 +110,7 @@ function SectionCard({
         {badge ? (
           <span
             className={cn(
-              'rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide',
+              'rounded-full px-2 py-0.5 text-xs font-medium uppercase tracking-wide',
               badge === 'cached'
                 ? 'bg-emerald-100 text-emerald-700'
                 : 'bg-blue-100 text-blue-700',
@@ -195,18 +195,18 @@ function MetricCard({
 }) {
   return (
     <div className="rounded-lg border bg-muted/30 p-3">
-      <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+      <div className="mb-1 flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground">
         {icon} {label}
       </div>
       <div className={cn('text-xl font-bold tabular-nums', valueClass)}>{value}</div>
-      {hint ? <div className="mt-0.5 text-[10px] text-muted-foreground">{hint}</div> : null}
+      {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
     </div>
   );
 }
 
 function LegendRow() {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-3 rounded-sm bg-slate-400" />
         송출 전 종가

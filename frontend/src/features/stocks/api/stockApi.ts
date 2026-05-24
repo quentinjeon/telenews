@@ -17,6 +17,8 @@ import type {
   GenerateSignalRequest,
   TechnicalIndicatorResponse,
 } from '@/entities/signal';
+import { withDemoFallback } from '@/shared/demo/demoMode';
+import { getDemoStockPrices, getDemoNewsDensity } from '@/shared/demo/demoStocks';
 
 /**
  * 종목 API 클라이언트
@@ -71,31 +73,41 @@ export const stockApi = {
    * 종목 주가 데이터 조회 (캔들 차트용)
    * GET /api/v1/stocks/{code}/prices?period=1M
    */
-  getStockPrices: async (stockCode: string, period: ChartPeriod = '1M', dateFrom?: string, dateTo?: string) => {
-    const params: Record<string, string> = { period };
-    if (dateFrom) params.dateFrom = dateFrom;
-    if (dateTo) params.dateTo = dateTo;
-    const res = await apiClient.get<{ success: boolean; data: StockPriceResponse }>(
-      `/api/v1/stocks/${stockCode}/prices`,
-      { params },
-    );
-    return res.data;
-  },
+  getStockPrices: (stockCode: string, period: ChartPeriod = '1M', dateFrom?: string, dateTo?: string) =>
+    withDemoFallback(
+      async () => {
+        const params: Record<string, string> = { period };
+        if (dateFrom) params.dateFrom = dateFrom;
+        if (dateTo) params.dateTo = dateTo;
+        const res = await apiClient.get<{ success: boolean; data: StockPriceResponse }>(
+          `/api/v1/stocks/${stockCode}/prices`,
+          { params },
+        );
+        return res.data;
+      },
+      () => getDemoStockPrices(stockCode, period),
+      (res) => (res.data?.prices?.length ?? 0) > 0,
+    ),
 
   /**
    * 종목별 뉴스 밀도 조회 (차트 마커용)
    * GET /api/v1/stocks/{code}/news-density?period=1M
    */
-  getNewsDensity: async (stockCode: string, period: ChartPeriod = '1M', dateFrom?: string, dateTo?: string) => {
-    const params: Record<string, string> = { period };
-    if (dateFrom) params.dateFrom = dateFrom;
-    if (dateTo) params.dateTo = dateTo;
-    const res = await apiClient.get<{ success: boolean; data: NewsDensityResponse }>(
-      `/api/v1/stocks/${stockCode}/news-density`,
-      { params },
-    );
-    return res.data;
-  },
+  getNewsDensity: (stockCode: string, period: ChartPeriod = '1M', dateFrom?: string, dateTo?: string) =>
+    withDemoFallback(
+      async () => {
+        const params: Record<string, string> = { period };
+        if (dateFrom) params.dateFrom = dateFrom;
+        if (dateTo) params.dateTo = dateTo;
+        const res = await apiClient.get<{ success: boolean; data: NewsDensityResponse }>(
+          `/api/v1/stocks/${stockCode}/news-density`,
+          { params },
+        );
+        return res.data;
+      },
+      () => getDemoNewsDensity(stockCode, period),
+      (res) => (res.data?.dailySummaries?.length ?? 0) > 0,
+    ),
 
   /**
    * 특정 날짜의 종목 관련 뉴스 목록 조회

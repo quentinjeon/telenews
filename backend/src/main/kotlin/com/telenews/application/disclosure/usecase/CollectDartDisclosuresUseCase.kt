@@ -2,6 +2,7 @@ package com.telenews.application.disclosure.usecase
 
 import com.telenews.application.disclosure.port.DartCollectorPort
 import com.telenews.application.disclosure.port.DartDisclosureItemDto
+import com.telenews.application.stock.usecase.CollectIntradayPricesUseCase
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
@@ -11,16 +12,19 @@ import com.telenews.domain.article.DisclosureTypeWeights
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.SourceType
+import com.telenews.domain.stock.IntradayInterval
 import com.telenews.domain.stock.Stock
 import com.telenews.domain.stock.StockRepository
 import com.telenews.domain.stock.StockTag
 import com.telenews.domain.stock.StockTagRepository
 import com.telenews.domain.stock.TagSource
+import com.telenews.infrastructure.stock.NaverFinanceIntradayClient
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.security.MessageDigest
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * DART 전자공시 수집 UseCase
@@ -40,6 +44,7 @@ class CollectDartDisclosuresUseCase(
     private val stockRepository: StockRepository,
     private val stockTagRepository: StockTagRepository,
     private val autoPublishSettings: DartAutoPublishSettings,
+    private val collectIntradayPricesUseCase: CollectIntradayPricesUseCase,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -312,6 +317,16 @@ class CollectDartDisclosuresUseCase(
         // 4. 종목 자동 태깅
         tagStock(savedArticle, item)
 
+        // 4-1. 분봉 lazy-fetch hook — 공시 종목의 발행시각 ±30분 분봉을 즉시 적재.
+        //      이게 있어야 RecomputeClusterIntradayImpactUseCase 가 캐시 hit 으로 임팩트 계산 가능.
+        //      실패는 swallow (수집 사이클의 진행을 막지 않음).
+        //      참고: eval/2026-05-24-pipeline-audit.md §2.6
+        try {
+            fetchIntradayHook(item, savedArticle)
+        } catch (e: Exception) {
+            log.debug("분봉 lazy-fetch 실패 (무시): code={}, error={}", item.stockCode, e.message)
+        }
+
         // 5. 중요도 HIGH → 자동 발행 (런타임 설정 기반)
         val autoPublishEnabled = autoPublishSettings.isEnabled()
         val threshold = autoPublishSettings.getImportanceThreshold()
@@ -323,6 +338,31 @@ class CollectDartDisclosuresUseCase(
         }
 
         return ProcessResult.COLLECTED
+    }
+
+    /**
+     * 분봉 lazy-fetch hook — 공시 종목의 발행시각 ±30분 분봉을 캐시에 미리 적재.
+     * - 한국 종목(KOSPI/KOSDAQ)만 Naver Finance 호출 (미국 종목은 일단 스킵)
+     * - 적재 실패는 swallow (호출자에서 try-catch)
+     */
+    private fun fetchIntradayHook(item: DartDisclosureItemDto, savedArticle: Article) {
+        val stockCode = item.stockCode.trim()
+        if (stockCode.isBlank()) return
+        val stock = stockRepository.findByCode(stockCode) ?: return
+        if (!NaverFinanceIntradayClient.supports(stock.market)) return  // 미국/코넥스는 일단 스킵
+
+        val publishedAt = (savedArticle.publishedAt ?: savedArticle.createdAt)
+            .atZone(SEOUL_ZONE)
+            .toLocalDateTime()
+        val from = publishedAt.minusMinutes(30)
+        val to = publishedAt.plusMinutes(30)
+        collectIntradayPricesUseCase.ensureRange(
+            stockCode = stockCode,
+            market = stock.market,
+            interval = IntradayInterval.MIN_1,
+            from = from,
+            to = to,
+        )
     }
 
     /**
@@ -412,6 +452,10 @@ class CollectDartDisclosuresUseCase(
         val content = "DART:${item.rceptNo}"
         val digest = MessageDigest.getInstance("SHA-256")
         return digest.digest(content.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+
+    companion object {
+        private val SEOUL_ZONE = ZoneId.of("Asia/Seoul")
     }
 }
 

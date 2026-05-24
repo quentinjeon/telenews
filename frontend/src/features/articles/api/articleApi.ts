@@ -8,6 +8,8 @@ import type {
   ContentType,
 } from '@/entities/article';
 import type { NewsImpactResponse } from '@/entities/newsImpact';
+import { withDemoFallback } from '@/shared/demo/demoMode';
+import { getDemoArticleList } from '@/shared/demo/demoArticles';
 
 export interface ArticleViewResult {
   articleId: number;
@@ -27,17 +29,22 @@ export const articleApi = {
     contentType?: ContentType,
     sort: ArticleSortOption = 'latest',
   ) =>
-    apiClient
-      .get<ApiResponse<ArticleListResponse>>('/api/v1/articles', {
-        params: {
-          page,
-          size,
-          sort,
-          ...(category && { category }),
-          ...(contentType && { contentType }),
-        },
-      })
-      .then((res) => res.data),
+    withDemoFallback(
+      () =>
+        apiClient
+          .get<ApiResponse<ArticleListResponse>>('/api/v1/articles', {
+            params: {
+              page,
+              size,
+              sort,
+              ...(category && { category }),
+              ...(contentType && { contentType }),
+            },
+          })
+          .then((res) => res.data),
+      () => getDemoArticleList(page, size, category, contentType, sort),
+      (res) => (res.data?.articles?.length ?? 0) > 0 || (page > 0),
+    ),
 
   /** 뉴스 상세 조회 */
   getById: (id: number) =>
@@ -47,11 +54,22 @@ export const articleApi = {
 
   /** 뉴스 검색 */
   search: (query: ArticleSearchQuery) =>
-    apiClient
-      .get<ApiResponse<ArticleListResponse>>('/api/v1/articles/search', {
-        params: query,
-      })
-      .then((res) => res.data),
+    withDemoFallback(
+      () =>
+        apiClient
+          .get<ApiResponse<ArticleListResponse>>('/api/v1/articles/search', {
+            params: query,
+          })
+          .then((res) => res.data),
+      () =>
+        getDemoArticleList(
+          query.page ?? 0,
+          query.size ?? 20,
+          query.category,
+          query.contentType,
+        ),
+      (res) => (res.data?.articles?.length ?? 0) > 0,
+    ),
 
   /** 기사 열람 기록 */
   recordView: (

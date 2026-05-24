@@ -122,7 +122,7 @@ function Metric({
 }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+      <div className="text-xs uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
       <div className={`mt-0.5 inline-flex items-center gap-1 text-sm font-semibold tabular-nums ${accent ?? 'text-foreground'}`}>

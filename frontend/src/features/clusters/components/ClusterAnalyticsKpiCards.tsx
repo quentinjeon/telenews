@@ -70,7 +70,7 @@ export function ClusterAnalyticsKpiCards({ summary }: Props) {
               <div className="min-w-0">
                 <div className="truncate text-xs text-muted-foreground">{item.title}</div>
                 <div className="text-2xl font-bold">{item.value}</div>
-                <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                <div className="mt-0.5 truncate text-xs text-muted-foreground">
                   {item.hint}
                 </div>
               </div>

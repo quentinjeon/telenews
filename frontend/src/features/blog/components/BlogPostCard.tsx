@@ -55,19 +55,19 @@ export function BlogPostCard({ post }: Props) {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted-foreground">{relTime}</span>
             {post.cluster_category && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {post.cluster_category}
               </Badge>
             )}
             {post.disclosure_type && (
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" className="text-xs">
                 {post.disclosure_type}
               </Badge>
             )}
             {post.impact_direction && (
               <span
                 className={cn(
-                  'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                  'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium',
                   IMPACT_COLOR[post.impact_direction],
                 )}
               >

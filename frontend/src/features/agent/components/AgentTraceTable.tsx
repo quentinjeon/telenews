@@ -58,14 +58,14 @@ export function AgentTraceTable() {
                     {formatDistanceToNow(new Date(t.started_at), { addSuffix: true, locale: ko })}
                   </td>
                   <td className="py-2 pr-2">
-                    <Badge variant="outline" className={`text-[10px] ${AGENT_OUTCOME_COLOR[t.outcome]}`}>
+                    <Badge variant="outline" className={`text-xs ${AGENT_OUTCOME_COLOR[t.outcome]}`}>
                       {AGENT_OUTCOME_LABEL[t.outcome]}
                     </Badge>
                   </td>
                   <td className="py-2 pr-2 tabular-nums">{t.cluster_id ?? '—'}</td>
                   <td className="py-2 pr-2">{t.cluster_category ?? '—'}</td>
                   <td className="py-2 pr-2 text-muted-foreground">{t.angle ?? '—'}</td>
-                  <td className="py-2 pr-2 font-mono text-[10px]">
+                  <td className="py-2 pr-2 font-mono text-xs">
                     {channelSymbol(t.mirror_status)}/{channelSymbol(t.x_status)}/
                     {channelSymbol(t.telegram_status)}
                   </td>

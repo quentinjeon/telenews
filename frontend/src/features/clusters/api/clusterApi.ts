@@ -12,6 +12,8 @@ import type {
   ClusterTimelineResponse,
   TrendingCluster,
 } from '@/entities/cluster';
+import { withDemoFallback } from '@/shared/demo/demoMode';
+import { getDemoTrendingClusters } from '@/shared/demo/demoClusters';
 
 export interface ClusterListResponse {
   content: ClusterSummary[];
@@ -127,11 +129,16 @@ export const clusterApi = {
     minMembers?: number;
     limit?: number;
   }) =>
-    apiClient
-      .get<ApiResponse<TrendingCluster[]>>('/api/v1/clusters/trending', {
-        params,
-      })
-      .then((res) => res.data),
+    withDemoFallback(
+      () =>
+        apiClient
+          .get<ApiResponse<TrendingCluster[]>>('/api/v1/clusters/trending', {
+            params,
+          })
+          .then((res) => res.data),
+      () => getDemoTrendingClusters(params?.category, params?.limit ?? 12),
+      (res) => (res.data?.length ?? 0) > 0,
+    ),
 
   /** 공개 — 카테고리별 트렌딩 묶음 */
   getTrendingByCategory: (params?: {

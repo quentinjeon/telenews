@@ -44,7 +44,7 @@ class OpenAiSummarizerAdapter(
 
     override suspend fun summarize(content: String, contentType: ContentType): SummarizationResult {
         if (apiKey.isBlank()) {
-            log.warn("OpenAI API 키가 설정되지 않았습니다. 기본 요약을 반환합니다.")
+            log.error("[OPENAI_FALLBACK_ATTEMPTED] OpenAiSummarizerAdapter — Ollama가 처리하지 못해 OpenAI로 폴백이 시도됨 (contentType={}, contentLen={}). 키가 없어서 트리비얼 요약을 반환함.", contentType, content.length)
             return createFallbackResult(content, contentType)
         }
 

@@ -31,7 +31,7 @@ export function AdSlot({ position, network = 'placeholder', children, className 
       role="complementary"
       aria-label={`광고 ${position}`}
     >
-      <div className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
+      <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
         <span>광고</span>
         <span className="opacity-60">Ad</span>
       </div>

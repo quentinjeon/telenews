@@ -51,6 +51,10 @@ export interface DisclosureDetail {
   reporterName: string | null;
   stockCode: string | null;
   stockName: string | null;
+  /** HIGH / MEDIUM / LOW — 공시 유형별 임팩트 수준 */
+  impactLevel: 'HIGH' | 'MEDIUM' | 'LOW' | null;
+  /** UP / DOWN / NEUTRAL — 공시 자체의 호재/악재/중립 */
+  impactDirection: 'UP' | 'DOWN' | 'NEUTRAL' | null;
 }
 
 /**

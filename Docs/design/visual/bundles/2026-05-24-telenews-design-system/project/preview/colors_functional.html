@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Functional colors</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 18px; font-family: var(--font-sans); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+         background: var(--card); border-radius: var(--radius-lg);
+         box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent); }
+  .dot { width: 14px; height: 14px; border-radius: 999px; flex: none; }
+  .row .lbl { font-size: 12.5px; font-weight: 600; }
+  .row .sub { font-size: 10.5px; color: var(--muted-foreground); font-family: var(--font-mono); margin-top: 1px; }
+  .stack { display: flex; flex-direction: column; }
+</style></head>
+<body>
+  <div class="grid">
+    <div class="row"><span class="dot" style="background:#ef4444"></span><div class="stack"><span class="lbl">UP · 긍정</span><span class="sub">red-500 / 600</span></div></div>
+    <div class="row"><span class="dot" style="background:#3b82f6"></span><div class="stack"><span class="lbl">DOWN</span><span class="sub">blue-500</span></div></div>
+    <div class="row"><span class="dot" style="background:#16a34a"></span><div class="stack"><span class="lbl">Positive</span><span class="sub">green-600</span></div></div>
+    <div class="row"><span class="dot" style="background:#dc2626"></span><div class="stack"><span class="lbl">Negative</span><span class="sub">red-600</span></div></div>
+    <div class="row"><span class="dot" style="background:#6b7280"></span><div class="stack"><span class="lbl">Neutral</span><span class="sub">gray-500</span></div></div>
+    <div class="row"><span class="dot" style="background:#f97316"></span><div class="stack"><span class="lbl">Flame · 🔥</span><span class="sub">orange-500</span></div></div>
+    <div class="row"><span class="dot" style="background:#10b981"></span><div class="stack"><span class="lbl">Auto-published</span><span class="sub">emerald-600</span></div></div>
+    <div class="row"><span class="dot" style="background:#d97706"></span><div class="stack"><span class="lbl">Review pending</span><span class="sub">amber-600</span></div></div>
+    <div class="row"><span class="dot" style="background:#9333ea"></span><div class="stack"><span class="lbl">In review</span><span class="sub">purple-600</span></div></div>
+  </div>
+</body></html>

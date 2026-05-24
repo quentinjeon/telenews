@@ -66,7 +66,7 @@ export const SignalCard: FC<SignalCardProps> = ({ signal, compact = false }) => 
           <AgentIcon className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-medium">{agentInfo.label}</span>
           {signal.isExpired && (
-            <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-500">만료</span>
+            <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500">만료</span>
           )}
         </div>
 
@@ -92,13 +92,13 @@ export const SignalCard: FC<SignalCardProps> = ({ signal, compact = false }) => 
             {signal.score > 0 ? '+' : ''}{signal.score.toFixed(1)}
           </span>
           <div className="flex flex-col">
-            <span className="text-[10px] text-muted-foreground">신뢰도</span>
+            <span className="text-xs text-muted-foreground">신뢰도</span>
             <span className={cn('text-xs font-medium', confidenceInfo.color)}>
               {(signal.confidence * 100).toFixed(0)}% ({confidenceInfo.label})
             </span>
           </div>
         </div>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {formatDistanceToNow(new Date(signal.createdAt), { addSuffix: true, locale: ko })}
         </span>
       </div>
@@ -129,7 +129,7 @@ export const SignalCard: FC<SignalCardProps> = ({ signal, compact = false }) => 
                   <div className="flex-1 min-w-0">
                     <span className="text-xs font-medium">{factor.factorName}</span>
                     {factor.description && (
-                      <p className="truncate text-[10px] text-muted-foreground">{factor.description}</p>
+                      <p className="truncate text-xs text-muted-foreground">{factor.description}</p>
                     )}
                   </div>
                   <span

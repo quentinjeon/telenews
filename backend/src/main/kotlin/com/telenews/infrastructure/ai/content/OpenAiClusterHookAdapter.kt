@@ -38,7 +38,9 @@ class OpenAiClusterHookAdapter(
         members: List<ClusterHookGeneratorPort.HookInput>,
     ): ClusterHookGeneratorPort.GenerationResult {
         if (members.isEmpty() || apiKey.isBlank()) {
-            if (apiKey.isBlank()) log.debug("OpenAI 키 미설정 — Fallback 훅 생성 스킵")
+            if (apiKey.isBlank() && members.isNotEmpty()) {
+                log.error("[OPENAI_FALLBACK_ATTEMPTED] OpenAiClusterHookAdapter — 클러스터 훅 생성이 OpenAI로 폴백됨 (members={}). 키가 없어서 훅 없이 진행함.", members.size)
+            }
             return ClusterHookGeneratorPort.GenerationResult(hook = null, model = model)
         }
 

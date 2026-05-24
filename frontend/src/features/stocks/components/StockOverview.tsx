@@ -244,7 +244,7 @@ export const StockOverview: FC<StockOverviewProps> = ({ code }) => {
                 <Card className="transition-all hover:-translate-y-0.5 hover:shadow-md">
                   <CardContent className="p-3">
                     <div className="mb-1 flex items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-xs">
                         관련도 {(cluster.relevanceScore * 100).toFixed(0)}%
                       </Badge>
                       <span className="text-[11px] text-muted-foreground">
@@ -427,24 +427,24 @@ const TimelineArticleCard: FC<TimelineArticleCardProps> = ({ article }) => {
 
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" className={cn('text-[10px]', contentTypeInfo.color, contentTypeInfo.bgColor)}>
+              <Badge variant="outline" className={cn('text-xs', contentTypeInfo.color, contentTypeInfo.bgColor)}>
                 {contentTypeInfo.emoji} {contentTypeInfo.label}
               </Badge>
               <Badge
                 variant={isSns ? 'outline' : 'secondary'}
-                className={cn('text-[10px]', isSns && 'border-amber-300 bg-amber-50 text-amber-800')}
+                className={cn('text-xs', isSns && 'border-amber-300 bg-amber-50 text-amber-800')}
               >
                 {sourceTypeInfo.emoji} {sourceTypeInfo.label}
                 {isSns && ' · 참고용'}
               </Badge>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {categoryInfo.emoji} {categoryInfo.label}
               </Badge>
-              <Badge variant="outline" className={cn('text-[10px]', sentimentInfo.color)}>
+              <Badge variant="outline" className={cn('text-xs', sentimentInfo.color)}>
                 {sentimentInfo.label}
               </Badge>
               {article.importanceScore >= 0.7 && (
-                <Badge variant="destructive" className="text-[10px]">
+                <Badge variant="destructive" className="text-xs">
                   <TrendingUp className="mr-0.5 h-3 w-3" />
                   중요
                 </Badge>

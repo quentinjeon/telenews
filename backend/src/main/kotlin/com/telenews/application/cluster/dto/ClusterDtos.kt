@@ -108,6 +108,30 @@ data class TrendingClusterResponse(
     val topSourceNames: List<String>,
     val aiHook: String? = null,
     val intradayImpact: ClusterIntradayImpactResponse? = null,
+    /**
+     * 공시 클러스터 전용 감성 (DISCLOSURE contentType 일 때만 채워짐).
+     * intradayImpact 가 "공시 후 분봉 가격 변화"라면, disclosureSentiment 는 "공시 자체의 호재/악재 분류".
+     * 둘은 독립적인 신호:
+     *   - 합병 공시(direction=NEUTRAL 또는 UP) + 시장 반응 음전(priceChangePct < 0) 같은 케이스도 있음.
+     */
+    val disclosureSentiment: DisclosureSentimentResponse? = null,
+)
+
+/**
+ * 공시 클러스터 감성 응답 — 멤버 공시들의 (impactLevel, impactDirection) 가중 집계.
+ * 프론트 카드에 "호재/악재/중립 + 강도" 배지로 표시.
+ *
+ * 집계 로직: [com.telenews.domain.cluster.DisclosureClusterSentimentAggregator]
+ */
+data class DisclosureSentimentResponse(
+    /** HIGH / MEDIUM / LOW — 멤버 중 최고 레벨 */
+    val level: String,
+    /** UP / DOWN / NEUTRAL — 가중 다수결 */
+    val direction: String,
+    /** 집계에 참여한 멤버 공시 수 */
+    val sampleSize: Int,
+    /** 순신호 (UP 가중 총합 - DOWN 가중 총합). 디버깅/투명성용 */
+    val netSignal: Double,
 )
 
 /**

@@ -148,14 +148,42 @@ class AssignArticleToClusterUseCase(
             }
         }
 
-        // 3) 임베딩 기반 후보 매칭 (낮춘 임계값)
-        val best = findMostSimilarCluster(embedding, activeClusters)
+        // 3) 임베딩 기반 후보 매칭 — 단, 같은 종목 클러스터로만 한정 (다른 회사 오염 방지)
+        //
+        // 배경: 표준 양식 공시(예: 5%+ 대량보유, 자사주, 정기보고서)는 회사가 달라도
+        //       title/summary 패턴이 거의 동일해 bge-m3 임베딩이 0.80+ 유사도를 내곤 함.
+        //       이 폴백 단계에서 후보 풀을 같은 종목 클러스터로 한정하지 않으면
+        //       다른 회사 공시가 한 클러스터에 흡수되는 오염이 발생함.
+        //       (참고: eval/2026-05-24-disclosure-clustering-improvement.md §2,5)
+        val sameStockClusters = if (detail?.stockCode.isNullOrBlank()) {
+            // 종목코드 없는 공시(비상장사 자회사 보고서 등)는 안전하게 신규 생성
+            emptyList()
+        } else {
+            filterClustersBySameStock(activeClusters, detail!!.stockCode!!)
+        }
+        val best = findMostSimilarCluster(embedding, sameStockClusters)
         return if (best != null && best.second >= disclosureSimilarityThreshold) {
             absorbIntoCluster(best.first, article, embedding, best.second, isTrustedSource)
             AssignmentOutcome.Absorbed(best.first.id!!, best.second)
         } else {
             val newCluster = createNewCluster(article, embedding, isTrustedSource)
             AssignmentOutcome.CreatedNew(newCluster.id!!)
+        }
+    }
+
+    /**
+     * 임베딩 폴백 후보를 같은 종목코드 클러스터로 한정하는 가드.
+     * 대표 기사의 disclosure_detail.stockCode 가 일치하는 클러스터만 반환.
+     */
+    private fun filterClustersBySameStock(
+        candidates: List<ArticleCluster>,
+        stockCode: String,
+    ): List<ArticleCluster> {
+        if (candidates.isEmpty()) return emptyList()
+        val repIds = candidates.map { it.representativeArticleId }
+        val details = disclosureDetailRepository.findByArticleIds(repIds).associateBy { it.articleId }
+        return candidates.filter { c ->
+            details[c.representativeArticleId]?.stockCode == stockCode
         }
     }
 

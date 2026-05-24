@@ -54,7 +54,7 @@
 
 ### 🔐 7. 관리자 로그인
 
-JWT 기반 인증으로 어드민 패널에 진입합니다 (기본 계정: `admin / admin1234!`).
+JWT 기반 인증으로 어드민 패널에 진입합니다 (로컬 개발용 계정은 `.env.example` 참고).
 
 ![관리자 로그인](Docs/screenshots/08-login.png)
 
@@ -387,7 +387,7 @@ npm run dev
 
 ### 5. 어드민 로그인
 
-- 기본 계정: `admin / admin1234!` (`.env`의 `ADMIN_USERNAME` / `ADMIN_PASSWORD`로 재정의 가능)
+- 로컬 개발용 계정은 `.env.example`의 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 변수를 참고해 `.env`에 직접 설정하세요.
 
 ---
 

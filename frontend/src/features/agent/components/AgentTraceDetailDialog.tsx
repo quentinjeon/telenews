@@ -77,7 +77,7 @@ export function AgentTraceDetailDialog({ traceId, open, onOpenChange }: Props) {
                 {data.steps.map((s) => (
                   <li key={s.order} className="px-3 py-2 text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-muted-foreground">
+                      <span className="font-mono text-xs text-muted-foreground">
                         {s.ts.slice(11, 23)}
                       </span>
                       <span className="font-semibold">
@@ -85,7 +85,7 @@ export function AgentTraceDetailDialog({ traceId, open, onOpenChange }: Props) {
                       </span>
                     </div>
                     {Object.keys(s.payload).length > 0 && (
-                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-[10px] text-muted-foreground">
+                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs text-muted-foreground">
                         {JSON.stringify(s.payload, null, 2)}
                       </pre>
                     )}
@@ -123,7 +123,7 @@ function Field({
 }) {
   return (
     <div className={wide ? 'col-span-2 sm:col-span-3' : ''}>
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
       <div className="mt-0.5">{children}</div>
     </div>
   );

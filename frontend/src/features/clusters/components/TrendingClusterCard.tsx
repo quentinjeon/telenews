@@ -15,6 +15,11 @@ import {
   Activity,
 } from 'lucide-react';
 import type { TrendingCluster } from '@/entities/cluster';
+import {
+  DISCLOSURE_SENTIMENT_DIRECTION_COLOR,
+  DISCLOSURE_SENTIMENT_DIRECTION_LABEL,
+  DISCLOSURE_SENTIMENT_LEVEL_LABEL,
+} from '@/entities/cluster';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -72,6 +77,9 @@ export function TrendingClusterCard({ cluster, onClick, compact = false }: Props
           {cluster.categoryDisplayName}
         </Badge>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {cluster.disclosureSentiment && (
+            <DisclosureSentimentBadge sentiment={cluster.disclosureSentiment} />
+          )}
           {cluster.intradayImpact && (
             <IntradayImpactBadge impact={cluster.intradayImpact} />
           )}
@@ -171,7 +179,7 @@ function IntradayImpactBadge({
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${color}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-semibold tabular-nums ${color}`}
     >
       <Icon className="h-3 w-3" aria-hidden />
       <span>{priceLabel}</span>
@@ -181,6 +189,45 @@ function IntradayImpactBadge({
           {impact.volumeAmplification.toFixed(1)}×
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * 공시 클러스터 감성 배지 (B4) — 공시 자체의 호재/악재/중립 + 강도.
+ * IntradayImpact 가 "공시 후 시장 반응 가격%"라면, 이 배지는 "공시 자체 분류".
+ * 두 신호를 나란히 표시해 사용자가 직관적으로 비교 가능 — 예: "호재(공시) + −1.2%(시장)".
+ *
+ * 데이터 소스:
+ *   - backend DisclosureClusterSentimentAggregator (DisclosureDetail.impactLevel × impactDirection 가중 집계)
+ *   - DISCLOSURE contentType 클러스터에만 채워짐 (NEWS 는 null → 비렌더)
+ */
+function DisclosureSentimentBadge({
+  sentiment,
+}: {
+  sentiment: NonNullable<TrendingCluster['disclosureSentiment']>;
+}) {
+  if (sentiment.sampleSize === 0) return null;
+
+  const dirLabel = DISCLOSURE_SENTIMENT_DIRECTION_LABEL[sentiment.direction];
+  const lvlLabel = DISCLOSURE_SENTIMENT_LEVEL_LABEL[sentiment.level];
+  const colorClass = DISCLOSURE_SENTIMENT_DIRECTION_COLOR[sentiment.direction];
+  const Icon =
+    sentiment.direction === 'UP'
+      ? TrendingUp
+      : sentiment.direction === 'DOWN'
+        ? TrendingDown
+        : Minus;
+  const title = `공시 ${dirLabel}·${lvlLabel} (멤버 ${sentiment.sampleSize}건, 순신호 ${sentiment.netSignal.toFixed(1)})`;
+
+  return (
+    <span
+      title={title}
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-semibold ${colorClass}`}
+    >
+      <Icon className="h-3 w-3" aria-hidden />
+      <span>{dirLabel}</span>
+      <span className="opacity-70">·{lvlLabel}</span>
     </span>
   );
 }

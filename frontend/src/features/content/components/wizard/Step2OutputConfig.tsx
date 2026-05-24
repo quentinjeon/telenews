@@ -168,7 +168,7 @@ export const Step2OutputConfig: FC = () => {
                     </p>
                   </div>
                   {hasOverride && (
-                    <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-300">
+                    <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-300">
                       프롬프트 임시 적용 중
                     </span>
                   )}

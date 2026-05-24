@@ -137,6 +137,12 @@ clustering:
   # 0.70 → 0.62 완화: bge-m3가 한국어 유사 뉴스에 보통 0.55~0.68 점수를 주어 단독 클러스터가 82%로 폭증
   # 0.62는 같은 사건 다중 매체 보도를 잘 묶는 동시에 다른 주제 오합쳐짐을 최소화하는 절충점.
   similarity-threshold: ${CLUSTER_SIMILARITY_THRESHOLD:0.62}
+  # 공시 클러스터 전용 임계값 — NEWS보다 보수적으로.
+  # 표준 양식 공시(5%+ 대량보유, 자사주 등)는 회사가 달라도 임베딩이 0.80+ 나옴.
+  # AssignArticleToClusterUseCase.assignDisclosure 의 same-stock 가드가 다른 종목 오염을 1차 차단하고,
+  # 같은 종목 안에서도 "정말 같은 사건"만 흡수하도록 0.78로 인상 (이전 기본값 0.65).
+  # 참고: eval/2026-05-24-disclosure-clustering-improvement.md §5.1
+  disclosure-similarity-threshold: ${DISCLOSURE_SIMILARITY_THRESHOLD:0.78}
   window-hours: ${CLUSTER_WINDOW_HOURS:12}
   # 클러스터링 배치 후보 조회 윈도우 — 이 기간보다 오래된 미할당 NEWS 는 배치 대상 제외 (기본 7일)
   candidate-window-hours: ${CLUSTERING_CANDIDATE_WINDOW_HOURS:168}

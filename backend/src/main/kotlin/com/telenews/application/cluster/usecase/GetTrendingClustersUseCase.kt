@@ -1,12 +1,17 @@
 package com.telenews.application.cluster.usecase
 
+import com.telenews.application.cluster.dto.DisclosureSentimentResponse
 import com.telenews.application.cluster.dto.TrendingClusterResponse
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
+import com.telenews.domain.article.ContentType
+import com.telenews.domain.article.DisclosureDetailRepository
+import com.telenews.domain.article.DisclosureTypeWeights
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.cluster.ArticleCluster
 import com.telenews.domain.cluster.ArticleClusterRepository
 import com.telenews.domain.cluster.ClusterMemberRepository
+import com.telenews.domain.cluster.DisclosureClusterSentimentAggregator
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,6 +33,7 @@ class GetTrendingClustersUseCase(
     private val memberRepository: ClusterMemberRepository,
     private val articleRepository: ArticleRepository,
     private val channelRepository: ChannelRepository,
+    private val disclosureDetailRepository: DisclosureDetailRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -98,6 +104,41 @@ class GetTrendingClustersUseCase(
             topSourceNames = topSourceNames,
             aiHook = cluster.aiHook,
             intradayImpact = com.telenews.application.cluster.dto.ClusterIntradayImpactResponse.from(cluster.intradayImpact),
+            disclosureSentiment = aggregateDisclosureSentiment(cluster, members),
+        )
+    }
+
+    /**
+     * 공시 클러스터 감성 집계 (B2/B3).
+     * NEWS 클러스터는 null 반환. DISCLOSURE 도 detail 데이터 없으면 null.
+     */
+    private fun aggregateDisclosureSentiment(
+        cluster: ArticleCluster,
+        members: List<com.telenews.domain.cluster.ClusterMember>,
+    ): DisclosureSentimentResponse? {
+        if (cluster.contentType != ContentType.DISCLOSURE) return null
+        if (members.isEmpty()) return null
+
+        val articleIds = members.map { it.articleId }
+        val articlesById = articleRepository.findByIds(articleIds).associateBy { it.id }
+        val detailsById = disclosureDetailRepository.findByArticleIds(articleIds).associateBy { it.articleId }
+        if (detailsById.isEmpty()) return null
+
+        val signals = articleIds.mapNotNull { aid ->
+            val article = articlesById[aid] ?: return@mapNotNull null
+            val detail = detailsById[aid] ?: return@mapNotNull null
+            val typeWeight = DisclosureTypeWeights.weightFor(detail.disclosureType)
+            // 가중치 = 기사 중요도 × 공시유형 multiplier
+            val weight = (article.importanceScore.coerceAtLeast(0.1)) * typeWeight
+            DisclosureClusterSentimentAggregator.MemberSignal(detail = detail, weight = weight)
+        }
+
+        val agg = DisclosureClusterSentimentAggregator.aggregate(signals) ?: return null
+        return DisclosureSentimentResponse(
+            level = agg.level.name,
+            direction = agg.direction.name,
+            sampleSize = agg.sampleSize,
+            netSignal = agg.netSignal,
         )
     }
 

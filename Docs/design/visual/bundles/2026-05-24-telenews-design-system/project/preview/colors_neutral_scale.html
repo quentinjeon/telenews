@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Neutral scale</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 18px; font-family: var(--font-sans); }
+  .row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .sw  { aspect-ratio: 1.4 / 1; border-radius: var(--radius-lg); padding: 10px;
+         box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+         display: flex; flex-direction: column; justify-content: space-between; }
+  .sw .l1 { font-size: 11.5px; font-weight: 600; }
+  .sw .l2 { font-family: var(--font-mono); font-size: 9.5px; opacity: 0.6; }
+</style></head>
+<body>
+  <div class="row">
+    <div class="sw" style="background: oklch(1 0 0);">          <div class="l1">background</div><div class="l2">1.000</div></div>
+    <div class="sw" style="background: oklch(0.985 0 0);">      <div class="l1">sidebar</div>   <div class="l2">0.985</div></div>
+    <div class="sw" style="background: oklch(0.97 0 0);">       <div class="l1">muted</div>     <div class="l2">0.970</div></div>
+    <div class="sw" style="background: oklch(0.922 0 0);">      <div class="l1">border</div>    <div class="l2">0.922</div></div>
+    <div class="sw" style="background: oklch(0.708 0 0); color:#fff;"><div class="l1">ring</div><div class="l2">0.708</div></div>
+    <div class="sw" style="background: oklch(0.556 0 0); color:#fff;"><div class="l1">muted-fg</div><div class="l2">0.556</div></div>
+  </div>
+</body></html>

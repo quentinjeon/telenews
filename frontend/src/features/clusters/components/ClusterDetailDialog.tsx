@@ -114,7 +114,7 @@ export function ClusterDetailDialog({ clusterId, open, onOpenChange }: Props) {
                       <p className="line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:text-primary">
                         {m.title.split('\n')[0]}
                         {m.isRepresentative && (
-                          <Badge variant="outline" className="ml-2 text-[10px]">
+                          <Badge variant="outline" className="ml-2 text-xs">
                             대표
                           </Badge>
                         )}

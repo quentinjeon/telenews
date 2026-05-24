@@ -41,6 +41,37 @@ export const IMPACT_DIRECTION_COLOR: Record<ImpactDirection, string> = {
   NEUTRAL: 'bg-slate-50 text-slate-600 border-slate-200',
 };
 
+/** 공시 클러스터 감성 — DisclosureClusterSentimentAggregator 결과 (B2/B3) */
+export type DisclosureSentimentLevel = 'HIGH' | 'MEDIUM' | 'LOW';
+export type DisclosureSentimentDirection = 'UP' | 'DOWN' | 'NEUTRAL';
+
+export interface DisclosureSentiment {
+  /** HIGH / MEDIUM / LOW — 멤버 중 최고 레벨 */
+  level: DisclosureSentimentLevel;
+  /** UP / DOWN / NEUTRAL — 가중 다수결 */
+  direction: DisclosureSentimentDirection;
+  sampleSize: number;
+  netSignal: number;
+}
+
+export const DISCLOSURE_SENTIMENT_DIRECTION_LABEL: Record<DisclosureSentimentDirection, string> = {
+  UP: '호재',
+  DOWN: '악재',
+  NEUTRAL: '중립',
+};
+
+export const DISCLOSURE_SENTIMENT_DIRECTION_COLOR: Record<DisclosureSentimentDirection, string> = {
+  UP: 'bg-red-100 text-red-800 border-red-300',
+  DOWN: 'bg-blue-100 text-blue-800 border-blue-300',
+  NEUTRAL: 'bg-slate-100 text-slate-700 border-slate-300',
+};
+
+export const DISCLOSURE_SENTIMENT_LEVEL_LABEL: Record<DisclosureSentimentLevel, string> = {
+  HIGH: '강',
+  MEDIUM: '중',
+  LOW: '약',
+};
+
 export const CLUSTER_STATUS_LABEL: Record<ClusterStatus, string> = {
   PENDING_REVIEW: '검토 대기',
   AUTO_PUBLISHED: '자동 발행',
@@ -99,6 +130,8 @@ export interface TrendingCluster {
   /** AI 생성 1줄 임팩트 헤드라인 (없으면 null) */
   aiHook?: string | null;
   intradayImpact?: ClusterIntradayImpact | null;
+  /** 공시 클러스터 감성 (DISCLOSURE contentType 일 때만 존재) */
+  disclosureSentiment?: DisclosureSentiment | null;
 }
 
 export interface ClusterMember {

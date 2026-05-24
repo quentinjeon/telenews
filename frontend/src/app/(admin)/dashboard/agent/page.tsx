@@ -31,7 +31,7 @@ export default function AgentDashboardPage() {
             <span className="font-medium">{health.status}</span>
             <span className="text-green-600">· {health.chain}</span>
             {health.mock_mode && (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
                 MOCK
               </span>
             )}
