@@ -1,4 +1,0 @@
-# Google AdSense ads.txt — public 배포 후 도메인 root 에서 접근 가능해야 함
-# AdSense 사이트 심사 통과 후 실제 publisher ID 로 교체.
-# 예시:
-# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

@@ -2,30 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Bot } from 'lucide-react';
 
-/**
- * Public 블로그 레이아웃 — admin group 바깥이라 인증 불필요.
- * 루트 layout 의 Header/Sidebar/Footer 가 이미 감싸므로 여기서는
- * 블로그 전용 배너만 얹는다.
- */
-const BLOG_TITLE = 'AI 자율 에이전트 블로그';
-const BLOG_DESCRIPTION =
-  'DART 공시·실시간 분봉 임팩트 시그널을 AI 자율 에이전트가 자동으로 분석해 발행하는 글 모음. 13개 카테고리 트렌드 인사이트.';
-
 export const metadata: Metadata = {
-  title: BLOG_TITLE,
-  description: BLOG_DESCRIPTION,
-  alternates: { canonical: '/blog' },
-  openGraph: {
-    type: 'website',
-    url: '/blog',
-    title: BLOG_TITLE,
-    description: BLOG_DESCRIPTION,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: BLOG_TITLE,
-    description: BLOG_DESCRIPTION,
-  },
+  title: 'Blog',
 };
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
