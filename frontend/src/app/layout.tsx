@@ -7,7 +7,6 @@ import { Header } from '@/shared/components/layout/Header';
 import { Sidebar } from '@/shared/components/layout/Sidebar';
 import { Footer } from '@/shared/components/layout/Footer';
 import { BottomNav } from '@/shared/components/layout/BottomNav';
-import { DemoModeBanner } from '@/shared/demo/DemoModeBanner';
 import { getSiteUrl } from '@/lib/siteUrl';
 
 const geistSans = Geist({
@@ -73,7 +72,6 @@ export default function RootLayout({
         <Providers>
           <div className="flex min-h-screen flex-col">
             <Header />
-            <DemoModeBanner />
             <div className="flex flex-1">
               {/* 데스크톱 사이드바 */}
               <div className="hidden w-60 shrink-0 border-r md:block">
