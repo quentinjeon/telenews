@@ -64,7 +64,7 @@ export function TrendingClusterCard({ cluster, onClick, compact = false }: Props
         }
       }}
       className={`group cursor-pointer border bg-card p-4 shadow-sm transition hover:shadow-md hover:border-primary/30 ${
-        compact ? 'min-h-[140px]' : 'min-h-[200px]'
+        compact ? 'min-h-[140px]' : 'min-h-[160px] sm:min-h-[200px]'
       }`}
     >
       <div className="flex items-start justify-between gap-2">

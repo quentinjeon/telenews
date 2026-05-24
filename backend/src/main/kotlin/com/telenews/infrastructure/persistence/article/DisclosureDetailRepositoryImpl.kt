@@ -16,6 +16,11 @@ class DisclosureDetailRepositoryImpl(
     override fun findByArticleId(articleId: Long): DisclosureDetail? =
         jpaRepository.findByIdOrNull(articleId)?.toDomain()
 
+    override fun findByArticleIds(articleIds: Collection<Long>): List<DisclosureDetail> {
+        if (articleIds.isEmpty()) return emptyList()
+        return jpaRepository.findByArticleIdIn(articleIds).map { it.toDomain() }
+    }
+
     override fun findByDartRceptNo(dartRceptNo: String): DisclosureDetail? =
         jpaRepository.findByDartRceptNo(dartRceptNo)?.toDomain()
 
@@ -29,4 +34,11 @@ class DisclosureDetailRepositoryImpl(
 
     override fun deleteByArticleId(articleId: Long) =
         jpaRepository.deleteByArticleId(articleId)
+
+    override fun findByStockCodeAndFilingDateBetween(
+        stockCode: String,
+        from: java.time.LocalDate,
+        to: java.time.LocalDate,
+    ): List<DisclosureDetail> =
+        jpaRepository.findByStockCodeAndFilingDateBetween(stockCode, from, to).map { it.toDomain() }
 }

@@ -26,7 +26,7 @@ export default function BlogListPage() {
       <AdSenseScript />
 
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           AI 자율 에이전트의 공시 분석
         </h1>
         <p className="text-sm text-muted-foreground">

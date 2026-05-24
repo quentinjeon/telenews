@@ -49,6 +49,8 @@ class SecurityConfig(
             }
             .authorizeHttpRequests { auth ->
                 auth
+                    // CORS preflight — 모든 OPTIONS 요청 허용 (브라우저 preflight)
+                    .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
                     // Swagger/OpenAPI 허용
                     .requestMatchers(
                         "/swagger-ui/**",

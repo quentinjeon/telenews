@@ -68,5 +68,38 @@ interface ArticleClusterRepository {
         limit: Int = 1000,
     ): List<ArticleCluster>
 
+    /**
+     * AI 헤드라인 훅 생성 대상 클러스터
+     * - ai_hook IS NULL
+     * - ai_hook_generated_at IS NULL 또는 backoffCutoff 이전 (실패 후 백오프 만료)
+     * - status IN (PENDING_REVIEW, AUTO_PUBLISHED, PUBLISHED)
+     * - memberCount >= minMembers
+     */
+    fun findHookPending(
+        minMembers: Int = 2,
+        backoffCutoff: Instant,
+        limit: Int = 10,
+    ): List<ArticleCluster>
+
+    /**
+     * advanced_score DESC 정렬 top-N (Phase 2 — 새 알고리즘)
+     */
+    fun findTopByAdvancedScore(
+        category: com.telenews.domain.article.ArticleCategory? = null,
+        since: Instant,
+        minMembers: Int = 1,
+        limit: Int = 30,
+    ): List<ArticleCluster>
+
+    /**
+     * 최근 생성된(firstSeenAt > since) 활성 클러스터 — exploration 슬롯
+     */
+    fun findNewlyCreatedSince(
+        category: com.telenews.domain.article.ArticleCategory? = null,
+        since: Instant,
+        excludeIds: Collection<Long> = emptyList(),
+        limit: Int = 5,
+    ): List<ArticleCluster>
+
     fun deleteById(id: Long)
 }

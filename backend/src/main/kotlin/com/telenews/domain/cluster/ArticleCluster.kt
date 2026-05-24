@@ -30,7 +30,52 @@ data class ArticleCluster(
     val lastUpdatedAt: Instant = Instant.now(),
     val publishedAt: Instant? = null,
     val trendingScore: Double = 0.0,
+    val aiHook: String? = null,
+    val aiHookGeneratedAt: Instant? = null,
+    val aiHookModel: String? = null,
+    val velocity1h: Int = 0,
+    val velocity30m: Int = 0,
+    val avgMemberView24h: Double = 0.0,
+    val stockImpactScore: Double = 0.0,
+    val advancedScore: Double = 0.0,
+    val signalsUpdatedAt: Instant? = null,
+    val intradayImpact: ClusterIntradayImpact? = null,
 ) {
+
+    /**
+     * 시그널 컬럼 일괄 갱신 (RecomputeClusterSignalsUseCase 전용)
+     */
+    fun withSignals(
+        velocity1h: Int,
+        velocity30m: Int,
+        avgMemberView24h: Double,
+        stockImpactScore: Double,
+        advancedScore: Double,
+    ): ArticleCluster = copy(
+        velocity1h = velocity1h,
+        velocity30m = velocity30m,
+        avgMemberView24h = avgMemberView24h,
+        stockImpactScore = stockImpactScore,
+        advancedScore = advancedScore,
+        signalsUpdatedAt = Instant.now(),
+    )
+
+    /**
+     * 분봉 임팩트 시그널 적용 (RecomputeClusterIntradayImpactUseCase 전용).
+     * - null 적용 가능 (분봉 데이터 미적재 케이스)
+     */
+    fun withIntradayImpact(impact: ClusterIntradayImpact?): ArticleCluster =
+        copy(intradayImpact = impact)
+
+    /**
+     * AI 헤드라인 훅 적용
+     * - hook이 null이면 실패 케이스 — generatedAt만 기록해 1시간 백오프
+     */
+    fun withHook(hook: String?, model: String?): ArticleCluster = copy(
+        aiHook = hook,
+        aiHookGeneratedAt = Instant.now(),
+        aiHookModel = model,
+    )
 
     /**
      * 트렌딩 점수 계산

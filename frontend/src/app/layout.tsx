@@ -5,6 +5,7 @@ import { Providers } from './providers';
 import { Header } from '@/shared/components/layout/Header';
 import { Sidebar } from '@/shared/components/layout/Sidebar';
 import { Footer } from '@/shared/components/layout/Footer';
+import { BottomNav } from '@/shared/components/layout/BottomNav';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -43,9 +44,10 @@ export default function RootLayout({
                 </div>
               </div>
               {/* 메인 콘텐츠 */}
-              <main className="flex-1">{children}</main>
+              <main className="flex-1 pb-14 md:pb-0">{children}</main>
             </div>
             <Footer />
+            <BottomNav />
           </div>
         </Providers>
       </body>

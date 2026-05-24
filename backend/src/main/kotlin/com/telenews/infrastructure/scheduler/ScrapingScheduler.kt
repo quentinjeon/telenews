@@ -7,6 +7,8 @@ import com.telenews.application.classification.usecase.HybridClassifyArticleUseC
 import com.telenews.application.cluster.usecase.ApplyClusterPublishRulesUseCase
 import com.telenews.application.cluster.usecase.AssignArticleToClusterUseCase
 import com.telenews.application.cluster.usecase.ExcludeStaleUnclusteredArticlesUseCase
+import com.telenews.application.cluster.usecase.GenerateClusterHookUseCase
+import com.telenews.application.cluster.usecase.RecomputeClusterSignalsUseCase
 import com.telenews.application.cluster.usecase.RecomputeClusterTrendingScoreUseCase
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
 import com.telenews.application.instrument.AggregateClusterInstrumentsUseCase
@@ -57,6 +59,8 @@ class ScrapingScheduler(
     private val articleRepository: ArticleRepository,
     private val articleClusterRepository: ArticleClusterRepository,
     private val aggregateClusterInstrumentsUseCase: AggregateClusterInstrumentsUseCase,
+    private val generateClusterHookUseCase: GenerateClusterHookUseCase,
+    private val recomputeClusterSignalsUseCase: RecomputeClusterSignalsUseCase,
     @Value("\${signal.accuracy-tracking.enabled:true}") private val signalAccuracyTrackingEnabled: Boolean,
     @Value("\${clustering.embedding.batch-size:200}") private val embeddingBatchSize: Int,
     @Value("\${clustering.cluster.batch-size:50}") private val clusteringBatchSize: Int,
@@ -293,6 +297,42 @@ class ScrapingScheduler(
         }
         if (total > 0 || failed > 0) {
             log.info("Lane D 배치 집계: 성공={}건, 실패={}건", total, failed)
+        }
+    }
+
+    /**
+     * 5분마다 클러스터 advanced_score 시그널 재계산 (Phase 2)
+     * - velocity_1h/30m, avg_member_view_24h, stock_impact_score, advanced_score
+     */
+    @Scheduled(fixedDelayString = "\${clustering.signals.interval-ms:300000}", initialDelay = 100000)
+    fun scheduleRecomputeClusterSignals() {
+        try {
+            val result = recomputeClusterSignalsUseCase.execute(lookbackHours = 48L, batchSize = 1000)
+            if (result.updated > 0) {
+                log.info("클러스터 시그널 재계산 완료: scanned={}, updated={}", result.scanned, result.updated)
+            }
+        } catch (e: Exception) {
+            log.error("클러스터 시그널 재계산 스케줄러 에러: ${e.message}", e)
+        }
+    }
+
+    /**
+     * 5분마다 클러스터 AI 헤드라인 훅 생성 (Layer 1.5)
+     * - ai_hook IS NULL + status ∈ active + memberCount ≥ 2
+     * - 실패 시 1시간 백오프
+     */
+    @Scheduled(fixedDelayString = "\${cluster.hook.interval-ms:300000}", initialDelay = 150000)
+    fun scheduleClusterHookGeneration() {
+        runBlocking {
+            try {
+                val result = generateClusterHookUseCase.executeBatch(batchSize = 5)
+                if (result.total > 0) {
+                    log.info("클러스터 훅 생성: total={}, ok={}, fail={}",
+                        result.total, result.succeeded, result.failed)
+                }
+            } catch (e: Exception) {
+                log.error("클러스터 훅 생성 스케줄러 에러: ${e.message}", e)
+            }
         }
     }
 

@@ -14,4 +14,12 @@ interface DisclosureDetailJpaRepository : JpaRepository<DisclosureDetailEntity, 
     fun existsByDartRceptNo(dartRceptNo: String): Boolean
 
     fun deleteByArticleId(articleId: Long)
+
+    fun findByArticleIdIn(articleIds: Collection<Long>): List<DisclosureDetailEntity>
+
+    fun findByStockCodeAndFilingDateBetween(
+        stockCode: String,
+        from: java.time.LocalDate,
+        to: java.time.LocalDate,
+    ): List<DisclosureDetailEntity>
 }

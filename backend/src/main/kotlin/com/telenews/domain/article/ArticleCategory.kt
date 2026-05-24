@@ -17,16 +17,17 @@ enum class ArticleCategory(val displayName: String) {
     SPORTS("스포츠"),
     ENTERTAINMENT("연예"),
     SOCIETY("사회"),
+    DISCLOSURE("공시"),
     OTHERS("기타"),
     ;
 
     /**
      * 자동 발행 화이트리스트 카테고리 여부
-     * - 투자 도메인 + 글로벌은 자동 발행 가능
+     * - 투자 도메인 + 글로벌 + 공시는 자동 발행 가능
      * - 스포츠/연예/사회는 명시적 수동 발행 필요
      */
     fun isAutoPublishWhitelist(): Boolean = when (this) {
-        ECONOMY, STOCK, CRYPTO, FOREX, REAL_ESTATE, TECH, STARTUP, POLITICS, GLOBAL -> true
+        ECONOMY, STOCK, CRYPTO, FOREX, REAL_ESTATE, TECH, STARTUP, POLITICS, GLOBAL, DISCLOSURE -> true
         SPORTS, ENTERTAINMENT, SOCIETY, OTHERS -> false
     }
 

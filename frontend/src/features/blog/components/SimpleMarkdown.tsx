@@ -170,25 +170,25 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode {
 export function SimpleMarkdown({ content }: Props) {
   const blocks = parseBlocks(content);
   return (
-    <div className="space-y-4 text-[15px] leading-relaxed text-foreground">
+    <div className="space-y-4 text-sm leading-relaxed text-foreground sm:text-[15px]">
       {blocks.map((b, idx) => {
         const key = `b-${idx}`;
         switch (b.kind) {
           case 'h1':
             return (
-              <h1 key={key} className="mt-6 text-2xl font-bold tracking-tight">
+              <h1 key={key} className="mt-6 text-xl font-bold tracking-tight sm:text-2xl">
                 {renderInline(b.text, key)}
               </h1>
             );
           case 'h2':
             return (
-              <h2 key={key} className="mt-6 text-xl font-bold tracking-tight">
+              <h2 key={key} className="mt-6 text-lg font-bold tracking-tight sm:text-xl">
                 {renderInline(b.text, key)}
               </h2>
             );
           case 'h3':
             return (
-              <h3 key={key} className="mt-4 text-lg font-semibold">
+              <h3 key={key} className="mt-4 text-base font-semibold sm:text-lg">
                 {renderInline(b.text, key)}
               </h3>
             );

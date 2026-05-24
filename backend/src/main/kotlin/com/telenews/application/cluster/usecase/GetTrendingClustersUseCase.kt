@@ -96,6 +96,8 @@ class GetTrendingClustersUseCase(
             lastUpdatedAt = cluster.lastUpdatedAt,
             trendingScore = cluster.trendingScore,
             topSourceNames = topSourceNames,
+            aiHook = cluster.aiHook,
+            intradayImpact = com.telenews.application.cluster.dto.ClusterIntradayImpactResponse.from(cluster.intradayImpact),
         )
     }
 

@@ -3,9 +3,11 @@ package com.telenews.application.disclosure.usecase
 import com.telenews.application.disclosure.port.DartCollectorPort
 import com.telenews.application.disclosure.port.DartDisclosureItemDto
 import com.telenews.domain.article.Article
+import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.DisclosureDetail
 import com.telenews.domain.article.DisclosureDetailRepository
+import com.telenews.domain.article.DisclosureTypeWeights
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.SourceType
@@ -285,20 +287,25 @@ class CollectDartDisclosuresUseCase(
             contentHash = contentHash,
         ).copy(
             importanceScore = importanceScore,
+            // 공시는 별도 카테고리로 분리 — 일반 뉴스 카테고리(경제/주식)에 섞이지 않도록 명시적 할당
+            category = ArticleCategory.DISCLOSURE,
         )
 
         val savedArticle = articleRepository.save(article)
 
-        // 3. DisclosureDetail 생성
+        // 3. DisclosureDetail 생성 — 유형별 가중치 사전으로 impactLevel/impactDirection 자동 채움
+        val classifiedType = item.classifyDisclosureType()
         val disclosureDetail = DisclosureDetail.create(
             articleId = savedArticle.id!!,
             dartRceptNo = item.rceptNo,
             dartCorpCode = item.corpCode,
-            disclosureType = item.classifyDisclosureType(),
+            disclosureType = classifiedType,
             filingDate = item.filingDate(),
             reporterName = item.flrNm.ifBlank { null },
             stockCode = item.stockCode.trim().ifBlank { null },
             stockName = item.corpName.ifBlank { null },
+            impactLevel = DisclosureTypeWeights.impactLevelFor(classifiedType),
+            impactDirection = DisclosureTypeWeights.directionHintFor(classifiedType),
         )
         disclosureDetailRepository.save(disclosureDetail)
 

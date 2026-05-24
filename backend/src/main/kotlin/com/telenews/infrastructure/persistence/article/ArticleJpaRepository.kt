@@ -276,6 +276,27 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
     ): List<ArticleEntity>
 
     /**
+     * 공시 클러스터링 대상 (Area 3): NEWS 와 동일 조건이지만 contentType=DISCLOSURE.
+     */
+    @Query("""
+        SELECT a FROM ArticleEntity a
+        WHERE a.embeddingStatus = 'COMPLETED'
+          AND a.clusterId IS NULL
+          AND a.contentType = com.telenews.domain.article.ContentType.DISCLOSURE
+          AND a.status IN ('SUMMARIZED', 'AUTO_PUBLISHED', 'REVIEW_PENDING', 'PUBLISHED')
+          AND a.createdAt >= :since
+          AND NOT EXISTS (
+              SELECT 1 FROM ClusterMemberEntity m WHERE m.articleId = a.id
+          )
+        ORDER BY a.createdAt DESC
+        LIMIT :limit
+    """)
+    fun findUnclusteredDisclosures(
+        @Param("limit") limit: Int,
+        @Param("since") since: Instant,
+    ): List<ArticleEntity>
+
+    /**
      * 클러스터링 후보 윈도우 밖 미할당 NEWS → embedding_status=SKIPPED 일괄 표시
      * (MySQL UPDATE LIMIT — 배치 단위로 반복 호출)
      */

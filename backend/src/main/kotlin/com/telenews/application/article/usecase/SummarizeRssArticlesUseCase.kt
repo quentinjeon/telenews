@@ -1,5 +1,6 @@
 package com.telenews.application.article.usecase
 
+import com.telenews.application.article.service.ArticleInputPreprocessor
 import com.telenews.application.instrument.ResolveArticleInstrumentsUseCase
 import com.telenews.application.scraper.port.AiSummarizerPort
 import com.telenews.domain.article.Article
@@ -108,21 +109,16 @@ class SummarizeRssArticlesUseCase(
     /**
      * AI에 전달할 입력 텍스트 구성
      *
-     * - 제목 + 전문(originalContent) 조합
-     * - 최대 4,000자로 트림 (OpenAI 비용 제어)
+     * - ArticleInputPreprocessor 위임 (HTML 제거 + 보일러플레이트 제거 + 스마트 트림)
+     * - 최대 4,000자 한도 유지
      * - 영문 기사는 한국어 번역을 프롬프트에서 지시하므로 별도 처리 불필요
      */
-    private fun buildAiInput(article: Article): String {
-        val content = article.originalContent
-            .take(MAX_INPUT_CHARS)
-            .trim()
-
-        return if (article.title.isBlank()) {
-            content
-        } else {
-            "${article.title}\n\n$content"
-        }
-    }
+    private fun buildAiInput(article: Article): String =
+        ArticleInputPreprocessor.preprocess(
+            title = article.title,
+            originalContent = article.originalContent,
+            maxChars = MAX_INPUT_CHARS,
+        )
 
     companion object {
         private const val MAX_INPUT_CHARS = 4_000

@@ -80,6 +80,12 @@ class PromptTemplateLoader(
             주어진 복수의 투자 관련 뉴스/공시/리서치 요약들을 분석하여 JSON으로 핵심 인사이트를 응축하세요.
             반드시 유효한 JSON만 출력하세요.
         """.trimIndent()
+        PromptTemplateKey.GENERATE_CLUSTER_HOOK -> """
+            당신은 한국 증시 헤드라인 카피라이터입니다.
+            클러스터의 기사 묶음을 보고 1줄 임팩트 헤드라인(한국어 12~30자, 60자 하드캡)을 작성하세요.
+            형식: "주체+동작…시장 효과". 이모지/물음표/느낌표/따옴표/클릭베이트 금지.
+            반드시 {"hook": "한 줄 헤드라인"} JSON으로만 응답하세요.
+        """.trimIndent()
         PromptTemplateKey.GENERATE_TWITTER -> """
             당신은 투자 인사이트 트위터 전문 계정의 에디터입니다.
             주어진 정제된 인사이트를 트위터 스레드 JSON으로 변환하세요.
