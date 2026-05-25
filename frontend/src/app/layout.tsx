@@ -3,10 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import './globals.css';
 import { Providers } from './providers';
-import { Header } from '@/shared/components/layout/Header';
-import { Sidebar } from '@/shared/components/layout/Sidebar';
-import { Footer } from '@/shared/components/layout/Footer';
-import { BottomNav } from '@/shared/components/layout/BottomNav';
+import { AppShell } from '@/shared/components/layout/AppShell';
 import { getSiteUrl } from '@/lib/siteUrl';
 
 const geistSans = Geist({
@@ -21,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: 'TeleNews',
+  title: 'OpenClaw — Why Moved?',
   robots: {
     index: false,
     follow: false,
@@ -63,21 +60,13 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <Providers>
-          <div className="flex min-h-screen flex-col">
-            <Header />
-            <div className="flex flex-1">
-              {/* 데스크톱 사이드바 */}
-              <div className="hidden w-60 shrink-0 border-r md:block">
-                <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
-                  <Sidebar />
-                </div>
-              </div>
-              {/* 메인 콘텐츠 */}
-              <main className="flex-1 pb-bottom-nav md:pb-0">{children}</main>
-            </div>
-            <Footer />
-            <BottomNav />
-          </div>
+          {/*
+            AppShell decides chrome per pathname:
+            - Marketing (/, /preview, /onboarding, /b/*): bare (LandingHero owns chrome)
+            - Admin (under (admin) route group): bare (AdminLayout owns chrome)
+            - Everything else (/me/*, /login, /register): minimal PublicHeader + Footer
+          */}
+          <AppShell>{children}</AppShell>
         </Providers>
         {GA_ID ? <GoogleAnalytics gaId={GA_ID} /> : null}
       </body>

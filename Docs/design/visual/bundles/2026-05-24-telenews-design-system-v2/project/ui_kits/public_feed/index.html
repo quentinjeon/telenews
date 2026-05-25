@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko" suppressHydrationWarning>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TeleNews — 투자 정보 피드</title>
+
+  <!-- Tailwind Play CDN (v3) with shadcn neutral theme overlaid on top of our CSS vars -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../../colors_and_type.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: ["class"],
+      theme: {
+        container: { center: true, padding: "1rem", screens: { "2xl": "1400px" } },
+        extend: {
+          colors: {
+            border: "var(--border)",
+            input: "var(--input)",
+            ring: "var(--ring)",
+            background: "var(--background)",
+            foreground: "var(--foreground)",
+            primary: { DEFAULT: "var(--primary)", foreground: "var(--primary-foreground)" },
+            secondary: { DEFAULT: "var(--secondary)", foreground: "var(--secondary-foreground)" },
+            destructive: { DEFAULT: "var(--destructive)", foreground: "var(--primary-foreground)" },
+            muted: { DEFAULT: "var(--muted)", foreground: "var(--muted-foreground)" },
+            accent: { DEFAULT: "var(--accent)", foreground: "var(--accent-foreground)" },
+            popover: { DEFAULT: "var(--popover)", foreground: "var(--popover-foreground)" },
+            card: { DEFAULT: "var(--card)", foreground: "var(--card-foreground)" },
+            sidebar: "var(--sidebar)",
+          },
+          borderRadius: { lg: "10px", md: "8px", sm: "6px", xl: "14px", "2xl": "18px", "4xl": "26px" },
+          fontFamily: {
+            sans: ["Geist", "ui-sans-serif", "system-ui", "Apple SD Gothic Neo", "Noto Sans KR", "sans-serif"],
+            mono: ["Geist Mono", "ui-monospace", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { font-family: "Geist", ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    body { background: var(--background); color: var(--foreground); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+
+  <!-- React + Babel -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <!-- Shared kit code -->
+  <script type="text/babel" data-presets="env,react" src="../_shared/lucide.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../_shared/data.jsx"></script>
+
+  <!-- Feature components -->
+  <script type="text/babel" data-presets="env,react" src="ArticleCard.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="Header.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="Sidebar.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="TrendingSection.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="ArticleDetail.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="AnalysisPanel.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="LoginPage.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="FeedPage.jsx"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="env,react">
+    function App() {
+      const [route, setRoute] = React.useState("feed");      // feed · detail · analysis · login
+      const [category, setCategory] = React.useState(null);
+      const [selectedArticle, setSelectedArticle] = React.useState(null);
+      const [showClusterDialog, setShowClusterDialog] = React.useState(null);
+
+      const openArticle = (a) => { setSelectedArticle(a); setRoute("detail"); window.scrollTo(0, 0); };
+      const openCluster = (c) => { setShowClusterDialog(c); };
+      const goLogin     = () => { setRoute("login"); };
+
+      return (
+        <div className="flex min-h-screen flex-col" data-screen-label={`Public · ${route}`}>
+          <Header onLogoClick={() => setRoute("feed")} onLoginClick={goLogin} />
+          {route !== "login" ? (
+            <div className="flex flex-1">
+              <div className="hidden w-60 shrink-0 border-r md:block">
+                <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
+                  <Sidebar
+                    currentCategory={category}
+                    onCategorySelect={setCategory}
+                    currentRoute={route}
+                    onRouteChange={setRoute}
+                  />
+                </div>
+              </div>
+              <main className="flex-1">
+                {route === "feed" && (
+                  <FeedPage
+                    category={category}
+                    onCategorySelect={setCategory}
+                    onArticleClick={openArticle}
+                    onClusterClick={openCluster}
+                  />
+                )}
+                {route === "detail" && (
+                  <ArticleDetail article={selectedArticle} onBack={() => setRoute("feed")} />
+                )}
+                {route === "analysis" && <AnalysisPanel />}
+                {route === "stocks" && (
+                  <div className="mx-auto max-w-5xl px-4 py-12 text-center text-sm text-muted-foreground">
+                    <LucideIcon name="TrendingUp" size={24} className="mx-auto mb-2 opacity-50" />
+                    종목 탐색 화면은 이 키트에 포함되지 않았습니다.
+                  </div>
+                )}
+                {route === "admin" && (
+                  <div className="mx-auto max-w-5xl px-4 py-12 text-center text-sm text-muted-foreground">
+                    <a href="../admin/index.html" className="text-primary underline underline-offset-4">관리자 패널 키트로 이동 →</a>
+                  </div>
+                )}
+              </main>
+            </div>
+          ) : (
+            <LoginPage onBack={() => setRoute("feed")} />
+          )}
+
+          {/* Cluster dialog */}
+          {showClusterDialog && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onClick={() => setShowClusterDialog(null)}>
+              <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl rounded-xl bg-card ring-1 ring-foreground/10 shadow-lg overflow-hidden">
+                <div className="border-b px-5 py-4 flex items-start justify-between gap-4">
+                  <div>
+                    <Badge variant="outline" className={CATEGORY_COLOR[showClusterDialog.category]}>
+                      {showClusterDialog.categoryLabel}
+                    </Badge>
+                    <h3 className="mt-2 text-lg font-bold">{showClusterDialog.title}</h3>
+                  </div>
+                  <button onClick={() => setShowClusterDialog(null)} className="text-muted-foreground hover:text-foreground">
+                    <LucideIcon name="ArrowLeft" size={18} />
+                  </button>
+                </div>
+                <div className="p-5 space-y-3 text-sm">
+                  <p className="text-muted-foreground">{showClusterDialog.summary}</p>
+                  <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1"><LucideIcon name="Users" size={12}/><strong className="text-foreground">{showClusterDialog.memberCount}</strong>건</span>
+                    <span className="inline-flex items-center gap-1"><LucideIcon name="Newspaper" size={12}/><strong className="text-foreground">{showClusterDialog.sourceCount}</strong>개 소스</span>
+                    <span className="inline-flex items-center gap-1"><LucideIcon name="Flame" size={12} className="text-orange-500"/><span className="tabular-nums">트렌딩 점수 {showClusterDialog.score.toFixed(2)}</span></span>
+                  </div>
+                  <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+                    <div className="font-medium text-foreground mb-1">관련 소스</div>
+                    <div className="text-muted-foreground">{showClusterDialog.topSources.join(" · ")}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <footer className="border-t bg-background py-6">
+            <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 sm:flex-row">
+              <p className="text-sm text-muted-foreground">© 2026 TeleNews. 텔레그램 금융 뉴스 AI 큐레이션.</p>
+              <div className="flex gap-4 text-sm text-muted-foreground">
+                <a className="hover:text-foreground transition-colors" href="#">이용약관</a>
+                <a className="hover:text-foreground transition-colors" href="#">개인정보처리방침</a>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

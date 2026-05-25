@@ -11,8 +11,8 @@ alwaysApply: true
 
 **적용 범위**: 프론트엔드 (`frontend/`) 의 UI/UX, 모바일 최적화, 컴포넌트 시안, 디자인 토큰.
 **관련 PRD**: [`Docs/prd/20260524-mobile-optimization-prd.md`](Docs/prd/20260524-mobile-optimization-prd.md)
-**Brand canon (단일 출처)**: [`Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/README.md`](Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/README.md)
-**최초 작성**: 2026-05-24 / **갱신**: 2026-05-24 (Claude Design 번들 v1 — 완본 import)
+**Brand canon (단일 출처)**: [`Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2-v2/project/README.md`](Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2-v2/project/README.md)
+**최초 작성**: 2026-05-24 / **갱신**: 2026-05-24 (Claude Design 번들 v2 — Mobile UI kit + Admin UI kit 추가)
 
 ---
 
@@ -22,11 +22,11 @@ claude.ai/design 에서 생성된 디자인 시스템 번들이 본 프로젝트
 
 | 문서 | 역할 | 경로 |
 |---|---|---|
-| Brand README | 톤·보이스·비주얼 파운데이션·iconography | [`Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/README.md`](Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/README.md) |
-| Tokens CSS | 색·radius·typography 토큰 정의 (semantic class 포함) | [`Docs/design/visual/bundles/.../project/colors_and_type.css`](Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/colors_and_type.css) |
-| UI Kit (Public) | Header / Sidebar / ArticleCard / ArticleDetail / TrendingSection JSX | [`Docs/design/visual/bundles/.../project/ui_kits/public_feed/`](Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/ui_kits/public_feed) |
-| Preview cards | 컴포넌트 상태·색·간격 시각 명세 (HTML) | [`Docs/design/visual/bundles/.../project/preview/`](Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/preview) |
-| Brand SVG | 📡 로고 마크 (이미 `frontend/public/brand/` 에 반영됨) | [`Docs/design/visual/bundles/.../project/assets/`](Docs/design/visual/bundles/2026-05-24-telenews-design-system/project/assets) |
+| Brand README | 톤·보이스·비주얼 파운데이션·iconography | [`Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2/project/README.md`](Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2/project/README.md) |
+| Tokens CSS | 색·radius·typography 토큰 정의 (semantic class 포함) | [`Docs/design/visual/bundles/.../project/colors_and_type.css`](Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2/project/colors_and_type.css) |
+| UI Kit (Public) | Header / Sidebar / ArticleCard / ArticleDetail / TrendingSection JSX | [`Docs/design/visual/bundles/.../project/ui_kits/public_feed/`](Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2/project/ui_kits/public_feed) |
+| Preview cards | 컴포넌트 상태·색·간격 시각 명세 (HTML) | [`Docs/design/visual/bundles/.../project/preview/`](Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2/project/preview) |
+| Brand SVG | 📡 로고 마크 (이미 `frontend/public/brand/` 에 반영됨) | [`Docs/design/visual/bundles/.../project/assets/`](Docs/design/visual/bundles/2026-05-24-telenews-design-system-v2/project/assets) |
 
 ### 0.1 코드와의 관계
 - 번들의 `colors_and_type.css` 는 [`frontend/src/app/globals.css`](frontend/src/app/globals.css) 의 토큰을 **그대로 미러링** 한 표준 문서. 두 파일이 어긋나면 **번들이 의도, globals.css 가 실제 구현** — 의도와 실제가 다르면 globals.css 를 의도에 맞춰야 함.

@@ -64,11 +64,11 @@ export function ClusterTimelineChart({ points, interval }: Props) {
   }
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="xMidYMid meet"
-        className="block h-[220px] w-full min-w-[480px]"
+        preserveAspectRatio="none"
+        className="block h-[220px] w-full"
         role="img"
         aria-label="클러스터 시계열"
       >

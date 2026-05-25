@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mobile · Analysis</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../colors_and_type.css" />
+<script>
+  tailwind.config = { darkMode: ['class'], theme: { extend: {
+    colors: { border: "var(--border)", input: "var(--input)", ring: "var(--ring)", background: "var(--background)", foreground: "var(--foreground)", primary: { DEFAULT: "var(--primary)", foreground: "var(--primary-foreground)" }, secondary: { DEFAULT: "var(--secondary)", foreground: "var(--secondary-foreground)" }, destructive: { DEFAULT: "var(--destructive)", foreground: "var(--primary-foreground)" }, muted: { DEFAULT: "var(--muted)", foreground: "var(--muted-foreground)" }, accent: { DEFAULT: "var(--accent)", foreground: "var(--accent-foreground)" }, popover: { DEFAULT: "var(--popover)", foreground: "var(--popover-foreground)" }, card: { DEFAULT: "var(--card)", foreground: "var(--card-foreground)" } },
+    borderRadius: { lg: "10px", md: "8px", sm: "6px", xl: "14px", "2xl": "18px", "4xl": "26px" },
+    fontFamily: { sans: ["Geist","ui-sans-serif","system-ui","Apple SD Gothic Neo","Noto Sans KR","sans-serif"] },
+  }}};
+</script>
+<style>
+  html { font-family: "Geist", ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  body { margin: 0; background: #F6F6F4; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="env,react" src="../ui_kits/_shared/lucide.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="../ui_kits/_shared/data.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="../ui_kits/public_feed/ArticleCard.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="../ui_kits/mobile/_shared/mobile-shared.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="../ui_kits/mobile/analysis/MobileAnalysis.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="../ui_kits/mobile/ios-frame.jsx"></script>
+</head><body>
+<div id="root"></div>
+<script type="text/babel" data-presets="env,react">
+  function App() {
+    return (
+      <div style={{display:'grid', placeItems:'center', minHeight:'100vh', padding:'24px 0'}}>
+        <IOSDevice width={390} height={844}>
+          <div className="flex h-full flex-col bg-background text-foreground">
+            <div style={{height: 44, flexShrink: 0}} />
+            <div className="flex-1 min-h-0 overflow-auto">
+              <MobileHeader title="종목 분석" /><MobileAnalysis />
+            </div>
+            <MobileBottomNav active="analysis" onSelect={() => {}} />
+            <div style={{height: 34, flexShrink: 0}} />
+          </div>
+        </IOSDevice>
+      </div>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body></html>

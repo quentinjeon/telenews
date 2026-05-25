@@ -8,6 +8,7 @@ import { StockNewsSidebar } from '@/features/stocks/components/StockNewsSidebar'
 import { SignalPanel } from '@/features/stocks/components/SignalPanel';
 import { useStockAnalysisStore } from '@/features/stocks/stores/stockAnalysisStore';
 import { useStockPrices, useNewsDensity } from '@/features/stocks/hooks/useStocks';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { BarChart3, CandlestickChart as CandlestickIcon, TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -17,15 +18,17 @@ const CandlestickChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex items-center justify-center rounded-xl border bg-card" style={{ height: 480 }}>
+      <div className="flex h-[320px] items-center justify-center rounded-xl border bg-card md:h-[480px]">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
       </div>
     ),
   },
 );
 
-/** 차트 영역 높이 */
+/** 차트 영역 높이 (데스크톱) */
 const CHART_HEIGHT = 480;
+/** 차트 영역 높이 (모바일, md 미만) */
+const CHART_HEIGHT_MOBILE = 320;
 
 /**
  * 종목 분석 페이지 (/analysis)
@@ -44,6 +47,10 @@ export default function AnalysisPage() {
     setChartPeriod,
     setSelectedDate,
   } = useStockAnalysisStore();
+
+  // 모바일(<768px)에서는 차트·플레이스홀더 높이 축소
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  const chartHeight = isMobile ? CHART_HEIGHT_MOBILE : CHART_HEIGHT;
 
   // 주가 데이터
   const { data: priceData, isLoading: priceLoading } = useStockPrices(
@@ -158,21 +165,22 @@ export default function AnalysisPage() {
           {/* =============================================== */}
           {/* 핵심: 차트 (좌 ~60%) + 뉴스 사이드바 (우 ~40%) */}
           {/* byul.ai 레퍼런스 레이아웃                        */}
+          {/* 모바일: 세로 스택 (차트 → 뉴스), md 이상: 좌우 배치 */}
           {/* =============================================== */}
-          <div className="flex gap-4">
-            {/* 좌측: 캔들스틱 차트 */}
-            <div className="min-w-0 flex-[3]">
+          <div className="flex flex-col gap-4 md:flex-row">
+            {/* 좌측(데스크톱) / 상단(모바일): 캔들스틱 차트 */}
+            <div className="min-w-0 md:flex-[3]">
               {priceLoading ? (
                 <div
                   className="flex items-center justify-center rounded-xl border bg-card"
-                  style={{ height: `${CHART_HEIGHT}px` }}
+                  style={{ height: `${chartHeight}px` }}
                 >
                   <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
                 </div>
               ) : prices.length === 0 ? (
                 <div
                   className="flex flex-col items-center justify-center rounded-xl border bg-card"
-                  style={{ height: `${CHART_HEIGHT}px` }}
+                  style={{ height: `${chartHeight}px` }}
                 >
                   <CandlestickIcon className="mb-3 h-10 w-10 text-muted-foreground/20" />
                   <p className="text-sm font-medium text-muted-foreground">
@@ -192,23 +200,23 @@ export default function AnalysisPage() {
                   prices={prices}
                   newsDensity={dailySummaries}
                   onDateClick={setSelectedDate}
-                  height={CHART_HEIGHT}
+                  height={chartHeight}
                 />
               )}
             </div>
 
-            {/* 우측: 뉴스 사이드바 */}
-            <div className="w-[380px] shrink-0">
+            {/* 우측(데스크톱) / 하단(모바일): 뉴스 사이드바 */}
+            <div className="w-full md:w-[380px] md:shrink-0">
               {selectedDate ? (
                 <StockNewsSidebar
                   stockCode={selectedStockCode}
                   date={selectedDate}
-                  height={CHART_HEIGHT}
+                  height={chartHeight}
                 />
               ) : (
                 <div
                   className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed"
-                  style={{ height: `${CHART_HEIGHT}px` }}
+                  style={{ height: `${chartHeight}px` }}
                 >
                   <CandlestickIcon className="mb-3 h-8 w-8 text-muted-foreground/20" />
                   <p className="text-sm text-muted-foreground">

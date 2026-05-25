@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ko" suppressHydrationWarning>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TeleNews · 모바일 UI 키트</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../../colors_and_type.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: ["class"],
+      theme: {
+        container: { center: true, padding: "1rem" },
+        extend: {
+          colors: {
+            border: "var(--border)",
+            input: "var(--input)",
+            ring: "var(--ring)",
+            background: "var(--background)",
+            foreground: "var(--foreground)",
+            primary: { DEFAULT: "var(--primary)", foreground: "var(--primary-foreground)" },
+            secondary: { DEFAULT: "var(--secondary)", foreground: "var(--secondary-foreground)" },
+            destructive: { DEFAULT: "var(--destructive)", foreground: "var(--primary-foreground)" },
+            muted: { DEFAULT: "var(--muted)", foreground: "var(--muted-foreground)" },
+            accent: { DEFAULT: "var(--accent)", foreground: "var(--accent-foreground)" },
+            popover: { DEFAULT: "var(--popover)", foreground: "var(--popover-foreground)" },
+            card: { DEFAULT: "var(--card)", foreground: "var(--card-foreground)" },
+            sidebar: "var(--sidebar)",
+          },
+          borderRadius: { lg: "10px", md: "8px", sm: "6px", xl: "14px", "2xl": "18px", "4xl": "26px" },
+          fontFamily: {
+            sans: ["Geist", "ui-sans-serif", "system-ui", "Apple SD Gothic Neo", "Noto Sans KR", "sans-serif"],
+            mono: ["Geist Mono", "ui-monospace", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { font-family: "Geist", ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    body { background: var(--background); color: var(--foreground); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* hide scrollbars in horizontal scrollers */
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+  </style>
+
+  <!-- React + Babel -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <!-- Brand canon shared kit -->
+  <script type="text/babel" data-presets="env,react" src="../_shared/lucide.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../_shared/data.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../public_feed/ArticleCard.jsx"></script>
+
+  <!-- Mobile shell + pages -->
+  <script type="text/babel" data-presets="env,react" src="_shared/mobile-shared.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="home/MobileHome.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="article_detail/MobileArticleDetail.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="analysis/MobileAnalysis.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="blog/MobileBlog.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="me/MobileMe.jsx"></script>
+
+  <!-- Design canvas + iOS frame + tweaks -->
+  <script type="text/babel" data-presets="env,react" src="design-canvas.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="tweaks-panel.jsx"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="env,react">
+    const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "dark": false,
+      "viewport": "se",
+      "heroStyle": "header",
+      "bannerStyle": "inline",
+      "summaryDefault": "expanded",
+      "ctaStyle": "fab",
+      "periodStyle": "segmented"
+    }/*EDITMODE-END*/;
+
+    // Two real viewport targets per brief: iPhone SE 375×667 and iPhone 14 390×844.
+    const VIEWPORTS = {
+      se:  { w: 375, h: 667, label: 'iPhone SE · 375×667' },
+      p14: { w: 390, h: 844, label: 'iPhone 14 · 390×844' },
+    };
+
+    // ─────────────────────────────────────────────────────────
+    // PhoneFrame — wraps a page in IOSDevice + bottom-nav
+    // ─────────────────────────────────────────────────────────
+    function PhoneFrame({ children, dark, vp, bottomNav, label }) {
+      const { w, h } = VIEWPORTS[vp];
+      return (
+        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12}}>
+          <IOSDevice width={w} height={h} dark={dark}>
+            <div className={dark ? 'dark' : ''} style={{height: '100%'}}>
+              <div className="flex h-full flex-col bg-background text-foreground" style={{fontFamily: 'Geist, ui-sans-serif, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'}}>
+                {/* status bar gutter */}
+                <div style={{height: 44, flexShrink: 0}} aria-hidden="true" />
+                <div className="flex-1 min-h-0 overflow-auto relative" data-screen-label={label}>
+                  {children}
+                </div>
+                {bottomNav}
+                <div style={{height: 34, flexShrink: 0}} aria-hidden="true" />
+              </div>
+            </div>
+          </IOSDevice>
+        </div>
+      );
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // Home variant
+    // ─────────────────────────────────────────────────────────
+    function HomeArtboard({ t, vp, dark }) {
+      const [active, setActive] = React.useState('home');
+      return (
+        <PhoneFrame dark={dark} vp={vp} label="01 Home" bottomNav={<MobileBottomNav active={active} onSelect={setActive} />}>
+          <MobileHeader />
+          <MobileHome tweaks={t} />
+        </PhoneFrame>
+      );
+    }
+
+    function ArticleArtboard({ t, vp, dark }) {
+      return (
+        <PhoneFrame dark={dark} vp={vp} label="02 Article" bottomNav={<MobileBottomNav active="home" onSelect={() => {}} />}>
+          <MobileArticleDetail article={ARTICLES[1]} tweaks={t} onBack={() => {}} />
+        </PhoneFrame>
+      );
+    }
+
+    function AnalysisArtboard({ t, vp, dark }) {
+      return (
+        <PhoneFrame dark={dark} vp={vp} label="03 Analysis" bottomNav={<MobileBottomNav active="analysis" onSelect={() => {}} />}>
+          <MobileHeader title="종목 분석" />
+          <MobileAnalysis tweaks={t} />
+        </PhoneFrame>
+      );
+    }
+
+    function BlogListArtboard({ vp, dark }) {
+      return (
+        <PhoneFrame dark={dark} vp={vp} label="04 Blog · List" bottomNav={<MobileBottomNav active="blog" onSelect={() => {}} />}>
+          <MobileHeader title="AI 블로그" />
+          <MobileBlogList onOpen={() => {}} />
+        </PhoneFrame>
+      );
+    }
+
+    function BlogDetailArtboard({ vp, dark }) {
+      return (
+        <PhoneFrame dark={dark} vp={vp} label="04b Blog · Detail" bottomNav={<MobileBottomNav active="blog" onSelect={() => {}} />}>
+          <MobileBlogDetail post={BLOG_POSTS[0]} onBack={() => {}} />
+        </PhoneFrame>
+      );
+    }
+
+    function MeArtboard({ vp, dark }) {
+      return (
+        <PhoneFrame dark={dark} vp={vp} label="05 Me" bottomNav={<MobileBottomNav active="me" onSelect={() => {}} />}>
+          <MobileHeader title="마이" />
+          <MobileMe />
+        </PhoneFrame>
+      );
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // App
+    // ─────────────────────────────────────────────────────────
+    function App() {
+      const [t, setT] = useTweaks(TWEAK_DEFAULTS);
+      const vp = t.viewport ?? 'se';
+      const dark = !!t.dark;
+      const { w, h } = VIEWPORTS[vp];
+      // Add a bit of padding so the device shadow has room
+      const aw = w + 80;
+      const ah = h + 80;
+
+      // Help users compare both viewports for the home page (the highest-prio screen)
+      // by showing one extra "Home @ iPhone 14" artboard alongside.
+
+      return (
+        <React.Fragment>
+          <DesignCanvas>
+            <DCSection id="home" title="① 홈 피드 · /" subtitle="페이지 헤더 + AI 블로그 배너 + 카테고리 칩 + 트렌딩 캐러셀 + 콘텐츠 타입 segmented + 기사 1-col 행">
+              <DCArtboard id="home-primary" label={`주 시안 · ${VIEWPORTS[vp].label}`} width={aw} height={ah}>
+                <div style={{display:'grid', placeItems:'center', width:'100%', height:'100%'}}>
+                  <HomeArtboard t={t} vp={vp} dark={dark} />
+                </div>
+              </DCArtboard>
+              <DCArtboard id="home-p14" label="병행 · iPhone 14 · 390×844" width={390 + 80} height={844 + 80}>
+                <div style={{display:'grid', placeItems:'center', width:'100%', height:'100%'}}>
+                  <HomeArtboard t={t} vp="p14" dark={dark} />
+                </div>
+              </DCArtboard>
+            </DCSection>
+
+            <DCSection id="article" title="② 기사 상세 · /articles/[id]" subtitle="투명→솔리드 sticky 헤더 · 카테고리 그라데이션 히어로 · AI 요약 collapsible · 본문 prose · 키워드 wrap · 원문 FAB">
+              <DCArtboard id="article-primary" label={`주 시안 · ${VIEWPORTS[vp].label}`} width={aw} height={ah}>
+                <div style={{display:'grid', placeItems:'center', width:'100%', height:'100%'}}>
+                  <ArticleArtboard t={t} vp={vp} dark={dark} />
+                </div>
+              </DCArtboard>
+            </DCSection>
+
+            <DCSection id="analysis" title="③ 종목 분석 · /analysis" subtitle="관심종목 segmented + 종목 헤더 (가격·등락률 한 줄) + 기간 segmented + 캔들차트 + 뉴스 bottom-sheet + 3개 AI 시그널 카드">
+              <DCArtboard id="analysis-primary" label={`주 시안 · ${VIEWPORTS[vp].label}`} width={aw} height={ah}>
+                <div style={{display:'grid', placeItems:'center', width:'100%', height:'100%'}}>
+                  <AnalysisArtboard t={t} vp={vp} dark={dark} />
+                </div>
+              </DCArtboard>
+            </DCSection>
+
+            <DCSection id="blog" title="④ 블로그 · /blog · /blog/[trace_id]" subtitle="1-col 카드 (썸네일 + 2줄 제목 + 메타) + 상세 prose + 관련 클러스터 칩">
+              <DCArtboard id="blog-list" label={`목록 · ${VIEWPORTS[vp].label}`} width={aw} height={ah}>
+                <div style={{display:'grid', placeItems:'center', width:'100%', height:'100%'}}>
+                  <BlogListArtboard vp={vp} dark={dark} />
+                </div>
+              </DCArtboard>
+              <DCArtboard id="blog-detail" label={`상세 · ${VIEWPORTS[vp].label}`} width={aw} height={ah}>
+                <div style={{display:'grid', placeItems:'center', width:'100%', height:'100%'}}>
+                  <BlogDetailArtboard vp={vp} dark={dark} />
+                </div>
+              </DCArtboard>
+            </DCSection>
+
+            <DCSection id="me" title="⑤ 마이페이지 · /me" subtitle="계정 헤더 + 2×2 대시보드 + 관심종목 카드 리스트 (테이블 → 카드) + 결정 기록 + 포트폴리오 진입">
+              <DCArtboard id="me-primary" label={`주 시안 · ${VIEWPORTS[vp].label}`} width={aw} height={ah}>
+                <div style={{display:'grid', placeItems:'center', width:'100%', height:'100%'}}>
+                  <MeArtboard vp={vp} dark={dark} />
+                </div>
+              </DCArtboard>
+            </DCSection>
+
+            <DCPostIt top={-180} left={-220} rotate={-3}>
+              각 디바이스를 위·아래로 스와이프해서 전체 페이지를 확인해주세요.
+            </DCPostIt>
+            <DCPostIt top={-80} left={-220} rotate={2} width={210}>
+              Tweaks 패널에서 다크모드 · 뷰포트 · 홈 헤더 · AI 배너 · 요약 기본 상태 · CTA 위치를 전환할 수 있습니다.
+            </DCPostIt>
+          </DesignCanvas>
+
+          <TweaksPanel title="Tweaks · 모바일 시안" defaultOpen>
+            <TweakSection title="전역">
+              <TweakToggle label="다크모드" value={t.dark} onChange={(v) => setT('dark', v)} />
+              <TweakRadio
+                label="뷰포트"
+                value={t.viewport}
+                onChange={(v) => setT('viewport', v)}
+                options={[
+                  { value: 'se',  label: 'SE 375' },
+                  { value: 'p14', label: '14 · 390' },
+                ]}
+              />
+            </TweakSection>
+
+            <TweakSection title="① 홈">
+              <TweakRadio
+                label="페이지 헤더"
+                value={t.heroStyle}
+                onChange={(v) => setT('heroStyle', v)}
+                options={[
+                  { value: 'header',           label: '제목+카피' },
+                  { value: 'bannerless',       label: '제목만' },
+                  { value: 'minimal-trending', label: '미니' },
+                ]}
+              />
+              <TweakRadio
+                label="AI 블로그 배너"
+                value={t.bannerStyle}
+                onChange={(v) => setT('bannerStyle', v)}
+                options={[
+                  { value: 'inline',  label: 'inline 카드' },
+                  { value: 'compact', label: 'compact 칩' },
+                  { value: 'sticky',  label: '숨김' },
+                ]}
+              />
+            </TweakSection>
+
+            <TweakSection title="② 기사 상세">
+              <TweakRadio
+                label="AI 요약 기본 상태"
+                value={t.summaryDefault}
+                onChange={(v) => setT('summaryDefault', v)}
+                options={[
+                  { value: 'expanded',  label: '펼침' },
+                  { value: 'collapsed', label: '접힘' },
+                ]}
+              />
+              <TweakRadio
+                label="원문 보기 CTA"
+                value={t.ctaStyle}
+                onChange={(v) => setT('ctaStyle', v)}
+                options={[
+                  { value: 'fab',    label: 'floating' },
+                  { value: 'inline', label: 'inline' },
+                ]}
+              />
+            </TweakSection>
+
+            <TweakSection title="③ 종목 분석">
+              <TweakRadio
+                label="기간 선택"
+                value={t.periodStyle}
+                onChange={(v) => setT('periodStyle', v)}
+                options={[
+                  { value: 'segmented', label: 'segmented' },
+                  { value: 'wrap',      label: 'wrap 버튼' },
+                ]}
+              />
+            </TweakSection>
+          </TweaksPanel>
+        </React.Fragment>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

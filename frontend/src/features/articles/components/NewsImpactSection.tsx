@@ -246,8 +246,8 @@ function ImpactChart({ candles }: { candles: IntradayCandle[] }) {
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      preserveAspectRatio="xMidYMid meet"
-      className="block h-[240px] w-full min-w-[480px]"
+      preserveAspectRatio="none"
+      className="block h-[240px] w-full"
       role="img"
       aria-label="뉴스 임팩트 분봉 차트"
     >

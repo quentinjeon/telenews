@@ -48,26 +48,30 @@ export function BlogPostCard({ post }: Props) {
     : '—';
 
   return (
-    <Link href={`/blog/${post.trace_id}`} className="block group">
-      <Card className="h-full transition-all hover:ring-foreground/20 hover:-translate-y-0.5">
-        <CardContent className="space-y-3">
-          {/* 메타: 시간 + 카테고리 + 임팩트 */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+    <Link
+      href={`/blog/${post.trace_id}`}
+      className="group block active:translate-y-px"
+    >
+      <Card className="h-full transition-all hover:-translate-y-0.5 hover:ring-foreground/20">
+        {/* p-3 모바일 / p-6 데스크톱 (Card 기본) + space-y 압축 */}
+        <CardContent className="space-y-2 p-3 sm:space-y-3 sm:p-6">
+          {/* 메타: 시간 + 카테고리 + 임팩트 — 모바일 chip 폰트 압축 */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:gap-2 sm:text-xs">
             <span className="text-muted-foreground">{relTime}</span>
             {post.cluster_category && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-[11px] sm:text-xs">
                 {post.cluster_category}
               </Badge>
             )}
             {post.disclosure_type && (
-              <Badge variant="outline" className="text-xs">
+              <Badge variant="outline" className="text-[11px] sm:text-xs">
                 {post.disclosure_type}
               </Badge>
             )}
             {post.impact_direction && (
               <span
                 className={cn(
-                  'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium',
+                  'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium sm:text-xs',
                   IMPACT_COLOR[post.impact_direction],
                 )}
               >
@@ -76,21 +80,21 @@ export function BlogPostCard({ post }: Props) {
             )}
           </div>
 
-          {/* 제목 */}
-          <h3 className="text-base font-semibold leading-snug group-hover:text-primary transition-colors">
+          {/* 제목 — 모바일 15px (brand canon mobile) / 데스크톱 base */}
+          <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug transition-colors group-hover:text-primary sm:text-base">
             {title}
           </h3>
 
-          {/* excerpt */}
+          {/* excerpt — 모바일 작은 폰트 + 줄간격 */}
           {post.content_excerpt && (
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="line-clamp-2 text-[12px] leading-relaxed text-muted-foreground sm:line-clamp-none sm:text-sm">
               {truncate(post.content_excerpt, 140)}
             </p>
           )}
 
           {/* 푸터 메타 */}
           {(post.angle || post.est_value) && (
-            <div className="flex flex-wrap items-center gap-3 border-t pt-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-[11px] text-muted-foreground sm:gap-3 sm:text-xs">
               {post.angle && <span>앵글: {post.angle}</span>}
               {post.est_value && <span>예상값: {post.est_value}</span>}
             </div>

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] bg-background">
+    <div className="min-h-screen bg-background">
       {/* 블로그 전용 헤더 배너 */}
       <div className="border-b bg-muted/30">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
@@ -22,10 +22,10 @@ export default function BlogLayout({ children }: { children: React.ReactNode }) 
             </div>
           </Link>
           <Link
-            href="/"
+            href="/feed"
             className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
-            ← 뉴스 피드로
+            ← 사용자 피드 (legacy)
           </Link>
         </div>
       </div>

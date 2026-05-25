@@ -5,9 +5,11 @@ import { useArticleDetail } from '../hooks/useArticleDetail';
 import { useRecordArticleView } from '../hooks/useArticleList';
 import {
   CATEGORY_MAP,
+  CATEGORY_GRADIENT_MAP,
   SENTIMENT_MAP,
   CONTENT_TYPE_MAP,
   FALLBACK_CATEGORY_INFO,
+  FALLBACK_CATEGORY_GRADIENT,
   FALLBACK_SENTIMENT_INFO,
   FALLBACK_CONTENT_TYPE_INFO,
 } from '@/entities/article';
@@ -19,7 +21,16 @@ import { Button } from '@/components/ui/button';
 import { formatDate } from '@/shared/lib/dateUtils';
 import { contentToParagraphs } from '@/shared/lib/htmlUtils';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Eye, TrendingUp, Clock, Tag, ExternalLink, FileText } from 'lucide-react';
+import {
+  ArrowLeft,
+  Eye,
+  TrendingUp,
+  Clock,
+  Tag,
+  ExternalLink,
+  FileText,
+  ChevronRight,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { NewsImpactSection } from './NewsImpactSection';
@@ -44,6 +55,7 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
   const { data, isLoading, isError } = useArticleDetail(articleId);
   const article = data?.data;
   const [imgError, setImgError] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(true);
   const recordView = useRecordArticleView();
   const hasRecorded = useRef(false);
 
@@ -78,15 +90,21 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
   const categoryInfo = CATEGORY_MAP[article.category] ?? FALLBACK_CATEGORY_INFO;
   const sentimentInfo = SENTIMENT_MAP[article.sentiment] ?? FALLBACK_SENTIMENT_INFO;
   const contentTypeInfo = CONTENT_TYPE_MAP[article.contentType] ?? FALLBACK_CONTENT_TYPE_INFO;
+  const gradient = CATEGORY_GRADIENT_MAP[article.category] ?? FALLBACK_CATEGORY_GRADIENT;
   const hasThumbnail = article.thumbnailUrl && !imgError;
 
   return (
-    <article className="mx-auto max-w-3xl">
-      {/* 뒤로가기 */}
-      <Link href="/">
-        <Button variant="ghost" size="sm" className="mb-4">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          뉴스 목록
+    <article className="mx-auto min-w-0 max-w-3xl">
+      {/* 뒤로가기 — 모바일은 icon-only, 데스크톱은 텍스트 포함 */}
+      <Link href="/" className="mb-4 inline-flex">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-10 w-10 p-0 md:h-9 md:w-auto md:px-3"
+          aria-label="뉴스 목록으로"
+        >
+          <ArrowLeft className="h-4 w-4 md:mr-2" />
+          <span className="hidden md:inline">뉴스 목록</span>
         </Button>
       </Link>
 
@@ -114,160 +132,182 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
         )}
       </div>
 
-      {/* 제목 */}
-      <h1 className="mb-4 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+      {/* 제목 — 모바일 22px, 데스크톱 30px (brand canon v2 mobile spec) */}
+      <h1 className="mb-3 text-[22px] font-bold leading-tight tracking-tight sm:mb-4 sm:text-3xl">
         {article.title}
       </h1>
 
-      {/* 시간 정보 + 조회수 */}
-      <div className="mb-6 flex items-center gap-4 text-sm text-muted-foreground">
+      {/* 시간 정보 + 조회수 — 모바일 압축 (text-[11px] + 작은 아이콘) / 데스크톱 기존 (text-sm) */}
+      <div className="mb-4 flex items-center gap-3 text-[11px] text-muted-foreground sm:mb-6 sm:gap-4 sm:text-sm">
         <div className="flex items-center gap-1">
-          <Clock className="h-4 w-4" />
+          <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
           {formatDate(article.publishedAt)}
         </div>
         {article.viewCount > 0 && (
-          <div className="flex items-center gap-1">
-            <Eye className="h-4 w-4" />
+          <div className="flex items-center gap-1 tabular-nums">
+            <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
             {article.viewCount.toLocaleString()}회 열람
           </div>
         )}
-        <span>중요도 {Math.round(article.importanceScore * 100)}%</span>
+        <span className="tabular-nums">
+          중요도 {Math.round(article.importanceScore * 100)}%
+        </span>
       </div>
 
-      <Separator className="mb-6" />
+      <Separator className="mb-4 sm:mb-6" />
 
-      {/* 히어로 이미지 */}
-      {hasThumbnail && (
-        <div className="relative mb-6 w-full overflow-hidden rounded-xl" style={{ maxHeight: '400px' }}>
+      {/* 히어로 — 썸네일 있으면 썸네일, 없으면 카테고리 gradient (brand canon v2)
+          모바일 220px / 데스크톱 400px */}
+      {hasThumbnail ? (
+        <div className="relative mb-6 h-[220px] w-full overflow-hidden rounded-xl sm:h-[400px]">
           <Image
             src={article.thumbnailUrl!}
             alt={article.title || '뉴스 이미지'}
-            width={768}
-            height={400}
-            className="h-auto w-full rounded-xl object-cover"
+            fill
+            className="object-cover"
             sizes="(max-width: 768px) 100vw, 768px"
             onError={() => setImgError(true)}
             unoptimized
             priority
           />
         </div>
+      ) : (
+        <div
+          className={cn(
+            'mb-6 flex h-[220px] w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br sm:h-[280px]',
+            gradient,
+          )}
+          aria-hidden
+        >
+          <span className="text-6xl opacity-60">{categoryInfo.emoji}</span>
+        </div>
       )}
 
-      {/* AI 요약 */}
+      {/* AI 요약 — 모바일에선 toggle 가능 (기본 펼침), 데스크톱에선 항상 펼침 */}
       <Card className="mb-6 border-primary/20 bg-primary/5">
         <CardContent className="p-5">
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-primary">
+          {/* 모바일 collapsible 헤더 */}
+          <button
+            type="button"
+            onClick={() => setSummaryOpen((v) => !v)}
+            className="flex w-full items-center justify-between gap-2 text-left md:hidden"
+            aria-expanded={summaryOpen}
+            aria-controls="ai-summary-body"
+          >
+            <h2 className="flex items-center gap-2 text-sm font-bold text-primary">
+              🤖 AI 요약
+            </h2>
+            <ChevronRight
+              className={cn(
+                'h-4 w-4 text-primary transition-transform',
+                summaryOpen && 'rotate-90',
+              )}
+            />
+          </button>
+          {/* 데스크톱 정적 헤더 */}
+          <h2 className="mb-2 hidden items-center gap-2 text-sm font-bold text-primary md:flex">
             🤖 AI 요약
           </h2>
-          <p className="leading-relaxed text-foreground">{article.summary}</p>
+          <p
+            id="ai-summary-body"
+            className={cn(
+              'text-sm leading-[1.75] text-foreground sm:text-base sm:leading-relaxed',
+              !summaryOpen && 'hidden md:block',
+              summaryOpen && 'mt-2 md:mt-0',
+            )}
+          >
+            {article.summary}
+          </p>
         </CardContent>
       </Card>
 
-      {/* 공시 상세 정보 (DISCLOSURE 타입일 때) */}
+      {/* 공시 상세 정보 (DISCLOSURE 타입일 때)
+          모바일: dl/dt/dd inline row + 작은 폰트 / 데스크톱: 2-col grid */}
       {article.contentType === 'DISCLOSURE' && article.disclosureDetail && (
         <Card className="mb-6 border-amber-200 bg-amber-50/50">
-          <CardContent className="p-5">
+          <CardContent className="p-4 sm:p-5">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-amber-700">
               <FileText className="h-4 w-4" />
               공시 상세 정보
             </h2>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
               {article.disclosureDetail.disclosureType && (
-                <div>
-                  <span className="text-xs text-muted-foreground">공시 유형</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.disclosureType}</p>
-                </div>
+                <DetailField label="공시 유형" value={article.disclosureDetail.disclosureType} />
               )}
               {article.disclosureDetail.dartRceptNo && (
-                <div>
-                  <span className="text-xs text-muted-foreground">DART 접수번호</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.dartRceptNo}</p>
-                </div>
+                <DetailField label="DART 접수번호" value={article.disclosureDetail.dartRceptNo} />
               )}
               {article.disclosureDetail.filingDate && (
-                <div>
-                  <span className="text-xs text-muted-foreground">제출일자</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.filingDate}</p>
-                </div>
+                <DetailField label="제출일자" value={article.disclosureDetail.filingDate} />
               )}
               {article.disclosureDetail.reporterName && (
-                <div>
-                  <span className="text-xs text-muted-foreground">제출인</span>
-                  <p className="text-sm font-medium">{article.disclosureDetail.reporterName}</p>
-                </div>
+                <DetailField label="제출인" value={article.disclosureDetail.reporterName} />
               )}
               {(article.disclosureDetail.stockCode || article.disclosureDetail.stockName) && (
-                <div className="sm:col-span-2">
-                  <span className="text-xs text-muted-foreground">대상 종목</span>
-                  <p className="text-sm font-medium">
-                    {article.disclosureDetail.stockName ?? ''}
-                    {article.disclosureDetail.stockCode && (
-                      <span className="ml-1 text-muted-foreground">
-                        ({article.disclosureDetail.stockCode})
-                      </span>
-                    )}
-                  </p>
-                </div>
+                <DetailField
+                  label="대상 종목"
+                  fullWidth
+                  value={
+                    <>
+                      {article.disclosureDetail.stockName ?? ''}
+                      {article.disclosureDetail.stockCode && (
+                        <span className="ml-1 text-muted-foreground">
+                          ({article.disclosureDetail.stockCode})
+                        </span>
+                      )}
+                    </>
+                  }
+                />
               )}
-            </div>
+            </dl>
           </CardContent>
         </Card>
       )}
 
-      {/* 리서치 상세 정보 (RESEARCH 타입일 때) — handoff §4.1 followup-research-section */}
+      {/* 리서치 상세 정보 (RESEARCH 타입일 때) — handoff §4.1 followup-research-section
+          모바일: dl/dt/dd inline row / 데스크톱: 2-col grid */}
       {article.contentType === 'RESEARCH' && article.researchDetail && (
         <Card className="mb-6 border-purple-200 bg-purple-50/50">
-          <CardContent className="p-5">
+          <CardContent className="p-4 sm:p-5">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-purple-700">
               📊 리서치 상세 정보
             </h2>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
               {article.researchDetail.securitiesFirm && (
-                <div>
-                  <span className="text-xs text-muted-foreground">증권사</span>
-                  <p className="text-sm font-medium">{article.researchDetail.securitiesFirm}</p>
-                </div>
+                <DetailField label="증권사" value={article.researchDetail.securitiesFirm} />
               )}
               {article.researchDetail.analystName && (
-                <div>
-                  <span className="text-xs text-muted-foreground">애널리스트</span>
-                  <p className="text-sm font-medium">{article.researchDetail.analystName}</p>
-                </div>
+                <DetailField label="애널리스트" value={article.researchDetail.analystName} />
               )}
               {article.researchDetail.investmentOpinion && (
-                <div>
-                  <span className="text-xs text-muted-foreground">투자 의견</span>
-                  <p className="text-sm font-medium">{article.researchDetail.investmentOpinion}</p>
-                </div>
+                <DetailField label="투자 의견" value={article.researchDetail.investmentOpinion} />
               )}
               {article.researchDetail.targetPrice !== null && article.researchDetail.targetPrice !== undefined && (
-                <div>
-                  <span className="text-xs text-muted-foreground">목표가</span>
-                  <p className="text-sm font-medium">
-                    {article.researchDetail.targetPrice.toLocaleString()}원
-                  </p>
-                </div>
+                <DetailField
+                  label="목표가"
+                  value={`${article.researchDetail.targetPrice.toLocaleString()}원`}
+                />
               )}
               {article.researchDetail.reportDate && (
-                <div>
-                  <span className="text-xs text-muted-foreground">리포트 일자</span>
-                  <p className="text-sm font-medium">{article.researchDetail.reportDate}</p>
-                </div>
+                <DetailField label="리포트 일자" value={article.researchDetail.reportDate} />
               )}
               {(article.researchDetail.stockCode || article.researchDetail.stockName) && (
-                <div className="sm:col-span-2">
-                  <span className="text-xs text-muted-foreground">대상 종목</span>
-                  <p className="text-sm font-medium">
-                    {article.researchDetail.stockName ?? ''}
-                    {article.researchDetail.stockCode && (
-                      <span className="ml-1 text-muted-foreground">
-                        ({article.researchDetail.stockCode})
-                      </span>
-                    )}
-                  </p>
-                </div>
+                <DetailField
+                  label="대상 종목"
+                  fullWidth
+                  value={
+                    <>
+                      {article.researchDetail.stockName ?? ''}
+                      {article.researchDetail.stockCode && (
+                        <span className="ml-1 text-muted-foreground">
+                          ({article.researchDetail.stockCode})
+                        </span>
+                      )}
+                    </>
+                  }
+                />
               )}
-            </div>
+            </dl>
           </CardContent>
         </Card>
       )}
@@ -296,10 +336,10 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
         <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
           📝 원본 메시지
         </h3>
-        <div className="rounded-lg border bg-muted/30 p-5">
-          <div className="space-y-3 leading-relaxed text-foreground/90">
+        <div className="overflow-hidden rounded-lg border bg-muted/30 p-4 sm:p-5">
+          <div className="space-y-3 text-sm leading-[1.75] text-foreground/90 sm:text-base sm:leading-relaxed">
             {contentToParagraphs(article.originalContent).map((paragraph, idx) => (
-              <p key={idx} className="whitespace-pre-wrap">
+              <p key={idx} className="whitespace-pre-wrap break-words">
                 {paragraph}
               </p>
             ))}
@@ -310,9 +350,9 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
       {/* 뉴스 송출 시점 ± 분봉 임팩트 (종목 태그가 있을 때만 표시 — 백엔드가 stockTag 없으면 400) */}
       <NewsImpactSection articleId={articleId} windowMinutes={60} />
 
-      {/* 원문 보기 링크 */}
+      {/* 원문 보기 — 데스크톱 inline 링크 */}
       {article.originalUrl && (
-        <div className="mb-8">
+        <div className="mb-8 hidden md:block">
           <a
             href={article.originalUrl}
             target="_blank"
@@ -325,8 +365,8 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
         </div>
       )}
 
-      {/* 하단 네비 */}
-      <div className="flex justify-center pb-8">
+      {/* 하단 네비 — 데스크톱만 (모바일은 BottomNav 가 있어 중복) */}
+      <div className="hidden justify-center pb-8 md:flex">
         <Link href="/">
           <Button variant="outline">
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -334,9 +374,64 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
           </Button>
         </Link>
       </div>
+
+      {/* 원문 보기 FAB — 모바일 only, BottomNav 위에 floating */}
+      {article.originalUrl && (
+        <div
+          className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 md:hidden"
+          style={{
+            bottom:
+              'calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem)',
+          }}
+        >
+          <a
+            href={article.originalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-foreground shadow-lg ring-1 ring-foreground/10 active:translate-y-px"
+          >
+            <ExternalLink className="h-4 w-4" />
+            원문 기사 보기
+          </a>
+        </div>
+      )}
+
+      {/* FAB 와 본문 끝 사이 여유 — 모바일 only */}
+      <div className="h-20 md:hidden" aria-hidden />
     </article>
   );
 };
+
+/**
+ * 공시·리서치 상세 카드 안의 label-value 행.
+ * - 모바일: `flex items-baseline gap-2` — 라벨 좌측 (w-20), 값 우측 inline
+ * - 데스크톱(sm+): `block` — 라벨 위, 값 아래 (기존 패턴)
+ *
+ * Brand canon v2 mobile spec: tiny label (text-[11px]) + 작은 값 (text-xs) 모바일.
+ */
+function DetailField({
+  label,
+  value,
+  fullWidth,
+}: {
+  label: string;
+  value: React.ReactNode;
+  fullWidth?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex items-baseline gap-2 sm:block',
+        fullWidth && 'sm:col-span-2',
+      )}
+    >
+      <dt className="w-20 shrink-0 text-[11px] text-muted-foreground sm:w-auto sm:text-xs">
+        {label}
+      </dt>
+      <dd className="text-xs font-medium sm:text-sm">{value}</dd>
+    </div>
+  );
+}
 
 const ArticleDetailSkeleton = () => (
   <div className="mx-auto max-w-3xl">

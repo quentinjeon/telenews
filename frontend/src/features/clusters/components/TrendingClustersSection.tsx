@@ -115,8 +115,10 @@ export function TrendingClustersSection() {
 
       {!isLoading && clusters.length > 0 && (
         <>
-          {/* 모바일: 가로 스크롤 카루젤 */}
-          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:hidden">
+          {/* 모바일: 가로 스크롤 카루젤
+              -mx-3 / px-3 — 부모(app/page.tsx) 의 모바일 root padding `px-3` (12px) 과 정확히 매칭.
+              이전 -mx-4(16px) 였을 때 4px each side viewport 초과 → 페이지 가로 overflow 발생. */}
+          <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1 sm:hidden">
             {clusters.map((c) => (
               <div key={c.id} className="w-[72vw] shrink-0">
                 <TrendingClusterCard cluster={c} onClick={handleClick} compact />
