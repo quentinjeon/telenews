@@ -7,9 +7,9 @@
 -- ============================================================
 
 CREATE TABLE article_copyright_audit (
-    id                       BIGSERIAL PRIMARY KEY,
-    article_id               BIGINT      NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
-    channel_id               BIGINT      NOT NULL REFERENCES channels(id),
+    id                       BIGINT      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    article_id               BIGINT      NOT NULL,
+    channel_id               BIGINT      NOT NULL,
 
     -- 수집 시점의 정책 스냅샷
     policy_tier              VARCHAR(20) NOT NULL,
@@ -25,12 +25,13 @@ CREATE TABLE article_copyright_audit (
     -- 보존
     retention_expires_at     TIMESTAMP   NULL,
 
-    created_at               TIMESTAMP   NOT NULL DEFAULT NOW(),
+    created_at               TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    UNIQUE (article_id)
+    UNIQUE KEY uq_audit_article (article_id),
+    CONSTRAINT fk_audit_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
+    CONSTRAINT fk_audit_channel FOREIGN KEY (channel_id) REFERENCES channels(id)
 );
 
 CREATE INDEX idx_audit_channel ON article_copyright_audit (channel_id);
 CREATE INDEX idx_audit_tier ON article_copyright_audit (policy_tier);
-CREATE INDEX idx_audit_retention ON article_copyright_audit (retention_expires_at)
-    WHERE retention_expires_at IS NOT NULL;
+CREATE INDEX idx_audit_retention ON article_copyright_audit (retention_expires_at);
