@@ -5,8 +5,13 @@ import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ContentSource
 import com.telenews.domain.channel.Channel
+import com.telenews.domain.channel.ChannelLicensePolicy
 import com.telenews.domain.channel.ChannelRepository
+import com.telenews.domain.channel.LicenseTier
 import com.telenews.domain.channel.SourceType
+import com.telenews.application.scraper.service.CopyrightMarkerDetector
+import com.telenews.domain.article.ArticleCopyrightAudit
+import com.telenews.domain.article.ArticleCopyrightAuditRepository
 import com.telenews.domain.classification.ArticleTheme
 import com.telenews.domain.classification.ArticleThemeRepository
 import com.telenews.domain.classification.CategoryRuleRepository
@@ -36,6 +41,7 @@ class CollectRssFeedsUseCase(
     private val categoryRuleRepository: CategoryRuleRepository,
     private val articleThemeRepository: ArticleThemeRepository,
     private val themeRepository: ThemeRepository,
+    private val copyrightAuditRepository: ArticleCopyrightAuditRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -65,6 +71,7 @@ class CollectRssFeedsUseCase(
         forceCollect: Boolean = false,
     ): CollectionResult {
         val allActiveSources = channelRepository.findActiveBySourceType(SourceType.NEWS_OUTLET)
+            .filter { it.licensePolicy.allowsCollection() }
         val rssSources = if (forceCollect) {
             allActiveSources
         } else {
@@ -167,6 +174,11 @@ class CollectRssFeedsUseCase(
      */
     fun collectFromSource(source: Channel): SourceCollectionResult {
         val rssUrl = source.rssUrl ?: return SourceCollectionResult(0, 0)
+        val policy = source.licensePolicy
+        if (!policy.allowsCollection()) {
+            log.info("BLOCKED 정책 소스 스킵: ${source.name}")
+            return SourceCollectionResult(0, 0)
+        }
 
         val request = HttpRequest.newBuilder()
             .uri(URI.create(rssUrl))
@@ -226,14 +238,14 @@ class CollectRssFeedsUseCase(
             }
 
             // ── 전문 수집 전략 (HTTP I/O — 트랜잭션 밖) ─────────────────────
-            // 1순위: RSS content:encoded가 충분히 길면 그대로 사용
-            // 2순위: 원문 URL 웹 스크래핑
-            // 3순위: RSS description fallback
+            // 정책이 본문 저장을 허용하지 않으면 웹 스크래핑 자체를 스킵하여
+            // 불필요한 트래픽·법적 리스크를 줄인다.
             val rssDescription = item.description ?: ""
-            val (fullContent, contentSource) = resolveFullContent(
-                item = item,
-                rssDescription = rssDescription,
-            )
+            val (fullContent, contentSource) = if (policy.storesFullContent()) {
+                resolveFullContent(item = item, rssDescription = rssDescription)
+            } else {
+                null to ContentSource.RSS_FEED
+            }
 
             // DB 저장은 트랜잭션 내에서 처리
             val saveResult = saveArticleIfNew(
@@ -245,6 +257,7 @@ class CollectRssFeedsUseCase(
                 contentSource = contentSource,
                 author = item.author,
                 thumbnailUrl = item.thumbnailUrl,
+                policy = policy,
             )
             if (saveResult) collected++ else skipped++
         }
@@ -269,10 +282,17 @@ class CollectRssFeedsUseCase(
         contentSource: ContentSource,
         author: String?,
         thumbnailUrl: String?,
+        policy: ChannelLicensePolicy = ChannelLicensePolicy.DEFAULT,
     ): Boolean {
         if (articleRepository.existsByOriginalUrl(link)) {
             return false
         }
+
+        // 본문/이미지 내 저작권 마커 감지 → 정책 강등(downgrade) — Defense in Depth
+        val effectivePolicy = CopyrightMarkerDetector.downgradeIfNeeded(
+            policy = policy,
+            content = fullContent ?: rssDescription,
+        )
 
         val article = Article.createFromRss(
             channelId = channelId,
@@ -283,10 +303,28 @@ class CollectRssFeedsUseCase(
             originalUrl = link,
             author = author,
             thumbnailUrl = thumbnailUrl,
+            policy = effectivePolicy,
         )
 
         val saved = articleRepository.save(article)
         classifyArticleByRules(saved)
+
+        // 감사 로그 기록
+        saved.id?.let { articleId ->
+            val audit = ArticleCopyrightAudit.fromPolicy(
+                articleId = articleId,
+                channelId = channelId,
+                originalPolicy = policy,
+                effectivePolicy = effectivePolicy,
+                hadFullContent = !fullContent.isNullOrBlank(),
+                hadThumbnail = !thumbnailUrl.isNullOrBlank(),
+            )
+            try {
+                copyrightAuditRepository.save(audit)
+            } catch (e: Exception) {
+                log.warn("저작권 감사 로그 저장 실패 [id=$articleId]: ${e.message}")
+            }
+        }
         return true
     }
 

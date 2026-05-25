@@ -4,6 +4,7 @@ import com.telenews.application.channel.dto.ChannelResponse
 import com.telenews.application.channel.dto.CreateChannelCommand
 import com.telenews.application.channel.dto.CreateNewsOutletCommand
 import com.telenews.application.channel.dto.UpdateChannelCommand
+import com.telenews.application.channel.dto.UpdateLicensePolicyCommand
 import com.telenews.application.channel.usecase.ManageChannelUseCase
 import com.telenews.application.theme.dto.RssValidationResult
 import com.telenews.application.theme.dto.RssSampleItem
@@ -104,5 +105,19 @@ class ChannelController(
     fun deleteChannel(@PathVariable id: Long): ResponseEntity<ApiResponse<Nothing>> {
         manageChannelUseCase.deleteChannel(id)
         return ResponseEntity.noContent().build()
+    }
+
+    @Operation(
+        summary = "채널 저작권 라이선스 정책 변경",
+        description = "tier만 보내면 권장 옵션이 자동 적용되고, 세부 옵션을 함께 보내면 덮어쓴다. " +
+            "tier 값: OPEN | STANDARD | AI_RESTRICTED | HEADLINE_ONLY | BLOCKED",
+    )
+    @PutMapping("/{id}/license-policy")
+    fun updateLicensePolicy(
+        @PathVariable id: Long,
+        @RequestBody command: UpdateLicensePolicyCommand,
+    ): ResponseEntity<ApiResponse<ChannelResponse>> {
+        val result = manageChannelUseCase.updateLicensePolicy(id, command)
+        return ResponseEntity.ok(ApiResponse.success(result))
     }
 }

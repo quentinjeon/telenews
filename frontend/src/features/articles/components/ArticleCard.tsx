@@ -21,7 +21,7 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { timeAgo } from '@/shared/lib/dateUtils';
 import { cn } from '@/lib/utils';
-import { TrendingUp, TrendingDown, Minus, Clock, Eye, Zap } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Clock, Eye, Zap, ExternalLink } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -36,11 +36,14 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
   const gradient = CATEGORY_GRADIENT_MAP[article.category] ?? FALLBACK_CATEGORY_GRADIENT;
   const [imgError, setImgError] = useState(false);
 
-  const hasThumbnail = article.thumbnailUrl && !imgError;
+  // HEADLINE_ONLY: 상세 페이지 진입 금지, 클릭 시 원문 새 탭
+  // BLOCKED: 노출되지 않아야 하지만, 혹시 노출되면 외부 링크만
+  const tier = article.sourceLicenseTier ?? 'STANDARD';
+  const externalOnly = (tier === 'HEADLINE_ONLY' || tier === 'BLOCKED') && !!article.originalUrl;
+  const hasThumbnail = article.thumbnailUrl && !imgError && !externalOnly;
 
-  return (
-    <Link href={`/articles/${article.id}`}>
-      <Card className="group cursor-pointer overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5">
+  const cardContent = (
+    <Card className="group cursor-pointer overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5">
         {/* 썸네일 이미지 영역 */}
         <div className="relative h-48 w-full overflow-hidden">
           {hasThumbnail ? (
@@ -52,6 +55,7 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               onError={() => setImgError(true)}
               unoptimized
+              referrerPolicy="origin"
             />
           ) : (
             <div
@@ -108,10 +112,27 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
             {article.title}
           </h3>
 
-          {/* 요약 */}
-          <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-            {article.summary}
-          </p>
+          {/* 요약 — HEADLINE_ONLY는 본문 노출 안 함 */}
+          {!externalOnly && (
+            <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              {article.summary}
+            </p>
+          )}
+
+          {/* 출처 + 원문 보기 (AI_RESTRICTED / HEADLINE_ONLY 강조) */}
+          {article.sourceName && (tier === 'AI_RESTRICTED' || externalOnly) && (
+            <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+              <span>출처: {article.sourceName}</span>
+              {article.originalUrl && (
+                <>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-0.5 font-medium text-primary">
+                    원문 보기 <ExternalLink className="h-3 w-3" />
+                  </span>
+                </>
+              )}
+            </p>
+          )}
 
           {/* 키워드 태그 */}
           {article.keywords.length > 0 && (
@@ -156,8 +177,21 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
           </div>
         </CardFooter>
       </Card>
-    </Link>
   );
+
+  if (externalOnly) {
+    return (
+      <a
+        href={article.originalUrl ?? '#'}
+        target="_blank"
+        rel="noopener noreferrer"
+        referrerPolicy="origin"
+      >
+        {cardContent}
+      </a>
+    );
+  }
+  return <Link href={`/articles/${article.id}`}>{cardContent}</Link>;
 };
 
 /**

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Channel, ChannelSourceType } from '@/entities/channel';
-import { CHANNEL_SOURCE_TYPE_MAP } from '@/entities/channel';
+import { CHANNEL_SOURCE_TYPE_MAP, LICENSE_TIER_INFO } from '@/entities/channel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,10 +21,12 @@ import {
   Rss,
   ExternalLink,
   Tag,
+  Shield,
 } from 'lucide-react';
 import { EmptyState } from '@/shared/components/common/EmptyState';
 import { useState } from 'react';
 import { ThemeAssignDialog } from './ThemeAssignDialog';
+import { LicensePolicyDialog } from './LicensePolicyDialog';
 
 interface ChannelTableProps {
   filterSourceType?: ChannelSourceType;
@@ -79,6 +81,7 @@ export const ChannelTable = ({ filterSourceType }: ChannelTableProps) => {
 const ChannelRow = ({ channel }: { channel: Channel }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showThemeDialog, setShowThemeDialog] = useState(false);
+  const [showLicenseDialog, setShowLicenseDialog] = useState(false);
   const activateMutation = useActivateChannel();
   const deactivateMutation = useDeactivateChannel();
   const deleteMutation = useDeleteChannel();
@@ -91,6 +94,8 @@ const ChannelRow = ({ channel }: { channel: Channel }) => {
     emoji: '📄',
   };
   const isTelegram = channel.sourceType === 'TELEGRAM';
+  const isNewsOutlet = channel.sourceType === 'NEWS_OUTLET';
+  const licenseInfo = LICENSE_TIER_INFO[channel.licensePolicy.tier];
 
   const handleToggle = () => {
     if (isActive) {
@@ -145,20 +150,28 @@ const ChannelRow = ({ channel }: { channel: Channel }) => {
                 {channel.description}
               </p>
             )}
-            {/* 테마 뱃지 */}
-            {themes.length > 0 && (
-              <div className="mt-1 flex flex-wrap gap-1">
-                {themes.map((theme) => (
-                  <Badge
-                    key={theme.id}
-                    variant="outline"
-                    className="text-xs px-1.5 py-0 h-4"
-                  >
-                    {theme.name}
-                  </Badge>
-                ))}
-              </div>
-            )}
+            {/* 테마 뱃지 + 라이선스 tier */}
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {isNewsOutlet && (
+                <Badge
+                  variant="outline"
+                  className={`h-4 px-1.5 py-0 text-xs ${licenseInfo.badgeClass}`}
+                  title={licenseInfo.description}
+                >
+                  <Shield className="mr-0.5 h-2.5 w-2.5" />
+                  {licenseInfo.label}
+                </Badge>
+              )}
+              {themes.map((theme) => (
+                <Badge
+                  key={theme.id}
+                  variant="outline"
+                  className="h-4 px-1.5 py-0 text-xs"
+                >
+                  {theme.name}
+                </Badge>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -186,6 +199,18 @@ const ChannelRow = ({ channel }: { channel: Channel }) => {
 
         {/* 관리 버튼 */}
         <div className="flex items-center gap-1">
+          {/* 저작권 정책 편집 (신문사만) */}
+          {isNewsOutlet && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowLicenseDialog(true)}
+              title="저작권 정책"
+            >
+              <Shield className="h-4 w-4 text-amber-600" />
+            </Button>
+          )}
+
           {/* 테마 할당 버튼 */}
           <Button
             variant="ghost"
@@ -244,6 +269,15 @@ const ChannelRow = ({ channel }: { channel: Channel }) => {
           sourceName={channel.name}
           open={showThemeDialog}
           onOpenChange={setShowThemeDialog}
+        />
+      )}
+
+      {/* 저작권 정책 다이얼로그 */}
+      {showLicenseDialog && (
+        <LicensePolicyDialog
+          channel={channel}
+          open={showLicenseDialog}
+          onOpenChange={setShowLicenseDialog}
         />
       )}
     </>

@@ -23,6 +23,11 @@ data class Channel(
     val lastScrapedAt: Instant? = null,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
+    /**
+     * 저작권 라이선스 정책. 수집/AI/노출 단계에서 자동 적용된다.
+     * 미지정 채널은 [ChannelLicensePolicy.DEFAULT] (STANDARD)로 처리.
+     */
+    val licensePolicy: ChannelLicensePolicy = ChannelLicensePolicy.DEFAULT,
 ) {
     /**
      * 채널 활성화
