@@ -126,6 +126,14 @@
   html {
     @apply font-sans;
   }
+
+  /* 모바일 가로 overflow safety net.
+     어떤 컴포넌트가 viewport 폭 초과해도 페이지가 가로로 늘어나지 않게.
+     brand canon v2 검증 체크리스트 §8: "모든 시안이 가로 스크롤 0" 강제. */
+  html, body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
 }
 
 @layer utilities {
@@ -140,5 +148,11 @@
   }
   .pb-bottom-nav {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }

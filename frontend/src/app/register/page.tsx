@@ -33,9 +33,13 @@ export default function RegisterPage() {
   const router = useRouter();
   const { isAuthenticated, setAuth } = useAuthStore();
 
+  // 회원가입 직후엔 온보딩으로 → 관심종목 5개 선택 → /me. 가입 흐름의
+  // "관심종목 5개 등록하고 시작하기" CTA 와 정합. 이미 로그인된 사람이
+  // /register 로 다시 진입하면 동일하게 온보딩으로 보내서 관심종목이
+  // 비어 있으면 보강할 기회를 준다.
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace('/me/watchlist');
+      router.replace('/onboarding');
     }
   }, [isAuthenticated, router]);
 
@@ -64,8 +68,8 @@ export default function RegisterPage() {
           role: response.data.role,
           userId: response.data.userId ?? null,
         });
-        toast.success('회원가입 완료');
-        router.push('/me/watchlist');
+        toast.success('회원가입 완료 · 관심종목 등록을 이어갑니다');
+        router.push('/onboarding');
       } else {
         toast.error(response.error?.message ?? '회원가입에 실패했습니다');
       }
@@ -88,7 +92,7 @@ export default function RegisterPage() {
           </div>
           <CardTitle className="text-2xl">회원가입</CardTitle>
           <CardDescription>
-            관심종목 · 포트폴리오 · 의사결정 기록 기능을 사용하려면 가입이 필요합니다.
+            가입 후 60초 안에 관심종목 5개를 선택하고 첫 Brief를 받게 됩니다.
           </CardDescription>
         </CardHeader>
         <CardContent>

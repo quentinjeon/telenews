@@ -29,6 +29,41 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Wedge IA 이전 — /why-moved/* 가 top-level 로 승격됐다. 기존 공유 링크
+  // (Telegram·X·문서 등)가 살아남도록 308(permanent)로 영구 이동.
+  async redirects() {
+    return [
+      { source: "/why-moved", destination: "/", permanent: true },
+      {
+        source: "/why-moved/preview",
+        destination: "/preview",
+        permanent: true,
+      },
+      {
+        source: "/why-moved/onboarding",
+        destination: "/onboarding",
+        permanent: true,
+      },
+      {
+        source: "/why-moved/b/:id",
+        destination: "/b/:id",
+        permanent: true,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow, noarchive, nosnippet, noimageindex",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -33,18 +33,35 @@
 
 | 항목 | 상태 | 비고 |
 |---|---|---|
-| Brand canon (README + tokens CSS) | ✅ | 번들 v1 |
-| UI Kit (Public Feed) | ✅ Header, Sidebar, ArticleCard, ArticleDetail, TrendingSection JSX | `bundles/.../project/ui_kits/public_feed/` |
-| Preview 카드 (26개) | ✅ 색·타입·간격·컴포넌트 상태 | `bundles/.../project/preview/*.html` |
+| Brand canon (README + tokens CSS) | ✅ | 번들 v2 |
+| UI Kit (Public Feed) | ✅ Header, Sidebar, ArticleCard, ArticleDetail, FeedPage, LoginPage, AnalysisPanel, TrendingSection JSX | v2 `project/ui_kits/public_feed/` |
+| UI Kit (Mobile) — 신규 ★ | ✅ MobileHeader, MobileBottomNav (4탭), MobileSegmentedControl, MobileBottomSheet, MobileHome, MobileArticleDetail, MobileAnalysis, MobileBlog, MobileMe | v2 `project/ui_kits/mobile/` |
+| UI Kit (Admin) | ✅ AdminShell, AdminDashboard, CurationQueue, ClusterCuration, ContentsWizard | v2 `project/ui_kits/admin/` |
+| Preview 카드 | ✅ 30+ 카드 (Mobile 카테고리 5개 신규 포함) | v2 `project/preview/*.html` |
 | 로고 SVG | ✅ frontend 반영 완료 | `frontend/public/brand/logo.svg`, `logo-mark.svg` |
 | 디자인 토큰 (production) | ✅ `frontend/src/app/globals.css` 와 번들 `colors_and_type.css` 가 일치 | — |
 | 모바일 최적화 PRD | ✅ 작성 완료 | `Docs/prd/20260524-mobile-optimization-prd.md` |
-| Admin UI Kit | ❌ 번들에 누락 (README 의 index 에는 언급되나 파일 없음) | 다음 번들에서 보완 필요 |
+| 모바일 재디자인 brief | ✅ claude.ai/design 에 넘긴 brief — v2 번들 결과물의 원천 | `Docs/prd/20260524-mobile-redesign-brief-for-claude-design.md` |
 | 다크모드 시각 점검 | ❌ 미실시 | PRD M8 (QA) 단계 |
 
 ---
 
 ## 4. 받은 번들 기록
+
+### 4.2 `bundles/2026-05-24-telenews-design-system-v2/` (v2 — Mobile UI kit + Admin UI kit)
+- **출처**: `https://api.anthropic.com/v1/design/h/h5letlLtEgUTiigd3GmbOw`
+- **다운로드 시각**: 2026-05-24
+- **번들 크기**: 198KB gzip / 640KB extracted
+- **brief 원본**: 같은 번들의 `project/uploads/20260524-mobile-redesign-brief-for-claude-design.md` (reverse import)
+- **포함** (v1 대비 추가/변경):
+  - Mobile UI kit 신규 — Home/Article/Analysis/Blog/Me 5개 페이지 + shared chrome
+  - `mobile/index.html` — iOS frame + design canvas + tweaks 패널 (다크모드/뷰포트/배너/요약 토글)
+  - Admin UI kit 신규 — Dashboard, CurationQueue, ClusterCuration, ContentsWizard
+  - Public feed UI kit 확장 — FeedPage, LoginPage, AnalysisPanel 추가
+  - Preview cards 5개 신규 — mobile_home/article/analysis/blog/me.html
+  - `SKILL.md` 신규 — Claude Code skill 형식
+  - `screenshots/` 폴더 — 디자인 캔버스 스크린샷
+- **brand canon (README) 변경**: 거의 없음. v1 의 단일 출처 콘텐츠가 그대로 유지되면서 §INDEX 등에 신규 UI kit 항목 추가됨.
 
 ### 4.1 `bundles/2026-05-24-telenews-design-system/` (v1 — 완본)
 - **출처**: `https://api.anthropic.com/v1/design/h/jzS2qyE8gzpzakhNenetdQ`

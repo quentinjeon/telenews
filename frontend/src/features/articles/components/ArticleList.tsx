@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { ArticleCard } from './ArticleCard';
 import { ArticleCardSkeleton } from './ArticleCardSkeleton';
+import { MobileArticleRow } from './MobileArticleRow';
 import { useArticleInfiniteList } from '../hooks/useArticleList';
 import { useArticleSearch } from '../hooks/useArticleList';
 import { useArticleFilterStore } from '../stores/articleFilterStore';
@@ -65,11 +66,22 @@ export const ArticleList = () => {
     }
 
     return (
-      <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-        {articles.map((article: Article) => (
-          <ArticleCard key={article.id} article={article} />
-        ))}
-      </div>
+      <>
+        {/* 모바일: 1-col row */}
+        <ul className="flex flex-col gap-3 md:hidden">
+          {articles.map((article: Article) => (
+            <li key={article.id}>
+              <MobileArticleRow article={article} />
+            </li>
+          ))}
+        </ul>
+        {/* 데스크톱(md+): 카드 그리드 */}
+        <div className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-3">
+          {articles.map((article: Article) => (
+            <ArticleCard key={article.id} article={article} />
+          ))}
+        </div>
+      </>
     );
   }
 
@@ -116,7 +128,16 @@ export const ArticleList = () => {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+      {/* 모바일: 1-col row */}
+      <ul className="flex flex-col gap-3 md:hidden">
+        {articles.map((article: Article) => (
+          <li key={article.id}>
+            <MobileArticleRow article={article} />
+          </li>
+        ))}
+      </ul>
+      {/* 데스크톱(md+): 카드 그리드 */}
+      <div className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-3">
         {articles.map((article: Article) => (
           <ArticleCard key={article.id} article={article} />
         ))}

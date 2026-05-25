@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko" suppressHydrationWarning>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TeleNews — 관리자 대시보드</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../../colors_and_type.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: ["class"],
+      theme: {
+        container: { center: true, padding: "1rem", screens: { "2xl": "1400px" } },
+        extend: {
+          colors: {
+            border: "var(--border)",
+            input: "var(--input)",
+            ring: "var(--ring)",
+            background: "var(--background)",
+            foreground: "var(--foreground)",
+            primary: { DEFAULT: "var(--primary)", foreground: "var(--primary-foreground)" },
+            secondary: { DEFAULT: "var(--secondary)", foreground: "var(--secondary-foreground)" },
+            destructive: { DEFAULT: "var(--destructive)", foreground: "var(--primary-foreground)" },
+            muted: { DEFAULT: "var(--muted)", foreground: "var(--muted-foreground)" },
+            accent: { DEFAULT: "var(--accent)", foreground: "var(--accent-foreground)" },
+            popover: { DEFAULT: "var(--popover)", foreground: "var(--popover-foreground)" },
+            card: { DEFAULT: "var(--card)", foreground: "var(--card-foreground)" },
+            sidebar: "var(--sidebar)",
+          },
+          borderRadius: { lg: "10px", md: "8px", sm: "6px", xl: "14px", "2xl": "18px", "4xl": "26px" },
+          fontFamily: {
+            sans: ["Geist", "ui-sans-serif", "system-ui", "Apple SD Gothic Neo", "Noto Sans KR", "sans-serif"],
+            mono: ["Geist Mono", "ui-monospace", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { font-family: "Geist", ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    body { background: var(--background); color: var(--foreground); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../_shared/lucide.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../_shared/data.jsx"></script>
+  <!-- Re-use public_feed/ArticleCard.jsx so Badge is registered globally -->
+  <script type="text/babel" data-presets="env,react" src="../public_feed/ArticleCard.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react" src="AdminShell.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="AdminDashboard.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="CurationQueue.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="ClusterCuration.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="ContentsWizard.jsx"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="env,react">
+    function AdminApp() {
+      const [active, setActive] = React.useState("dashboard");
+      return (
+        <AdminShell active={active} onNavigate={setActive}>
+          {active === "dashboard"     && <AdminDashboard />}
+          {active === "curation"      && <CurationQueue />}
+          {active === "clusters"      && <ClusterCuration />}
+          {active === "contents"      && <ContentsWizard />}
+          {!["dashboard","curation","clusters","contents"].includes(active) && (
+            <PlaceholderPage active={active} />
+          )}
+        </AdminShell>
+      );
+    }
+
+    function PlaceholderPage({ active }) {
+      const titles = {
+        channels:       "소스 · 테마 관리",
+        feed:           "피드 관리",
+        classification: "분류 규칙",
+        anchors:        "AI 분류 anchor",
+        dart:           "DART 공시",
+        prompts:        "프롬프트 관리",
+      };
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">{titles[active] ?? active}</h1>
+            <p className="mt-1 text-muted-foreground">이 페이지는 이 UI 키트의 다른 화면에서 디자인 언어를 가져갑니다. 코드베이스의 같은 경로를 참고하세요.</p>
+          </div>
+          <div className="rounded-xl border-2 border-dashed border-border bg-card p-12 text-center">
+            <LucideIcon name="Settings" size={24} className="mx-auto mb-2 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              본 키트에는 <strong className="text-foreground">{titles[active] ?? active}</strong> 화면이 포함되지 않았습니다.
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              <span className="font-mono">frontend/src/app/(admin)/dashboard/{active}/page.tsx</span>
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<AdminApp />);
+  </script>
+</body>
+</html>

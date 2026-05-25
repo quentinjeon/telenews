@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Chart ramp</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 18px; font-family: var(--font-sans); }
+  .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sw  { aspect-ratio: 1.3 / 1; border-radius: var(--radius-lg); padding: 10px; color:#fff;
+         display: flex; flex-direction: column; justify-content: space-between;
+         box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent); }
+  .sw .l1 { font-size: 11.5px; font-weight: 600; }
+  .sw .l2 { font-family: var(--font-mono); font-size: 9.5px; opacity: 0.85; }
+  .legend { margin-top: 10px; font-size: 11.5px; color: var(--muted-foreground); }
+</style></head>
+<body>
+  <div class="row">
+    <div class="sw" style="background: var(--chart-1)"><div class="l1">chart-1</div><div class="l2">0.809 / 251°</div></div>
+    <div class="sw" style="background: var(--chart-2)"><div class="l1">chart-2</div><div class="l2">0.623 / 260°</div></div>
+    <div class="sw" style="background: var(--chart-3)"><div class="l1">chart-3</div><div class="l2">0.546 / 263°</div></div>
+    <div class="sw" style="background: var(--chart-4)"><div class="l1">chart-4</div><div class="l2">0.488 / 264°</div></div>
+    <div class="sw" style="background: var(--chart-5)"><div class="l1">chart-5</div><div class="l2">0.424 / 266°</div></div>
+  </div>
+  <p class="legend">Reserved for data visualization — sky → indigo ramp, never used on UI chrome.</p>
+</body></html>

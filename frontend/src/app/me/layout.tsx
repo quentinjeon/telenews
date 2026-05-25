@@ -3,16 +3,43 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ListChecks, History, LogOut, Loader2, Briefcase } from 'lucide-react';
+import {
+  ListChecks,
+  History,
+  LogOut,
+  Loader2,
+  Briefcase,
+  Inbox,
+  Sunrise,
+  Target,
+  BookOpen,
+  Settings,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { useLogout } from '@/features/auth/hooks/useAuth';
 
+// /me nav.
+//
+//   "Live"   — 이미 동작하는 페이지 (Brief 인박스 · 관심종목)
+//   "Soon"   — 다른 개발자가 구현 중인 F2/F3/F4 슬롯 (Coming soon stub)
+//   "기타"   — Stage 4에 정리 예정 (portfolio · decisions)
+//
+// IA 슬롯을 미리 잡아두어야 사이드바 링크가 깨지지 않고, 백엔드 붙는 순서에
+// 맞춰 stub 페이지를 실제 구현으로 교체하기만 하면 됨. PRD §14.1 매핑.
 const meNavItems = [
-  { href: '/me/watchlist', label: '관심종목', icon: ListChecks },
-  { href: '/me/portfolio', label: '포트폴리오', icon: Briefcase },
-  { href: '/me/decisions', label: '의사결정 이력', icon: History },
+  // Live
+  { href: '/me', label: '내 Brief', icon: Inbox, exact: true, group: 'live' },
+  { href: '/me/watchlist', label: '관심종목', icon: ListChecks, group: 'live' },
+  // Soon
+  { href: '/me/daily-digest', label: '일일 다이제스트', icon: Sunrise, group: 'soon' },
+  { href: '/me/thesis-report', label: '가설 트래커', icon: Target, group: 'soon' },
+  { href: '/me/diary', label: '다이어리', icon: BookOpen, group: 'soon' },
+  { href: '/me/settings', label: '알림 설정', icon: Settings, group: 'soon' },
+  // 기타 (Stage 4 정리 예정)
+  { href: '/me/portfolio', label: '포트폴리오', icon: Briefcase, group: 'misc' },
+  { href: '/me/decisions', label: '의사결정 이력', icon: History, group: 'misc' },
 ];
 
 export default function MeLayout({
@@ -74,23 +101,43 @@ export default function MeLayout({
             <p className="mt-1 font-bold text-sm">{username}</p>
           </div>
 
-          <nav className="flex flex-col gap-1">
-            {meNavItems.map(({ href, label, icon: Icon }) => {
-              const isActive = pathname?.startsWith(href);
+          <nav className="flex flex-col gap-1 overflow-y-auto">
+            {(['live', 'soon', 'misc'] as const).map((group) => {
+              const items = meNavItems.filter((i) => i.group === group);
+              if (items.length === 0) return null;
               return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={cn(
-                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                <div key={group} className="flex flex-col gap-1">
+                  {group !== 'live' && (
+                    <div className="mt-3 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {group === 'soon' ? 'Coming soon' : 'Stage 4 정리 예정'}
+                    </div>
                   )}
-                >
-                  <Icon className="h-4 w-4" />
-                  {label}
-                </Link>
+                  {items.map(({ href, label, icon: Icon, exact }) => {
+                    const isActive = exact
+                      ? pathname === href
+                      : pathname?.startsWith(href);
+                    return (
+                      <Link
+                        key={href}
+                        href={href}
+                        className={cn(
+                          'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                          isActive
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                        )}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span className="flex-1">{label}</span>
+                        {group === 'soon' && !isActive && (
+                          <span className="inline-flex h-4 items-center rounded border border-dashed border-border px-1 text-[9px] font-semibold uppercase tracking-wider">
+                            Soon
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
               );
             })}
           </nav>

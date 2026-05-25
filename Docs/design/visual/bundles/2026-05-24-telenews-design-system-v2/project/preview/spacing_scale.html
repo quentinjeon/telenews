@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Spacing scale</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 18px; font-family: var(--font-sans); }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  td { padding: 6px 4px; vertical-align: middle; }
+  .name { font-weight: 600; width: 80px; }
+  .px   { font-family: var(--font-mono); color: var(--muted-foreground); width: 60px; }
+  .bar  { background: var(--primary); height: 12px; border-radius: 2px; }
+  .note { color: var(--muted-foreground); font-size: 11.5px; width: 240px; }
+</style></head>
+<body>
+  <table>
+    <tr><td class="name">gap-1</td>     <td class="px">4px</td><td><div class="bar" style="width:4px"></div></td><td class="note">icon ↔ label inside button</td></tr>
+    <tr><td class="name">gap-1.5</td>   <td class="px">6px</td><td><div class="bar" style="width:6px"></div></td><td class="note">button internal gap</td></tr>
+    <tr><td class="name">gap-2</td>     <td class="px">8px</td><td><div class="bar" style="width:8px"></div></td><td class="note">badges in a row</td></tr>
+    <tr><td class="name">gap-3</td>     <td class="px">12px</td><td><div class="bar" style="width:12px"></div></td><td class="note">sidebar nav · status rows</td></tr>
+    <tr><td class="name">gap-4</td>     <td class="px">16px</td><td><div class="bar" style="width:16px"></div></td><td class="note">cards in grid · card internal</td></tr>
+    <tr><td class="name">gap-6</td>     <td class="px">24px</td><td><div class="bar" style="width:24px"></div></td><td class="note">major page sections</td></tr>
+    <tr><td class="name">gap-8</td>     <td class="px">32px</td><td><div class="bar" style="width:32px"></div></td><td class="note">dashboard section blocks</td></tr>
+  </table>
+</body></html>
