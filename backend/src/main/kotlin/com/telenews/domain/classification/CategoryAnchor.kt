@@ -26,39 +26,42 @@ data class CategoryAnchor(
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
 ) {
-
-    fun updateText(newText: String): CategoryAnchor = copy(
-        anchorText = newText,
-        anchorEmbedding = null,
-        embeddingStatus = EmbeddingStatus.PENDING,
-        embeddedAt = null,
-        updatedAt = Instant.now(),
-    )
+    fun updateText(newText: String): CategoryAnchor =
+        copy(
+            anchorText = newText,
+            anchorEmbedding = null,
+            embeddingStatus = EmbeddingStatus.PENDING,
+            embeddedAt = null,
+            updatedAt = Instant.now(),
+        )
 
     fun updateWeights(
         keyword: Double? = null,
         embedding: Double? = null,
         source: Double? = null,
         ai: Double? = null,
-    ): CategoryAnchor = copy(
-        keywordWeight = keyword ?: keywordWeight,
-        embeddingWeight = embedding ?: embeddingWeight,
-        sourceWeight = source ?: sourceWeight,
-        aiWeight = ai ?: aiWeight,
-        updatedAt = Instant.now(),
-    )
+    ): CategoryAnchor =
+        copy(
+            keywordWeight = keyword ?: keywordWeight,
+            embeddingWeight = embedding ?: embeddingWeight,
+            sourceWeight = source ?: sourceWeight,
+            aiWeight = ai ?: aiWeight,
+            updatedAt = Instant.now(),
+        )
 
-    fun applyEmbedding(vector: FloatArray): CategoryAnchor = copy(
-        anchorEmbedding = vector,
-        embeddingStatus = EmbeddingStatus.COMPLETED,
-        embeddedAt = Instant.now(),
-        updatedAt = Instant.now(),
-    )
+    fun applyEmbedding(vector: FloatArray): CategoryAnchor =
+        copy(
+            anchorEmbedding = vector,
+            embeddingStatus = EmbeddingStatus.COMPLETED,
+            embeddedAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
 
-    fun markFailed(): CategoryAnchor = copy(
-        embeddingStatus = EmbeddingStatus.FAILED,
-        updatedAt = Instant.now(),
-    )
+    fun markFailed(): CategoryAnchor =
+        copy(
+            embeddingStatus = EmbeddingStatus.FAILED,
+            updatedAt = Instant.now(),
+        )
 
     /** equals/hashCode를 FloatArray가 아닌 id+text 기준으로 */
     override fun equals(other: Any?): Boolean {
@@ -78,16 +81,15 @@ data class CategoryAnchor(
  * 분류 결정 주체
  */
 enum class ClassifiedBy {
-    NONE,            // 미분류
-    RULE,            // 기존 KEYWORD/SOURCE 규칙만으로 결정
-    EMBEDDING,       // 임베딩 점수가 결정적
-    HYBRID,          // 키워드 + 임베딩 결합으로 결정
-    AI,              // Tier 3 (GPT-4o-mini) 백업으로 결정
-    ADMIN_MANUAL,    // 관리자가 수동 보정
+    NONE, // 미분류
+    RULE, // 기존 KEYWORD/SOURCE 규칙만으로 결정
+    EMBEDDING, // 임베딩 점수가 결정적
+    HYBRID, // 키워드 + 임베딩 결합으로 결정
+    AI, // Tier 3 (GPT-4o-mini) 백업으로 결정
+    ADMIN_MANUAL, // 관리자가 수동 보정
     ;
 
     companion object {
-        fun fromString(value: String?): ClassifiedBy =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: NONE
+        fun fromString(value: String?): ClassifiedBy = entries.find { it.name.equals(value, ignoreCase = true) } ?: NONE
     }
 }

@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*
 class AdminSourceController(
     private val manageChannelUseCase: ManageChannelUseCase,
 ) {
-
     @Operation(summary = "전체 뉴스소스 목록")
     @GetMapping
     fun getAllSources(): ResponseEntity<ApiResponse<List<ChannelResponse>>> {
@@ -28,7 +27,9 @@ class AdminSourceController(
 
     @Operation(summary = "소스 타입별 목록")
     @GetMapping("/by-type")
-    fun getBySourceType(@RequestParam type: String): ResponseEntity<ApiResponse<List<ChannelResponse>>> {
+    fun getBySourceType(
+        @RequestParam type: String,
+    ): ResponseEntity<ApiResponse<List<ChannelResponse>>> {
         val sourceType = SourceType.fromString(type)
         val sources = manageChannelUseCase.getChannelsBySourceType(sourceType)
         return ResponseEntity.ok(ApiResponse.success(sources))
@@ -59,8 +60,9 @@ class AdminSourceController(
 
     @Operation(
         summary = "채널 저작권 정책 변경",
-        description = "tier만 지정하면 권장 옵션이 자동 적용되고, 세부 옵션을 함께 보내면 덮어쓴다. " +
-            "tier 값: OPEN | STANDARD | AI_RESTRICTED | HEADLINE_ONLY | BLOCKED",
+        description =
+            "tier만 지정하면 권장 옵션이 자동 적용되고, 세부 옵션을 함께 보내면 덮어쓴다. " +
+                "tier 값: OPEN | STANDARD | AI_RESTRICTED | HEADLINE_ONLY | BLOCKED",
     )
     @PutMapping("/{id}/license-policy")
     fun updateLicensePolicy(

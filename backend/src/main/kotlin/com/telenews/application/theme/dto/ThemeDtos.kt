@@ -19,18 +19,22 @@ data class ThemeResponse(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(theme: Theme, sourceCount: Int = 0): ThemeResponse = ThemeResponse(
-            id = theme.id ?: 0,
-            name = theme.name,
-            slug = theme.slug,
-            description = theme.description,
-            color = theme.color,
-            icon = theme.icon,
-            displayOrder = theme.displayOrder,
-            isActive = theme.isActive,
-            sourceCount = sourceCount,
-            createdAt = theme.createdAt,
-        )
+        fun from(
+            theme: Theme,
+            sourceCount: Int = 0,
+        ): ThemeResponse =
+            ThemeResponse(
+                id = theme.id ?: 0,
+                name = theme.name,
+                slug = theme.slug,
+                description = theme.description,
+                color = theme.color,
+                icon = theme.icon,
+                displayOrder = theme.displayOrder,
+                isActive = theme.isActive,
+                sourceCount = sourceCount,
+                createdAt = theme.createdAt,
+            )
     }
 }
 

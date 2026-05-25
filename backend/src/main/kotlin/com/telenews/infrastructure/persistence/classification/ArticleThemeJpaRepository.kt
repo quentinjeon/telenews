@@ -8,10 +8,21 @@ import org.springframework.data.jpa.repository.Query
  */
 interface ArticleThemeJpaRepository : JpaRepository<ArticleThemeEntity, Long> {
     fun findAllByArticleId(articleId: Long): List<ArticleThemeEntity>
+
     fun findAllByThemeId(themeId: Long): List<ArticleThemeEntity>
+
     fun deleteAllByArticleId(articleId: Long)
-    fun deleteAllByArticleIdAndTaggedBy(articleId: Long, taggedBy: String)
-    fun existsByArticleIdAndThemeId(articleId: Long, themeId: Long): Boolean
+
+    fun deleteAllByArticleIdAndTaggedBy(
+        articleId: Long,
+        taggedBy: String,
+    )
+
+    fun existsByArticleIdAndThemeId(
+        articleId: Long,
+        themeId: Long,
+    ): Boolean
+
     fun countByThemeId(themeId: Long): Long
 
     /** 유니크 기사 수: article_themes에 존재하는 기사 중 중복 제거한 수 */

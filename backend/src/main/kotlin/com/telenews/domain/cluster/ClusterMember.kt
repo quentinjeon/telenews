@@ -20,11 +20,12 @@ data class ClusterMember(
             articleId: Long,
             similarity: Double,
             isRepresentative: Boolean = false,
-        ): ClusterMember = ClusterMember(
-            clusterId = clusterId,
-            articleId = articleId,
-            similarity = similarity.coerceIn(0.0, 1.0),
-            isRepresentative = isRepresentative,
-        )
+        ): ClusterMember =
+            ClusterMember(
+                clusterId = clusterId,
+                articleId = articleId,
+                similarity = similarity.coerceIn(0.0, 1.0),
+                isRepresentative = isRepresentative,
+            )
     }
 }

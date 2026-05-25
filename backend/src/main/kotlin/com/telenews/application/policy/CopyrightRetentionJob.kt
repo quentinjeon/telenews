@@ -42,14 +42,15 @@ class CopyrightRetentionJob(
         for (audit in expired) {
             try {
                 val article = articleRepository.findById(audit.articleId) ?: continue
-                val maskedArticle = article.copy(
-                    originalContent = article.title,
-                    rssDescription = null,
-                    fullContent = null,
-                    thumbnailUrl = null,
-                    contentLength = article.title.length,
-                    updatedAt = now,
-                )
+                val maskedArticle =
+                    article.copy(
+                        originalContent = article.title,
+                        rssDescription = null,
+                        fullContent = null,
+                        thumbnailUrl = null,
+                        contentLength = article.title.length,
+                        updatedAt = now,
+                    )
                 articleRepository.save(maskedArticle)
                 auditRepository.deleteByArticleId(audit.articleId)
                 masked++

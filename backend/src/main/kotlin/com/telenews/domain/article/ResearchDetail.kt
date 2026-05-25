@@ -31,15 +31,16 @@ data class ResearchDetail(
             reportDate: LocalDate? = null,
             stockCode: String? = null,
             stockName: String? = null,
-        ): ResearchDetail = ResearchDetail(
-            articleId = articleId,
-            securitiesFirm = securitiesFirm,
-            analystName = analystName,
-            targetPrice = targetPrice,
-            investmentOpinion = investmentOpinion,
-            reportDate = reportDate,
-            stockCode = stockCode,
-            stockName = stockName,
-        )
+        ): ResearchDetail =
+            ResearchDetail(
+                articleId = articleId,
+                securitiesFirm = securitiesFirm,
+                analystName = analystName,
+                targetPrice = targetPrice,
+                investmentOpinion = investmentOpinion,
+                reportDate = reportDate,
+                stockCode = stockCode,
+                stockName = stockName,
+            )
     }
 }

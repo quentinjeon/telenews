@@ -32,7 +32,6 @@ class SecurityConfig(
     private val jwtAuthenticationEntryPoint: JwtAuthenticationEntryPoint,
     private val jwtAccessDeniedHandler: JwtAccessDeniedHandler,
 ) {
-
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 
@@ -46,11 +45,11 @@ class SecurityConfig(
                 exceptions.authenticationEntryPoint(jwtAuthenticationEntryPoint)
                 // 인증은 되었지만 권한 부족 → 403 Forbidden
                 exceptions.accessDeniedHandler(jwtAccessDeniedHandler)
-            }
-            .authorizeHttpRequests { auth ->
+            }.authorizeHttpRequests { auth ->
                 auth
                     // CORS preflight — 모든 OPTIONS 요청 허용 (브라우저 preflight)
-                    .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**")
+                    .permitAll()
                     // Swagger/OpenAPI 허용
                     .requestMatchers(
                         "/swagger-ui/**",
@@ -59,9 +58,11 @@ class SecurityConfig(
                         "/actuator/**",
                     ).permitAll()
                     // 인증 API — 공개
-                    .requestMatchers("/api/v1/auth/**").permitAll()
+                    .requestMatchers("/api/v1/auth/**")
+                    .permitAll()
                     // 공개 API — 뉴스 조회
-                    .requestMatchers("/api/v1/articles/**").permitAll()
+                    .requestMatchers("/api/v1/articles/**")
+                    .permitAll()
                     // 공개 API — 트렌딩 클러스터 조회
                     .requestMatchers(
                         org.springframework.http.HttpMethod.GET,
@@ -100,12 +101,14 @@ class SecurityConfig(
                         "/api/v1/channels/**",
                     ).hasRole("ADMIN")
                     // 관리자 API — 인증 필요
-                    .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                    .requestMatchers("/api/v1/admin/**")
+                    .hasRole("ADMIN")
                     // 사용자 개인화 API — 인증된 사용자 (USER 이상)
-                    .requestMatchers("/api/v1/users/me/**").authenticated()
-                    .anyRequest().authenticated()
-            }
-            .cors {}
+                    .requestMatchers("/api/v1/users/me/**")
+                    .authenticated()
+                    .anyRequest()
+                    .authenticated()
+            }.cors {}
             // JWT 필터 추가
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 

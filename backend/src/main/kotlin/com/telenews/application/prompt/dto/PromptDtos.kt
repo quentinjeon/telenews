@@ -16,15 +16,16 @@ data class PromptTemplateSummaryResponse(
     val lastModifiedBy: String,
 ) {
     companion object {
-        fun from(template: PromptTemplate) = PromptTemplateSummaryResponse(
-            templateKey = template.templateKey.name,
-            layer = template.layer.name,
-            outputFormat = template.outputFormat,
-            activeVersion = template.version,
-            systemPromptPreview = template.systemPromptPreview,
-            lastModifiedAt = template.updatedAt,
-            lastModifiedBy = template.createdBy,
-        )
+        fun from(template: PromptTemplate) =
+            PromptTemplateSummaryResponse(
+                templateKey = template.templateKey.name,
+                layer = template.layer.name,
+                outputFormat = template.outputFormat,
+                activeVersion = template.version,
+                systemPromptPreview = template.systemPromptPreview,
+                lastModifiedAt = template.updatedAt,
+                lastModifiedBy = template.createdBy,
+            )
     }
 }
 
@@ -43,20 +44,21 @@ data class PromptTemplateDetailResponse(
     val updatedAt: Instant,
 ) {
     companion object {
-        fun from(template: PromptTemplate) = PromptTemplateDetailResponse(
-            id = template.id,
-            templateKey = template.templateKey.name,
-            layer = template.layer.name,
-            outputFormat = template.outputFormat,
-            systemPrompt = template.systemPrompt,
-            userTemplate = template.userTemplate,
-            version = template.version,
-            isActive = template.isActive,
-            changeReason = template.changeReason,
-            createdBy = template.createdBy,
-            updatedAt = template.updatedAt,
-            createdAt = template.createdAt,
-        )
+        fun from(template: PromptTemplate) =
+            PromptTemplateDetailResponse(
+                id = template.id,
+                templateKey = template.templateKey.name,
+                layer = template.layer.name,
+                outputFormat = template.outputFormat,
+                systemPrompt = template.systemPrompt,
+                userTemplate = template.userTemplate,
+                version = template.version,
+                isActive = template.isActive,
+                changeReason = template.changeReason,
+                createdBy = template.createdBy,
+                updatedAt = template.updatedAt,
+                createdAt = template.createdAt,
+            )
     }
 }
 
@@ -99,19 +101,20 @@ data class DryRunLogResponse(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(log: PromptDryRunLog) = DryRunLogResponse(
-            id = log.id!!,
-            templateKey = log.templateKey.name,
-            inputSummary = log.inputSummary,
-            outputResult = log.outputResult,
-            isSuccess = log.isSuccess,
-            errorMessage = log.errorMessage,
-            durationMs = log.durationMs,
-            promptTokens = log.promptTokens,
-            completionTokens = log.completionTokens,
-            createdBy = log.createdBy,
-            createdAt = log.createdAt,
-        )
+        fun from(log: PromptDryRunLog) =
+            DryRunLogResponse(
+                id = log.id!!,
+                templateKey = log.templateKey.name,
+                inputSummary = log.inputSummary,
+                outputResult = log.outputResult,
+                isSuccess = log.isSuccess,
+                errorMessage = log.errorMessage,
+                durationMs = log.durationMs,
+                promptTokens = log.promptTokens,
+                completionTokens = log.completionTokens,
+                createdBy = log.createdBy,
+                createdAt = log.createdAt,
+            )
     }
 }
 

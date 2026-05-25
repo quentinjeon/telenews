@@ -74,10 +74,11 @@ data class GeneratedContent(
         )
     }
 
-    fun softDelete(): GeneratedContent = copy(
-        deletedAt = Instant.now(),
-        updatedAt = Instant.now(),
-    )
+    fun softDelete(): GeneratedContent =
+        copy(
+            deletedAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
 
     companion object {
         fun create(
@@ -86,12 +87,13 @@ data class GeneratedContent(
             contentBody: String,
             contentMeta: Map<String, Any>? = null,
             qualityScore: Double? = null,
-        ): GeneratedContent = GeneratedContent(
-            jobId = jobId,
-            outputFormat = outputFormat,
-            contentBody = contentBody,
-            contentMeta = contentMeta,
-            qualityScore = qualityScore?.coerceIn(0.0, 1.0),
-        )
+        ): GeneratedContent =
+            GeneratedContent(
+                jobId = jobId,
+                outputFormat = outputFormat,
+                contentBody = contentBody,
+                contentMeta = contentMeta,
+                qualityScore = qualityScore?.coerceIn(0.0, 1.0),
+            )
     }
 }

@@ -19,7 +19,10 @@ data class UserPortfolio(
     /**
      * 매수 시 수량/평균가 업데이트
      */
-    fun addPosition(addQuantity: Int, buyPrice: Long): UserPortfolio {
+    fun addPosition(
+        addQuantity: Int,
+        buyPrice: Long,
+    ): UserPortfolio {
         val totalCost = (quantity.toLong() * avgBuyPrice) + (addQuantity.toLong() * buyPrice)
         val newQuantity = quantity + addQuantity
         val newAvgPrice = if (newQuantity > 0) totalCost / newQuantity else 0

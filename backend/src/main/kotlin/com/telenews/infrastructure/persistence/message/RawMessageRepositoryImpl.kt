@@ -12,23 +12,20 @@ import org.springframework.stereotype.Component
 class RawMessageRepositoryImpl(
     private val jpaRepository: RawMessageJpaRepository,
 ) : RawMessageRepository {
-
-    override fun findById(id: Long): RawMessage? =
-        jpaRepository.findByIdOrNull(id)?.toDomain()
+    override fun findById(id: Long): RawMessage? = jpaRepository.findByIdOrNull(id)?.toDomain()
 
     override fun findByChannelIdAndTelegramMessageId(
         channelId: Long,
         telegramMessageId: Long,
-    ): RawMessage? =
-        jpaRepository.findByChannelIdAndTelegramMessageId(channelId, telegramMessageId)?.toDomain()
+    ): RawMessage? = jpaRepository.findByChannelIdAndTelegramMessageId(channelId, telegramMessageId)?.toDomain()
 
     override fun findUnprocessed(limit: Int): List<RawMessage> =
-        jpaRepository.findAllByProcessedFalseOrderBySentAtAsc()
+        jpaRepository
+            .findAllByProcessedFalseOrderBySentAtAsc()
             .take(limit)
             .map { it.toDomain() }
 
-    override fun findByChannelId(channelId: Long): List<RawMessage> =
-        jpaRepository.findAllByChannelId(channelId).map { it.toDomain() }
+    override fun findByChannelId(channelId: Long): List<RawMessage> = jpaRepository.findAllByChannelId(channelId).map { it.toDomain() }
 
     override fun save(message: RawMessage): RawMessage {
         val entity = RawMessageEntity.fromDomain(message)
@@ -36,12 +33,12 @@ class RawMessageRepositoryImpl(
     }
 
     override fun saveAll(messages: List<RawMessage>): List<RawMessage> =
-        jpaRepository.saveAll(messages.map { RawMessageEntity.fromDomain(it) })
+        jpaRepository
+            .saveAll(messages.map { RawMessageEntity.fromDomain(it) })
             .map { it.toDomain() }
 
     override fun existsByChannelIdAndTelegramMessageId(
         channelId: Long,
         telegramMessageId: Long,
-    ): Boolean =
-        jpaRepository.existsByChannelIdAndTelegramMessageId(channelId, telegramMessageId)
+    ): Boolean = jpaRepository.existsByChannelIdAndTelegramMessageId(channelId, telegramMessageId)
 }

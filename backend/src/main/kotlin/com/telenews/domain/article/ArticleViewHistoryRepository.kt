@@ -4,8 +4,13 @@ package com.telenews.domain.article
  * 기사 열람 히스토리 Repository 포트
  */
 interface ArticleViewHistoryRepository {
-    fun findByArticleIdAndViewerId(articleId: Long, viewerId: String): ArticleViewHistory?
+    fun findByArticleIdAndViewerId(
+        articleId: Long,
+        viewerId: String,
+    ): ArticleViewHistory?
+
     fun save(history: ArticleViewHistory): ArticleViewHistory
+
     fun countByArticleId(articleId: Long): Long
 
     /** 인기 기사 Top N 조회 (조회수 기준) */

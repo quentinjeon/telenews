@@ -40,12 +40,13 @@ data class RawMessage(
             content: String,
             mediaUrl: String? = null,
             sentAt: Instant,
-        ): RawMessage = RawMessage(
-            channelId = channelId,
-            telegramMessageId = telegramMessageId,
-            content = content.trim(),
-            mediaUrl = mediaUrl,
-            sentAt = sentAt,
-        )
+        ): RawMessage =
+            RawMessage(
+                channelId = channelId,
+                telegramMessageId = telegramMessageId,
+                content = content.trim(),
+                mediaUrl = mediaUrl,
+                sentAt = sentAt,
+            )
     }
 }

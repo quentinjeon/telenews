@@ -24,7 +24,6 @@ import java.time.temporal.ChronoUnit
 class GetClusterAnalyticsUseCase(
     private val clusterJpaRepository: ArticleClusterJpaRepository,
 ) {
-
     /**
      * 핵심 KPI + 상태 분포 + 멤버 분포 한 번에 반환.
      *
@@ -37,11 +36,12 @@ class GetClusterAnalyticsUseCase(
         val statusMap: Map<ClusterStatus, Long> = statusRows.associate { it.getStatus() to it.getCnt() }
         val totalAll = statusMap.values.sum()
 
-        val activeStatuses = setOf(
-            ClusterStatus.PENDING_REVIEW,
-            ClusterStatus.AUTO_PUBLISHED,
-            ClusterStatus.PUBLISHED,
-        )
+        val activeStatuses =
+            setOf(
+                ClusterStatus.PENDING_REVIEW,
+                ClusterStatus.AUTO_PUBLISHED,
+                ClusterStatus.PUBLISHED,
+            )
         val activeCount = activeStatuses.sumOf { statusMap[it] ?: 0L }
 
         val aggr = clusterJpaRepository.aggregateSince(since)
@@ -50,8 +50,10 @@ class GetClusterAnalyticsUseCase(
         val trustedRatio = if (totalInWindow > 0) trustedInWindow.toDouble() / totalInWindow else 0.0
 
         val memberRows = clusterJpaRepository.countMemberDistribution()
-        val memberDistribution = memberRows.map { BucketCount(it.getBucket(), it.getCnt()) }
-            .sortedBy { bucketOrder(it.bucket) }
+        val memberDistribution =
+            memberRows
+                .map { BucketCount(it.getBucket(), it.getCnt()) }
+                .sortedBy { bucketOrder(it.bucket) }
 
         return ClusterAnalyticsSummary(
             windowHours = windowHours,
@@ -66,9 +68,10 @@ class GetClusterAnalyticsUseCase(
             avgSources = aggr.getAvgSources() ?: 0.0,
             avgTrendingScore = aggr.getAvgTrending() ?: 0.0,
             trustedSourceRatio = trustedRatio,
-            statusDistribution = ClusterStatus.entries.map { status ->
-                StatusCount(status, status.displayName, statusMap[status] ?: 0L)
-            },
+            statusDistribution =
+                ClusterStatus.entries.map { status ->
+                    StatusCount(status, status.displayName, statusMap[status] ?: 0L)
+                },
             memberDistribution = memberDistribution,
         )
     }
@@ -78,27 +81,30 @@ class GetClusterAnalyticsUseCase(
      */
     fun getCategoryBreakdown(): List<CategoryBreakdown> {
         val rows = clusterJpaRepository.countGroupByCategoryAndStatus()
-        val grouped: Map<ArticleCategory, Map<ClusterStatus, Long>> = rows
-            .groupBy { it.getCategory() }
-            .mapValues { (_, list) -> list.associate { it.getStatus() to it.getCnt() } }
+        val grouped: Map<ArticleCategory, Map<ClusterStatus, Long>> =
+            rows
+                .groupBy { it.getCategory() }
+                .mapValues { (_, list) -> list.associate { it.getStatus() to it.getCnt() } }
 
-        return ArticleCategory.entries.mapNotNull { category ->
-            val byStatus = grouped[category] ?: return@mapNotNull null
-            val total = byStatus.values.sum()
-            if (total == 0L) return@mapNotNull null
-            val published = (byStatus[ClusterStatus.PUBLISHED] ?: 0L) +
-                (byStatus[ClusterStatus.AUTO_PUBLISHED] ?: 0L)
-            CategoryBreakdown(
-                category = category,
-                categoryDisplayName = category.displayName,
-                total = total,
-                published = published,
-                pendingReview = byStatus[ClusterStatus.PENDING_REVIEW] ?: 0L,
-                rejected = byStatus[ClusterStatus.REJECTED] ?: 0L,
-                archived = byStatus[ClusterStatus.ARCHIVED] ?: 0L,
-                publishRate = if (total > 0) published.toDouble() / total else 0.0,
-            )
-        }.sortedByDescending { it.total }
+        return ArticleCategory.entries
+            .mapNotNull { category ->
+                val byStatus = grouped[category] ?: return@mapNotNull null
+                val total = byStatus.values.sum()
+                if (total == 0L) return@mapNotNull null
+                val published =
+                    (byStatus[ClusterStatus.PUBLISHED] ?: 0L) +
+                        (byStatus[ClusterStatus.AUTO_PUBLISHED] ?: 0L)
+                CategoryBreakdown(
+                    category = category,
+                    categoryDisplayName = category.displayName,
+                    total = total,
+                    published = published,
+                    pendingReview = byStatus[ClusterStatus.PENDING_REVIEW] ?: 0L,
+                    rejected = byStatus[ClusterStatus.REJECTED] ?: 0L,
+                    archived = byStatus[ClusterStatus.ARCHIVED] ?: 0L,
+                    publishRate = if (total > 0) published.toDouble() / total else 0.0,
+                )
+            }.sortedByDescending { it.total }
     }
 
     /**
@@ -107,28 +113,33 @@ class GetClusterAnalyticsUseCase(
      * @param windowHours 조회 윈도우
      * @param interval "HOUR" (창 ≤ 48h 권장) 또는 "DAY"
      */
-    fun getTimeline(windowHours: Long = 168L, interval: String = "DAY"): ClusterTimelineResponse {
+    fun getTimeline(
+        windowHours: Long = 168L,
+        interval: String = "DAY",
+    ): ClusterTimelineResponse {
         val since = Instant.now().minus(windowHours, ChronoUnit.HOURS)
         val useHour = interval.equals("HOUR", ignoreCase = true)
 
-        val createdRows = if (useHour) {
-            clusterJpaRepository.countCreatedHourly(since)
-        } else {
-            clusterJpaRepository.countCreatedDaily(since)
-        }
+        val createdRows =
+            if (useHour) {
+                clusterJpaRepository.countCreatedHourly(since)
+            } else {
+                clusterJpaRepository.countCreatedDaily(since)
+            }
         val publishedRows = clusterJpaRepository.countPublishedDaily(since)
         val publishedMap: Map<String, Long> = publishedRows.associate { it.getBucket() to it.getCnt() }
 
-        val points = createdRows.map { row ->
-            val key = row.getBucket()
-            // 시간 버킷일 경우 발행 시계열은 일별이므로 prefix 매칭 (yyyy-MM-dd)
-            val publishedKey = if (useHour) key.substring(0, 10) else key
-            TimelinePoint(
-                bucket = key,
-                createdCount = row.getCnt(),
-                publishedCount = publishedMap[publishedKey] ?: 0L,
-            )
-        }
+        val points =
+            createdRows.map { row ->
+                val key = row.getBucket()
+                // 시간 버킷일 경우 발행 시계열은 일별이므로 prefix 매칭 (yyyy-MM-dd)
+                val publishedKey = if (useHour) key.substring(0, 10) else key
+                TimelinePoint(
+                    bucket = key,
+                    createdCount = row.getCnt(),
+                    publishedCount = publishedMap[publishedKey] ?: 0L,
+                )
+            }
         return ClusterTimelineResponse(
             interval = if (useHour) "HOUR" else "DAY",
             windowHours = windowHours,
@@ -136,11 +147,12 @@ class GetClusterAnalyticsUseCase(
         )
     }
 
-    private fun bucketOrder(bucket: String): Int = when (bucket) {
-        "1" -> 0
-        "2-5" -> 1
-        "6-10" -> 2
-        "11+" -> 3
-        else -> 99
-    }
+    private fun bucketOrder(bucket: String): Int =
+        when (bucket) {
+            "1" -> 0
+            "2-5" -> 1
+            "6-10" -> 2
+            "11+" -> 3
+            else -> 99
+        }
 }

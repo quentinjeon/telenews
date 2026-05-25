@@ -16,27 +16,33 @@ class UpdatePromptTemplateUseCase(
     private val promptTemplateLoader: PromptTemplateLoader,
 ) {
     @Transactional
-    fun update(key: String, request: UpdatePromptTemplateRequest, updatedBy: String): PromptVersionCreatedResponse {
+    fun update(
+        key: String,
+        request: UpdatePromptTemplateRequest,
+        updatedBy: String,
+    ): PromptVersionCreatedResponse {
         val templateKey = PromptTemplateKey.fromString(key)
-        val activeTemplate = promptTemplateRepository.findActiveByKey(templateKey)
-            ?: throw DomainException.PromptTemplateNotFound(key)
+        val activeTemplate =
+            promptTemplateRepository.findActiveByKey(templateKey)
+                ?: throw DomainException.PromptTemplateNotFound(key)
 
         val newVersion = promptTemplateRepository.findMaxVersionByKey(templateKey) + 1
 
-        val newTemplate = PromptTemplate(
-            id = 0L,
-            templateKey = templateKey,
-            layer = activeTemplate.layer,
-            outputFormat = activeTemplate.outputFormat,
-            systemPrompt = request.systemPrompt,
-            userTemplate = request.userTemplate,
-            version = newVersion,
-            isActive = false,
-            changeReason = request.changeReason,
-            createdBy = updatedBy,
-            createdAt = java.time.Instant.now(),
-            updatedAt = java.time.Instant.now(),
-        )
+        val newTemplate =
+            PromptTemplate(
+                id = 0L,
+                templateKey = templateKey,
+                layer = activeTemplate.layer,
+                outputFormat = activeTemplate.outputFormat,
+                systemPrompt = request.systemPrompt,
+                userTemplate = request.userTemplate,
+                version = newVersion,
+                isActive = false,
+                changeReason = request.changeReason,
+                createdBy = updatedBy,
+                createdAt = java.time.Instant.now(),
+                updatedAt = java.time.Instant.now(),
+            )
 
         val saved = promptTemplateRepository.save(newTemplate)
 

@@ -26,13 +26,14 @@ class RegisterUserUseCase(
             require(!userRepository.existsByEmail(email)) { "이미 사용 중인 이메일입니다." }
         }
 
-        val user = User(
-            username = username,
-            email = email,
-            passwordHash = passwordEncoder.encode(password),
-            displayName = displayName,
-            role = UserRole.USER,
-        )
+        val user =
+            User(
+                username = username,
+                email = email,
+                passwordHash = passwordEncoder.encode(password),
+                displayName = displayName,
+                role = UserRole.USER,
+            )
         return userRepository.save(user)
     }
 }

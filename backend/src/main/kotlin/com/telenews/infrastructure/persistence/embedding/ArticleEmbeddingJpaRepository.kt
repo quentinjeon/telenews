@@ -9,7 +9,9 @@ import org.springframework.stereotype.Repository
 @Repository
 interface ArticleEmbeddingJpaRepository : JpaRepository<ArticleEmbeddingEntity, Long> {
     fun findAllByArticleIdIn(articleIds: List<Long>): List<ArticleEmbeddingEntity>
+
     fun existsByArticleId(articleId: Long): Boolean
+
     fun countByModel(model: String): Long
 }
 
@@ -17,16 +19,16 @@ interface ArticleEmbeddingJpaRepository : JpaRepository<ArticleEmbeddingEntity, 
 class ArticleEmbeddingRepositoryImpl(
     private val jpa: ArticleEmbeddingJpaRepository,
 ) : ArticleEmbeddingRepository {
-
-    override fun findByArticleId(articleId: Long): ArticleEmbedding? =
-        jpa.findById(articleId).orElse(null)?.toDomain()
+    override fun findByArticleId(articleId: Long): ArticleEmbedding? = jpa.findById(articleId).orElse(null)?.toDomain()
 
     override fun findByArticleIds(articleIds: List<Long>): List<ArticleEmbedding> =
-        if (articleIds.isEmpty()) emptyList()
-        else jpa.findAllByArticleIdIn(articleIds).map { it.toDomain() }
+        if (articleIds.isEmpty()) {
+            emptyList()
+        } else {
+            jpa.findAllByArticleIdIn(articleIds).map { it.toDomain() }
+        }
 
-    override fun save(embedding: ArticleEmbedding): ArticleEmbedding =
-        jpa.save(ArticleEmbeddingEntity.fromDomain(embedding)).toDomain()
+    override fun save(embedding: ArticleEmbedding): ArticleEmbedding = jpa.save(ArticleEmbeddingEntity.fromDomain(embedding)).toDomain()
 
     override fun saveAll(embeddings: List<ArticleEmbedding>): List<ArticleEmbedding> =
         jpa.saveAll(embeddings.map { ArticleEmbeddingEntity.fromDomain(it) }).map { it.toDomain() }

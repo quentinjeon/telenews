@@ -8,10 +8,15 @@ import java.time.LocalDate
  */
 interface DisclosureDetailRepository {
     fun findByArticleId(articleId: Long): DisclosureDetail?
+
     fun findByArticleIds(articleIds: Collection<Long>): List<DisclosureDetail>
+
     fun findByDartRceptNo(dartRceptNo: String): DisclosureDetail?
+
     fun save(detail: DisclosureDetail): DisclosureDetail
+
     fun existsByDartRceptNo(dartRceptNo: String): Boolean
+
     fun deleteByArticleId(articleId: Long)
 
     /**
@@ -40,7 +45,7 @@ interface DisclosureDetailRepository {
 data class DisclosureClusterContamination(
     val clusterId: Long,
     val distinctStockCount: Int,
-    val stockCodes: String,   // 콤마 구분
-    val stockNames: String,   // 콤마 구분
+    val stockCodes: String, // 콤마 구분
+    val stockNames: String, // 콤마 구분
     val memberCount: Int,
 )

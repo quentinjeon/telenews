@@ -8,6 +8,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 @ConfigurationProperties(prefix = "telenews.jwt")
 data class JwtProperties(
     val secret: String = "telenews-default-secret-key-for-development-only-change-in-production",
-    val accessTokenExpiryMs: Long = 900_000,      // 15분
-    val refreshTokenExpiryMs: Long = 604_800_000,  // 7일
+    val accessTokenExpiryMs: Long = 900_000, // 15분
+    val refreshTokenExpiryMs: Long = 604_800_000, // 7일
 )

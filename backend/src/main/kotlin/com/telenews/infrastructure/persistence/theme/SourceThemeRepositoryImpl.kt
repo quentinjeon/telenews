@@ -11,24 +11,24 @@ import org.springframework.stereotype.Repository
 class SourceThemeRepositoryImpl(
     private val sourceThemeJpaRepository: SourceThemeJpaRepository,
 ) : SourceThemeRepository {
+    override fun findBySourceId(sourceId: Long): List<SourceTheme> = sourceThemeJpaRepository.findBySourceId(sourceId).map { it.toDomain() }
 
-    override fun findBySourceId(sourceId: Long): List<SourceTheme> =
-        sourceThemeJpaRepository.findBySourceId(sourceId).map { it.toDomain() }
-
-    override fun findByThemeId(themeId: Long): List<SourceTheme> =
-        sourceThemeJpaRepository.findByThemeId(themeId).map { it.toDomain() }
+    override fun findByThemeId(themeId: Long): List<SourceTheme> = sourceThemeJpaRepository.findByThemeId(themeId).map { it.toDomain() }
 
     override fun save(sourceTheme: SourceTheme): SourceTheme {
         val entity = SourceThemeEntity.fromDomain(sourceTheme)
         return sourceThemeJpaRepository.save(entity).toDomain()
     }
 
-    override fun deleteBySourceIdAndThemeId(sourceId: Long, themeId: Long) =
-        sourceThemeJpaRepository.deleteBySourceIdAndThemeId(sourceId, themeId)
+    override fun deleteBySourceIdAndThemeId(
+        sourceId: Long,
+        themeId: Long,
+    ) = sourceThemeJpaRepository.deleteBySourceIdAndThemeId(sourceId, themeId)
 
-    override fun deleteAllBySourceId(sourceId: Long) =
-        sourceThemeJpaRepository.deleteAllBySourceId(sourceId)
+    override fun deleteAllBySourceId(sourceId: Long) = sourceThemeJpaRepository.deleteAllBySourceId(sourceId)
 
-    override fun existsBySourceIdAndThemeId(sourceId: Long, themeId: Long): Boolean =
-        sourceThemeJpaRepository.existsBySourceIdAndThemeId(sourceId, themeId)
+    override fun existsBySourceIdAndThemeId(
+        sourceId: Long,
+        themeId: Long,
+    ): Boolean = sourceThemeJpaRepository.existsBySourceIdAndThemeId(sourceId, themeId)
 }

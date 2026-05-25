@@ -20,15 +20,15 @@ class UpdateClusterFeedSettingsUseCase(
     @Transactional
     fun update(settings: Map<String, String>): Map<String, String> {
         if (settings.isEmpty()) return emptyMap()
-        val updated = repo.upsertAll(
-            settings.map { (k, v) -> ClusterFeedSetting(key = k, value = v) }
-        )
+        val updated =
+            repo.upsertAll(
+                settings.map { (k, v) -> ClusterFeedSetting(key = k, value = v) },
+            )
         provider.invalidate()
         log.info("cluster_feed_settings 갱신: {}건 (invalidate 완료)", updated.size)
         return updated.associate { it.key to it.value }
     }
 
     @Transactional(readOnly = true)
-    fun getAll(): Map<String, String> =
-        repo.findAll().associate { it.key to it.value }
+    fun getAll(): Map<String, String> = repo.findAll().associate { it.key to it.value }
 }

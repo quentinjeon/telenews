@@ -18,7 +18,6 @@ import org.springframework.web.filter.OncePerRequestFilter
 class JwtAuthenticationFilter(
     private val jwtTokenProvider: JwtTokenProvider,
 ) : OncePerRequestFilter() {
-
     private val log = LoggerFactory.getLogger(javaClass)
 
     override fun doFilterInternal(
@@ -38,16 +37,18 @@ class JwtAuthenticationFilter(
                 val userId = jwtTokenProvider.getUserId(token)
 
                 if (username != null && role != null) {
-                    val principal = UserPrincipal(
-                        userId = userId,
-                        _username = username,
-                        role = role,
-                    )
-                    val authentication = UsernamePasswordAuthenticationToken(
-                        principal,
-                        null,
-                        principal.authorities,
-                    )
+                    val principal =
+                        UserPrincipal(
+                            userId = userId,
+                            _username = username,
+                            role = role,
+                        )
+                    val authentication =
+                        UsernamePasswordAuthenticationToken(
+                            principal,
+                            null,
+                            principal.authorities,
+                        )
                     SecurityContextHolder.getContext().authentication = authentication
                     log.debug("JWT 인증 성공: user={}, role={}, userId={}", username, role, userId)
                 }

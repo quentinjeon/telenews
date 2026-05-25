@@ -17,22 +17,28 @@ data class ArticleViewHistory(
     val lastViewedAt: Instant = Instant.now(),
     val referrer: ViewReferrer? = null,
 ) {
-    fun incrementView(): ArticleViewHistory = copy(
-        viewCount = viewCount + 1,
-        lastViewedAt = Instant.now(),
-    )
+    fun incrementView(): ArticleViewHistory =
+        copy(
+            viewCount = viewCount + 1,
+            lastViewedAt = Instant.now(),
+        )
 }
 
 /**
  * 열람자 유형
  */
 enum class ViewerType {
-    ADMIN, USER, ANONYMOUS
+    ADMIN,
+    USER,
+    ANONYMOUS,
 }
 
 /**
  * 열람 유입 경로
  */
 enum class ViewReferrer {
-    FEED, SEARCH, DIRECT, THEME
+    FEED,
+    SEARCH,
+    DIRECT,
+    THEME,
 }

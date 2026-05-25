@@ -5,7 +5,9 @@ package com.telenews.domain.article
  * - 어떤 방식으로 기사 본문(full_content)을 수집했는지 추적
  * - 품질 관리 및 소스별 스크래핑 성능 모니터링에 활용
  */
-enum class ContentSource(val displayName: String) {
+enum class ContentSource(
+    val displayName: String,
+) {
     /** RSS <content:encoded> 태그에서 전문 수집 (고품질) */
     CONTENT_ENCODED("피드 전문"),
 
@@ -29,7 +31,6 @@ enum class ContentSource(val displayName: String) {
     fun isFullContentAvailable(): Boolean = this == CONTENT_ENCODED || this == WEB_SCRAPED
 
     companion object {
-        fun fromString(value: String): ContentSource =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: LEGACY
+        fun fromString(value: String): ContentSource = entries.find { it.name.equals(value, ignoreCase = true) } ?: LEGACY
     }
 }

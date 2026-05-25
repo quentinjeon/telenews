@@ -7,7 +7,6 @@ import com.telenews.domain.message.RawMessage
  * - Application 레이어에서 정의, Infrastructure 레이어에서 구현
  */
 interface TelegramScraperPort {
-
     /**
      * 특정 채널에서 최신 메시지 스크래핑
      * @param channelUsername 텔레그램 채널 username (e.g., "cryptonews")

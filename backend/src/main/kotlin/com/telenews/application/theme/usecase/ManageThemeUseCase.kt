@@ -46,8 +46,9 @@ class ManageThemeUseCase(
      */
     @Transactional(readOnly = true)
     fun getThemeById(id: Long): ThemeResponse {
-        val theme = themeRepository.findById(id)
-            ?: throw DomainException.ThemeNotFound(id)
+        val theme =
+            themeRepository.findById(id)
+                ?: throw DomainException.ThemeNotFound(id)
         val sourceCount = sourceThemeRepository.findByThemeId(theme.id!!).size
         return ThemeResponse.from(theme, sourceCount)
     }
@@ -56,8 +57,7 @@ class ManageThemeUseCase(
      * 소스에 매핑된 테마 목록 조회
      */
     @Transactional(readOnly = true)
-    fun getThemesBySourceId(sourceId: Long): List<ThemeResponse> =
-        themeRepository.findBySourceId(sourceId).map { ThemeResponse.from(it) }
+    fun getThemesBySourceId(sourceId: Long): List<ThemeResponse> = themeRepository.findBySourceId(sourceId).map { ThemeResponse.from(it) }
 
     /**
      * 테마 생성
@@ -71,14 +71,15 @@ class ManageThemeUseCase(
             throw DomainException.ThemeSlugAlreadyExists(command.slug)
         }
 
-        val theme = Theme.create(
-            name = command.name,
-            slug = command.slug,
-            description = command.description,
-            color = command.color,
-            icon = command.icon,
-            displayOrder = command.displayOrder,
-        )
+        val theme =
+            Theme.create(
+                name = command.name,
+                slug = command.slug,
+                description = command.description,
+                color = command.color,
+                icon = command.icon,
+                displayOrder = command.displayOrder,
+            )
 
         val saved = themeRepository.save(theme)
         log.info("테마 생성 완료: ${saved.name} (${saved.slug})")
@@ -89,9 +90,13 @@ class ManageThemeUseCase(
      * 테마 수정
      */
     @Transactional
-    fun updateTheme(id: Long, command: UpdateThemeCommand): ThemeResponse {
-        val theme = themeRepository.findById(id)
-            ?: throw DomainException.ThemeNotFound(id)
+    fun updateTheme(
+        id: Long,
+        command: UpdateThemeCommand,
+    ): ThemeResponse {
+        val theme =
+            themeRepository.findById(id)
+                ?: throw DomainException.ThemeNotFound(id)
 
         // 이름 중복 체크 (다른 테마와)
         if (command.name != null && command.name != theme.name && themeRepository.existsByName(command.name)) {
@@ -101,14 +106,15 @@ class ManageThemeUseCase(
             throw DomainException.ThemeSlugAlreadyExists(command.slug)
         }
 
-        val updated = theme.update(
-            name = command.name,
-            slug = command.slug,
-            description = command.description,
-            color = command.color,
-            icon = command.icon,
-            displayOrder = command.displayOrder,
-        )
+        val updated =
+            theme.update(
+                name = command.name,
+                slug = command.slug,
+                description = command.description,
+                color = command.color,
+                icon = command.icon,
+                displayOrder = command.displayOrder,
+            )
 
         val saved = themeRepository.save(updated)
         return ThemeResponse.from(saved)
@@ -119,8 +125,9 @@ class ManageThemeUseCase(
      */
     @Transactional
     fun toggleThemeActive(id: Long): ThemeResponse {
-        val theme = themeRepository.findById(id)
-            ?: throw DomainException.ThemeNotFound(id)
+        val theme =
+            themeRepository.findById(id)
+                ?: throw DomainException.ThemeNotFound(id)
 
         val toggled = if (theme.isActive) theme.deactivate() else theme.activate()
         val saved = themeRepository.save(toggled)
@@ -143,7 +150,10 @@ class ManageThemeUseCase(
      * 소스에 테마 할당 (기존 매핑 전체 교체)
      */
     @Transactional
-    fun assignThemesToSource(sourceId: Long, command: AssignThemeCommand) {
+    fun assignThemesToSource(
+        sourceId: Long,
+        command: AssignThemeCommand,
+    ) {
         // 소스 존재 확인
         channelRepository.findById(sourceId)
             ?: throw DomainException.ChannelNotFound(sourceId)
@@ -156,11 +166,12 @@ class ManageThemeUseCase(
             themeRepository.findById(themeId)
                 ?: throw DomainException.ThemeNotFound(themeId)
 
-            val sourceTheme = SourceTheme(
-                sourceId = sourceId,
-                themeId = themeId,
-                isPrimary = themeId == command.primaryThemeId,
-            )
+            val sourceTheme =
+                SourceTheme(
+                    sourceId = sourceId,
+                    themeId = themeId,
+                    isPrimary = themeId == command.primaryThemeId,
+                )
             sourceThemeRepository.save(sourceTheme)
         }
 

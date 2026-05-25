@@ -20,23 +20,25 @@ import org.springframework.web.bind.annotation.*
 class AdminThemeController(
     private val manageThemeUseCase: ManageThemeUseCase,
 ) {
-
     @Operation(summary = "전체 테마 목록 조회")
     @GetMapping
     fun getAllThemes(
         @RequestParam(required = false, defaultValue = "false") activeOnly: Boolean,
     ): ResponseEntity<ApiResponse<List<ThemeResponse>>> {
-        val themes = if (activeOnly) {
-            manageThemeUseCase.getActiveThemes()
-        } else {
-            manageThemeUseCase.getAllThemes()
-        }
+        val themes =
+            if (activeOnly) {
+                manageThemeUseCase.getActiveThemes()
+            } else {
+                manageThemeUseCase.getAllThemes()
+            }
         return ResponseEntity.ok(ApiResponse.success(themes))
     }
 
     @Operation(summary = "테마 상세 조회")
     @GetMapping("/{id}")
-    fun getTheme(@PathVariable id: Long): ResponseEntity<ApiResponse<ThemeResponse>> {
+    fun getTheme(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<ThemeResponse>> {
         val theme = manageThemeUseCase.getThemeById(id)
         return ResponseEntity.ok(ApiResponse.success(theme))
     }
@@ -62,14 +64,18 @@ class AdminThemeController(
 
     @Operation(summary = "테마 활성/비활성 토글")
     @PatchMapping("/{id}/toggle")
-    fun toggleTheme(@PathVariable id: Long): ResponseEntity<ApiResponse<ThemeResponse>> {
+    fun toggleTheme(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<ThemeResponse>> {
         val theme = manageThemeUseCase.toggleThemeActive(id)
         return ResponseEntity.ok(ApiResponse.success(theme))
     }
 
     @Operation(summary = "테마 삭제")
     @DeleteMapping("/{id}")
-    fun deleteTheme(@PathVariable id: Long): ResponseEntity<ApiResponse<Nothing>> {
+    fun deleteTheme(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<Nothing>> {
         manageThemeUseCase.deleteTheme(id)
         return ResponseEntity.noContent().build()
     }

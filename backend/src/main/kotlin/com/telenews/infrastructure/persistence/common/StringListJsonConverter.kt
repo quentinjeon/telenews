@@ -20,7 +20,6 @@ import jakarta.persistence.Converter
  */
 @Converter
 class StringListJsonConverter : AttributeConverter<List<String>, String> {
-
     override fun convertToDatabaseColumn(attribute: List<String>?): String =
         try {
             MAPPER.writeValueAsString(attribute ?: emptyList<String>())

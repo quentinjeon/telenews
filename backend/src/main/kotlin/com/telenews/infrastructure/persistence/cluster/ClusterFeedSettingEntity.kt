@@ -19,24 +19,21 @@ class ClusterFeedSettingEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null,
-
     @Column(name = "setting_key", nullable = false, length = 100, unique = true)
     var settingKey: String,
-
     @Column(name = "setting_value", nullable = false, length = 500)
     var settingValue: String,
-
     @Column(name = "description", columnDefinition = "TEXT")
     var description: String? = null,
-
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now(),
 ) {
-    fun toDomain(): ClusterFeedSetting = ClusterFeedSetting(
-        key = settingKey,
-        value = settingValue,
-        description = description,
-    )
+    fun toDomain(): ClusterFeedSetting =
+        ClusterFeedSetting(
+            key = settingKey,
+            value = settingValue,
+            description = description,
+        )
 }
 
 @Repository
@@ -48,32 +45,29 @@ interface ClusterFeedSettingJpaRepository : JpaRepository<ClusterFeedSettingEnti
 class ClusterFeedSettingRepositoryImpl(
     private val jpa: ClusterFeedSettingJpaRepository,
 ) : ClusterFeedSettingRepository {
+    override fun findAll(): List<ClusterFeedSetting> = jpa.findAll().map { it.toDomain() }
 
-    override fun findAll(): List<ClusterFeedSetting> =
-        jpa.findAll().map { it.toDomain() }
-
-    override fun findByKey(key: String): ClusterFeedSetting? =
-        jpa.findBySettingKey(key)?.toDomain()
+    override fun findByKey(key: String): ClusterFeedSetting? = jpa.findBySettingKey(key)?.toDomain()
 
     override fun upsert(setting: ClusterFeedSetting): ClusterFeedSetting {
         val existing = jpa.findBySettingKey(setting.key)
-        val entity = if (existing != null) {
-            existing.apply {
-                settingValue = setting.value
-                if (setting.description != null) description = setting.description
-                updatedAt = Instant.now()
+        val entity =
+            if (existing != null) {
+                existing.apply {
+                    settingValue = setting.value
+                    if (setting.description != null) description = setting.description
+                    updatedAt = Instant.now()
+                }
+            } else {
+                ClusterFeedSettingEntity(
+                    settingKey = setting.key,
+                    settingValue = setting.value,
+                    description = setting.description,
+                    updatedAt = Instant.now(),
+                )
             }
-        } else {
-            ClusterFeedSettingEntity(
-                settingKey = setting.key,
-                settingValue = setting.value,
-                description = setting.description,
-                updatedAt = Instant.now(),
-            )
-        }
         return jpa.save(entity).toDomain()
     }
 
-    override fun upsertAll(settings: List<ClusterFeedSetting>): List<ClusterFeedSetting> =
-        settings.map { upsert(it) }
+    override fun upsertAll(settings: List<ClusterFeedSetting>): List<ClusterFeedSetting> = settings.map { upsert(it) }
 }

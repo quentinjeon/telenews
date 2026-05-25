@@ -12,17 +12,27 @@ import org.springframework.stereotype.Repository
 @Repository
 interface ChannelJpaRepository : JpaRepository<ChannelEntity, Long> {
     fun findByTelegramId(telegramId: String): ChannelEntity?
+
     fun findAllByStatus(status: ChannelStatus): List<ChannelEntity>
+
     fun findAllBySourceType(sourceType: SourceType): List<ChannelEntity>
-    fun findAllByStatusAndSourceType(status: ChannelStatus, sourceType: SourceType): List<ChannelEntity>
+
+    fun findAllByStatusAndSourceType(
+        status: ChannelStatus,
+        sourceType: SourceType,
+    ): List<ChannelEntity>
+
     fun existsByTelegramId(telegramId: String): Boolean
+
     fun existsByRssUrl(rssUrl: String): Boolean
 
-    @Query("""
+    @Query(
+        """
         SELECT c FROM ChannelEntity c 
         WHERE c.status = 'ACTIVE' 
         AND (c.lastScrapedAt IS NULL 
              OR TIMESTAMPDIFF(SECOND, c.lastScrapedAt, CURRENT_TIMESTAMP) >= c.scrapeIntervalSeconds)
-    """)
+    """,
+    )
     fun findChannelsNeedingScraping(): List<ChannelEntity>
 }

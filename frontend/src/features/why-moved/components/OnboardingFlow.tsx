@@ -7,8 +7,15 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { BRIEFS } from "../data/briefs";
 import { BriefMessage } from "./BriefMessage";
+import { TelegramConnectCard } from "./TelegramConnectCard";
 import { useAuthStore } from "@/features/auth/stores/authStore";
 import { watchlistApi } from "@/features/watchlist/api/watchlistApi";
+import {
+  useStockSearch,
+  useStockSuggestions,
+} from "@/features/stocks/hooks/useStockSearch";
+import type { StockListItem } from "@/features/stocks/api/stocksApi";
+import { useDebounce } from "@/shared/hooks/useDebounce";
 
 type ChannelKey = "telegram" | "email";
 
@@ -342,6 +349,7 @@ function Step1Channels({
         selected={channels.has("telegram")}
         onClick={() => onToggle("telegram")}
       />
+      <TelegramConnectCard enabled={channels.has("telegram")} />
       <ChannelOption
         emoji="✉️"
         title="Email"
@@ -471,6 +479,26 @@ function Step2Stocks({
   onToggle: (opt: StockOption) => void;
   onRemove: (code: string) => void;
 }) {
+  const [searchInput, setSearchInput] = useState("");
+  const debouncedQuery = useDebounce(searchInput, 300);
+  const { data: searchResp, isFetching: searching } = useStockSearch(
+    debouncedQuery,
+    1,
+  );
+  const { data: suggestResp, isLoading: suggestLoading } =
+    useStockSuggestions();
+
+  const isSearching = debouncedQuery.trim().length >= 1;
+  const apiList: StockListItem[] = isSearching
+    ? (searchResp?.success ? searchResp.data ?? [] : [])
+    : (suggestResp?.success ? suggestResp.data ?? [] : []);
+
+  // Backend 가 비어있거나 API 실패시 hardcoded SUGGESTED_STOCKS 로 fallback —
+  // 사용자가 어쨌든 ≥1 종목 선택할 수 있게.
+  const optionList: StockOption[] = apiList.length > 0
+    ? apiList.slice(0, isSearching ? 30 : 8).map(stockToOption)
+    : SUGGESTED_STOCKS;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div>
@@ -507,19 +535,30 @@ function Step2Stocks({
           borderRadius: 10,
           background: "var(--background)",
           fontSize: 14,
-          color: "var(--muted-foreground)",
-          whiteSpace: "nowrap",
         }}
       >
-        <span>🔍</span>
-        <span
+        <span aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="종목명·코드 (예: 삼성)"
           style={{
-            overflow: "hidden",
-            textOverflow: "ellipsis",
+            flex: 1,
+            background: "transparent",
+            border: "none",
+            outline: "none",
+            fontSize: 14,
+            color: "var(--foreground)",
           }}
-        >
-          종목명·코드·테마 (예: 반도체)
-        </span>
+          aria-label="종목 검색"
+        />
+        {searching ? (
+          <Loader2
+            className="h-3.5 w-3.5 animate-spin"
+            style={{ color: "var(--muted-foreground)" }}
+          />
+        ) : null}
       </div>
 
       {/* Selected chips */}
@@ -588,8 +627,23 @@ function Step2Stocks({
             marginBottom: 8,
           }}
         >
-          추천 (오늘의 트리거 종목)
+          {isSearching
+            ? `검색 결과 (${apiList.length}건)`
+            : suggestLoading
+              ? "추천 종목 로딩 중..."
+              : "추천 종목"}
         </div>
+        {optionList.length === 0 ? (
+          <p
+            style={{
+              fontSize: 12,
+              color: "var(--muted-foreground)",
+              padding: "12px 8px",
+            }}
+          >
+            검색 결과가 없습니다. 다른 키워드로 시도해주세요.
+          </p>
+        ) : null}
         <ul
           style={{
             margin: 0,
@@ -600,7 +654,7 @@ function Step2Stocks({
             gap: 6,
           }}
         >
-          {SUGGESTED_STOCKS.map((s) => {
+          {optionList.map((s) => {
             const isSelected = selected.some((x) => x.code === s.code);
             const atMax = !isSelected && selected.length >= MAX_STOCKS_FREE;
             return (

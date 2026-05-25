@@ -30,7 +30,6 @@ class StockAnalysisController(
     private val getStockNewsByDateUseCase: GetStockNewsByDateUseCase,
     private val getNewsDensityUseCase: GetNewsDensityUseCase,
 ) {
-
     /**
      * 캔들 차트 데이터 (OHLCV)
      * GET /api/v1/stocks/{code}/prices?period=1M
@@ -41,16 +40,13 @@ class StockAnalysisController(
         @PathVariable
         @Parameter(description = "종목코드 (예: 005930, TSLA)", required = true)
         code: String,
-
         @RequestParam(defaultValue = "1M")
         @Parameter(description = "기간: 1D, 5D, 1M, 6M, YTD, 1Y")
         period: String,
-
         @RequestParam(required = false)
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         @Parameter(description = "커스텀 시작일 (yyyy-MM-dd)")
         dateFrom: LocalDate?,
-
         @RequestParam(required = false)
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         @Parameter(description = "커스텀 종료일 (yyyy-MM-dd)")
@@ -70,16 +66,13 @@ class StockAnalysisController(
         @PathVariable
         @Parameter(description = "종목코드", required = true)
         code: String,
-
         @RequestParam
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         @Parameter(description = "조회 날짜 (yyyy-MM-dd)", required = true)
         date: LocalDate,
-
         @RequestParam(required = false)
         @Parameter(description = "콘텐츠 유형 필터: NEWS, DISCLOSURE, RESEARCH")
         contentType: ContentType?,
-
         @RequestParam(defaultValue = "20")
         @Parameter(description = "최대 결과 수")
         size: Int,
@@ -98,16 +91,13 @@ class StockAnalysisController(
         @PathVariable
         @Parameter(description = "종목코드", required = true)
         code: String,
-
         @RequestParam(defaultValue = "1M")
         @Parameter(description = "기간: 1M, 6M, YTD, 1Y")
         period: String,
-
         @RequestParam(required = false)
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         @Parameter(description = "커스텀 시작일")
         dateFrom: LocalDate?,
-
         @RequestParam(required = false)
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         @Parameter(description = "커스텀 종료일")

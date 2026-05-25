@@ -16,18 +16,22 @@ data class PortfolioItemDto(
     val updatedAt: Instant,
 ) {
     companion object {
-        fun from(p: UserPortfolio, currentPrice: Long?): PortfolioItemDto = PortfolioItemDto(
-            id = p.id!!,
-            stockCode = p.stockCode,
-            quantity = p.quantity,
-            avgBuyPrice = p.avgBuyPrice,
-            currentPrice = currentPrice,
-            pnlPct = currentPrice?.let { p.calcPnlPct(it) },
-            marketValue = currentPrice?.let { it * p.quantity },
-            memo = p.memo,
-            createdAt = p.createdAt,
-            updatedAt = p.updatedAt,
-        )
+        fun from(
+            p: UserPortfolio,
+            currentPrice: Long?,
+        ): PortfolioItemDto =
+            PortfolioItemDto(
+                id = p.id!!,
+                stockCode = p.stockCode,
+                quantity = p.quantity,
+                avgBuyPrice = p.avgBuyPrice,
+                currentPrice = currentPrice,
+                pnlPct = currentPrice?.let { p.calcPnlPct(it) },
+                marketValue = currentPrice?.let { it * p.quantity },
+                memo = p.memo,
+                createdAt = p.createdAt,
+                updatedAt = p.updatedAt,
+            )
     }
 }
 

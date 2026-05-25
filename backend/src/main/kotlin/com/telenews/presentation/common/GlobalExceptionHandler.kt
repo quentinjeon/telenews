@@ -13,59 +13,63 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
  */
 @RestControllerAdvice
 class GlobalExceptionHandler {
-
     private val log = LoggerFactory.getLogger(javaClass)
 
     @ExceptionHandler(DomainException::class)
     fun handleDomainException(e: DomainException): ResponseEntity<ApiResponse<Nothing>> {
-        val status = when (e) {
-            is DomainException.ArticleNotFound,
-            is DomainException.ChannelNotFound,
-            is DomainException.MessageNotFound,
-            is DomainException.StockNotFound,
-            is DomainException.ThemeNotFound,
-            is DomainException.CategoryRuleNotFound,
-            is DomainException.PortfolioNotFound,
-            is DomainException.SignalNotFound,
-            is DomainException.UserNotFound,
-            is DomainException.PublishRuleNotFound,
-            is DomainException.ContentJobNotFound,
-            is DomainException.GeneratedContentNotFound -> HttpStatus.NOT_FOUND
+        val status =
+            when (e) {
+                is DomainException.ArticleNotFound,
+                is DomainException.ChannelNotFound,
+                is DomainException.MessageNotFound,
+                is DomainException.StockNotFound,
+                is DomainException.ThemeNotFound,
+                is DomainException.CategoryRuleNotFound,
+                is DomainException.PortfolioNotFound,
+                is DomainException.SignalNotFound,
+                is DomainException.UserNotFound,
+                is DomainException.PublishRuleNotFound,
+                is DomainException.ContentJobNotFound,
+                is DomainException.GeneratedContentNotFound,
+                -> HttpStatus.NOT_FOUND
 
-            is DomainException.ArticleAlreadyPublished,
-            is DomainException.ChannelAlreadyExists,
-            is DomainException.MessageAlreadyProcessed,
-            is DomainException.NewsOutletAlreadyExists,
-            is DomainException.StockAlreadyExists,
-            is DomainException.ThemeAlreadyExists,
-            is DomainException.ThemeSlugAlreadyExists,
-            is DomainException.CategoryRuleAlreadyExists,
-            is DomainException.CategoryRuleStillActive,
-            is DomainException.WatchlistAlreadyExists,
-            is DomainException.UserAlreadyExists,
-            is DomainException.ContentJobAlreadyRunning -> HttpStatus.CONFLICT
+                is DomainException.ArticleAlreadyPublished,
+                is DomainException.ChannelAlreadyExists,
+                is DomainException.MessageAlreadyProcessed,
+                is DomainException.NewsOutletAlreadyExists,
+                is DomainException.StockAlreadyExists,
+                is DomainException.ThemeAlreadyExists,
+                is DomainException.ThemeSlugAlreadyExists,
+                is DomainException.CategoryRuleAlreadyExists,
+                is DomainException.CategoryRuleStillActive,
+                is DomainException.WatchlistAlreadyExists,
+                is DomainException.UserAlreadyExists,
+                is DomainException.ContentJobAlreadyRunning,
+                -> HttpStatus.CONFLICT
 
-            is DomainException.WatchlistLimitExceeded,
-            is DomainException.ContentSourcesEmpty,
-            is DomainException.ContentSourcesTooMany,
-            is DomainException.ContentJobRetryExceeded -> HttpStatus.BAD_REQUEST
+                is DomainException.WatchlistLimitExceeded,
+                is DomainException.ContentSourcesEmpty,
+                is DomainException.ContentSourcesTooMany,
+                is DomainException.ContentJobRetryExceeded,
+                -> HttpStatus.BAD_REQUEST
 
-            is DomainException.InvalidChannelUrl,
-            is DomainException.InvalidArticleTransition,
-            is DomainException.InvalidRssUrl,
-            is DomainException.ContentJobInvalidTransition,
-            is DomainException.ContentInvalidTransition -> HttpStatus.BAD_REQUEST
+                is DomainException.InvalidChannelUrl,
+                is DomainException.InvalidArticleTransition,
+                is DomainException.InvalidRssUrl,
+                is DomainException.ContentJobInvalidTransition,
+                is DomainException.ContentInvalidTransition,
+                -> HttpStatus.BAD_REQUEST
 
-            is DomainException.SummarizationFailed -> HttpStatus.INTERNAL_SERVER_ERROR
-            is DomainException.Unauthorized -> HttpStatus.UNAUTHORIZED
-            is DomainException.AccessDenied -> HttpStatus.FORBIDDEN
+                is DomainException.SummarizationFailed -> HttpStatus.INTERNAL_SERVER_ERROR
+                is DomainException.Unauthorized -> HttpStatus.UNAUTHORIZED
+                is DomainException.AccessDenied -> HttpStatus.FORBIDDEN
 
-            is DomainException.PromptTemplateNotFound -> HttpStatus.NOT_FOUND
-            is DomainException.PromptVersionNotFound -> HttpStatus.NOT_FOUND
-            is DomainException.PromptKeyAlreadyActive -> HttpStatus.CONFLICT
-            is DomainException.DryRunLimitExceeded -> HttpStatus.TOO_MANY_REQUESTS
-            is DomainException.ResourceNotFound -> HttpStatus.NOT_FOUND
-        }
+                is DomainException.PromptTemplateNotFound -> HttpStatus.NOT_FOUND
+                is DomainException.PromptVersionNotFound -> HttpStatus.NOT_FOUND
+                is DomainException.PromptKeyAlreadyActive -> HttpStatus.CONFLICT
+                is DomainException.DryRunLimitExceeded -> HttpStatus.TOO_MANY_REQUESTS
+                is DomainException.ResourceNotFound -> HttpStatus.NOT_FOUND
+            }
 
         log.warn("도메인 예외 발생: [${e.errorCode}] ${e.message}")
 

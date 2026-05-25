@@ -7,13 +7,15 @@ import kotlin.math.sqrt
  * - 코사인 유사도, L2 정규화, 평균 등 클러스터링에 필요한 연산
  */
 object VectorMath {
-
     /**
      * 코사인 유사도 (-1.0 ~ 1.0, 보통 임베딩은 0.0~1.0)
      *
      * cosine(a, b) = (a · b) / (||a|| * ||b||)
      */
-    fun cosineSimilarity(a: FloatArray, b: FloatArray): Double {
+    fun cosineSimilarity(
+        a: FloatArray,
+        b: FloatArray,
+    ): Double {
         require(a.size == b.size) { "Vector dimensions mismatch: ${a.size} vs ${b.size}" }
         if (a.isEmpty()) return 0.0
 
@@ -40,7 +42,10 @@ object VectorMath {
      * @param candidates 후보 벡터 리스트
      * @return Pair(인덱스, 유사도) or null (candidates가 비어있으면)
      */
-    fun findMostSimilar(query: FloatArray, candidates: List<FloatArray>): Pair<Int, Double>? {
+    fun findMostSimilar(
+        query: FloatArray,
+        candidates: List<FloatArray>,
+    ): Pair<Int, Double>? {
         if (candidates.isEmpty()) return null
         var bestIdx = 0
         var bestSim = -1.0

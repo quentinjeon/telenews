@@ -32,11 +32,12 @@ class AdminSignalController(
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         date: LocalDate?,
     ): ResponseEntity<ApiResponse<SignalAccuracyTrackingResult>> {
-        val result = if (date == null) {
-            trackSignalAccuracyUseCase.trackForToday()
-        } else {
-            trackSignalAccuracyUseCase.trackOn(date)
-        }
+        val result =
+            if (date == null) {
+                trackSignalAccuracyUseCase.trackForToday()
+            } else {
+                trackSignalAccuracyUseCase.trackOn(date)
+            }
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 }

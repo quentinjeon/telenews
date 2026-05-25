@@ -77,33 +77,37 @@ class AssignArticleToClusterUseCase(
      */
     @Transactional
     fun assignArticle(articleId: Long): AssignmentOutcome {
-        val article = articleRepository.findById(articleId)
-            ?: return AssignmentOutcome.Skipped("Article not found: $articleId")
+        val article =
+            articleRepository.findById(articleId)
+                ?: return AssignmentOutcome.Skipped("Article not found: $articleId")
 
         if (memberRepository.findByArticleId(articleId) != null) {
             return AssignmentOutcome.Skipped("Already assigned to a cluster")
         }
 
-        val embedding = embeddingRepository.findByArticleId(articleId)
-            ?: return AssignmentOutcome.Skipped("No embedding for article $articleId")
+        val embedding =
+            embeddingRepository.findByArticleId(articleId)
+                ?: return AssignmentOutcome.Skipped("No embedding for article $articleId")
 
         val channelName = getChannelName(article.channelId)
         val isTrustedSource = isTrusted(channelName)
 
         return when (article.contentType) {
-            ContentType.NEWS -> assignByEmbedding(
-                article = article,
-                embedding = embedding.embedding,
-                contentType = ContentType.NEWS,
-                threshold = similarityThreshold,
-                isTrustedSource = isTrustedSource,
-            )
+            ContentType.NEWS ->
+                assignByEmbedding(
+                    article = article,
+                    embedding = embedding.embedding,
+                    contentType = ContentType.NEWS,
+                    threshold = similarityThreshold,
+                    isTrustedSource = isTrustedSource,
+                )
 
-            ContentType.DISCLOSURE -> assignDisclosure(
-                article = article,
-                embedding = embedding.embedding,
-                isTrustedSource = isTrustedSource,
-            )
+            ContentType.DISCLOSURE ->
+                assignDisclosure(
+                    article = article,
+                    embedding = embedding.embedding,
+                    isTrustedSource = isTrustedSource,
+                )
 
             else -> AssignmentOutcome.Skipped("Unsupported content type: ${article.contentType}")
         }
@@ -155,12 +159,13 @@ class AssignArticleToClusterUseCase(
         //       이 폴백 단계에서 후보 풀을 같은 종목 클러스터로 한정하지 않으면
         //       다른 회사 공시가 한 클러스터에 흡수되는 오염이 발생함.
         //       (참고: eval/2026-05-24-disclosure-clustering-improvement.md §2,5)
-        val sameStockClusters = if (detail?.stockCode.isNullOrBlank()) {
-            // 종목코드 없는 공시(비상장사 자회사 보고서 등)는 안전하게 신규 생성
-            emptyList()
-        } else {
-            filterClustersBySameStock(activeClusters, detail!!.stockCode!!)
-        }
+        val sameStockClusters =
+            if (detail?.stockCode.isNullOrBlank()) {
+                // 종목코드 없는 공시(비상장사 자회사 보고서 등)는 안전하게 신규 생성
+                emptyList()
+            } else {
+                filterClustersBySameStock(activeClusters, detail!!.stockCode!!)
+            }
         val best = findMostSimilarCluster(embedding, sameStockClusters)
         return if (best != null && best.second >= disclosureSimilarityThreshold) {
             absorbIntoCluster(best.first, article, embedding, best.second, isTrustedSource)
@@ -218,14 +223,18 @@ class AssignArticleToClusterUseCase(
     /**
      * 정정공시의 원본 클러스터 탐지 — 동일 종목 + filing_date 윈도우 내 비정정 공시 중 가장 최근 원본의 클러스터.
      */
-    private fun findCorrectionTargetCluster(detail: DisclosureDetail, selfArticleId: Long): ArticleCluster? {
+    private fun findCorrectionTargetCluster(
+        detail: DisclosureDetail,
+        selfArticleId: Long,
+    ): ArticleCluster? {
         val stockCode = detail.stockCode?.takeIf { it.isNotBlank() } ?: return null
         val filingDate = detail.filingDate ?: return null
         val from = filingDate.minusDays(disclosureCorrectionWindowDays)
-        val candidates = disclosureDetailRepository
-            .findByStockCodeAndFilingDateBetween(stockCode, from, filingDate)
-            .filter { it.articleId != selfArticleId && !isCorrection(it.disclosureType) }
-            .sortedByDescending { it.filingDate }
+        val candidates =
+            disclosureDetailRepository
+                .findByStockCodeAndFilingDateBetween(stockCode, from, filingDate)
+                .filter { it.articleId != selfArticleId && !isCorrection(it.disclosureType) }
+                .sortedByDescending { it.filingDate }
 
         for (candidate in candidates) {
             val member = memberRepository.findByArticleId(candidate.articleId) ?: continue
@@ -326,17 +335,20 @@ class AssignArticleToClusterUseCase(
         val articleId = article.id ?: error("article id null")
         // 기존 멤버 소스ID 수집
         val existingMembers = memberRepository.findByClusterId(cluster.id!!)
-        val existingSourceIds = existingMembers.mapNotNull { mem ->
-            articleRepository.findById(mem.articleId)?.channelId
-        }.toSet()
+        val existingSourceIds =
+            existingMembers
+                .mapNotNull { mem ->
+                    articleRepository.findById(mem.articleId)?.channelId
+                }.toSet()
 
-        val updated = cluster.addMember(
-            newEmbedding = embedding,
-            newSourceId = article.channelId,
-            existingSourceIds = existingSourceIds,
-            newImportance = article.importanceScore,
-            isTrustedSource = isTrustedSource,
-        )
+        val updated =
+            cluster.addMember(
+                newEmbedding = embedding,
+                newSourceId = article.channelId,
+                existingSourceIds = existingSourceIds,
+                newImportance = article.importanceScore,
+                isTrustedSource = isTrustedSource,
+            )
         clusterRepository.save(updated)
         memberRepository.save(
             ClusterMember.create(
@@ -344,7 +356,7 @@ class AssignArticleToClusterUseCase(
                 articleId = articleId,
                 similarity = similarity,
                 isRepresentative = false,
-            )
+            ),
         )
         articleJpaRepository.updateClusterId(articleId, cluster.id)
     }
@@ -355,15 +367,16 @@ class AssignArticleToClusterUseCase(
         isTrustedSource: Boolean,
     ): ArticleCluster {
         val articleId = article.id ?: error("article id null")
-        val newCluster = ArticleCluster.create(
-            representativeArticleId = articleId,
-            contentType = article.contentType,
-            category = article.category,
-            label = article.title,
-            centroid = embedding,
-            avgImportance = article.importanceScore,
-            hasTrustedSource = isTrustedSource,
-        )
+        val newCluster =
+            ArticleCluster.create(
+                representativeArticleId = articleId,
+                contentType = article.contentType,
+                category = article.category,
+                label = article.title,
+                centroid = embedding,
+                avgImportance = article.importanceScore,
+                hasTrustedSource = isTrustedSource,
+            )
         val saved = clusterRepository.save(newCluster)
         memberRepository.save(
             ClusterMember.create(
@@ -371,21 +384,28 @@ class AssignArticleToClusterUseCase(
                 articleId = articleId,
                 similarity = 1.0,
                 isRepresentative = true,
-            )
+            ),
         )
         articleJpaRepository.updateClusterId(articleId, saved.id)
         return saved
     }
 
-    private fun getChannelName(channelId: Long): String =
-        channelRepository.findById(channelId)?.name ?: ""
+    private fun getChannelName(channelId: Long): String = channelRepository.findById(channelId)?.name ?: ""
 
-    private fun isTrusted(channelName: String): Boolean =
-        trustedSources.any { trusted -> channelName.contains(trusted) }
+    private fun isTrusted(channelName: String): Boolean = trustedSources.any { trusted -> channelName.contains(trusted) }
 
     sealed interface AssignmentOutcome {
-        data class Absorbed(val clusterId: Long, val similarity: Double) : AssignmentOutcome
-        data class CreatedNew(val clusterId: Long) : AssignmentOutcome
-        data class Skipped(val reason: String) : AssignmentOutcome
+        data class Absorbed(
+            val clusterId: Long,
+            val similarity: Double,
+        ) : AssignmentOutcome
+
+        data class CreatedNew(
+            val clusterId: Long,
+        ) : AssignmentOutcome
+
+        data class Skipped(
+            val reason: String,
+        ) : AssignmentOutcome
     }
 }

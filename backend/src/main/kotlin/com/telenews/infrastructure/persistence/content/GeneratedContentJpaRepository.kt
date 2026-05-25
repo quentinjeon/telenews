@@ -4,7 +4,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
 interface GeneratedContentJpaRepository : JpaRepository<GeneratedContentEntity, Long> {
-
     @Query("SELECT e FROM GeneratedContentEntity e WHERE e.jobId = :jobId AND e.deletedAt IS NULL ORDER BY e.createdAt DESC")
     fun findByJobId(jobId: Long): GeneratedContentEntity?
 

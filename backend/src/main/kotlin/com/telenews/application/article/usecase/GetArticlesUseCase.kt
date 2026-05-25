@@ -34,11 +34,11 @@ class GetArticlesUseCase(
      * 채널 ID → Channel 매핑 (라이선스 tier 결정용). 채널 수는 ~20개로 적어 매 요청마다
      * findAll()을 호출해도 비용이 미미하다.
      */
-    private fun loadChannelMap(): Map<Long, Channel> =
-        channelRepository.findAll().associateBy { it.id ?: 0 }
+    private fun loadChannelMap(): Map<Long, Channel> = channelRepository.findAll().associateBy { it.id ?: 0 }
 
     private fun List<Article>.toResponses(channelMap: Map<Long, Channel>): List<ArticleResponse> =
         map { ArticleResponse.from(it, channel = channelMap[it.channelId]) }
+
     /**
      * 발행된 아티클 목록 조회 (페이지네이션 + contentType 필터 + 정렬)
      * @param sort 정렬 기준: latest(기본), ranked(피드점수순), popular(조회수순), important(중요도순)
@@ -50,11 +50,12 @@ class GetArticlesUseCase(
         sort: String = "latest",
     ): ArticleListResponse {
         val pageable = buildPageable(page, size, sort)
-        val result = if (contentType != null) {
-            articleRepository.findAllPublishedByContentType(contentType, pageable)
-        } else {
-            articleRepository.findAllPublished(pageable)
-        }
+        val result =
+            if (contentType != null) {
+                articleRepository.findAllPublishedByContentType(contentType, pageable)
+            } else {
+                articleRepository.findAllPublished(pageable)
+            }
         val channelMap = loadChannelMap()
         return ArticleListResponse(
             articles = result.content.toResponses(channelMap),
@@ -76,11 +77,12 @@ class GetArticlesUseCase(
         sort: String = "latest",
     ): ArticleListResponse {
         val pageable = buildPageable(page, size, sort)
-        val result = if (contentType != null) {
-            articleRepository.findByCategoryAndContentType(category, contentType, pageable)
-        } else {
-            articleRepository.findByCategory(category, pageable)
-        }
+        val result =
+            if (contentType != null) {
+                articleRepository.findByCategoryAndContentType(category, contentType, pageable)
+            } else {
+                articleRepository.findByCategory(category, pageable)
+            }
         val channelMap = loadChannelMap()
         return ArticleListResponse(
             articles = result.content.toResponses(channelMap),
@@ -91,13 +93,18 @@ class GetArticlesUseCase(
         )
     }
 
-    private fun buildPageable(page: Int, size: Int, sort: String): org.springframework.data.domain.Pageable {
-        val sortOrder = when (sort.lowercase()) {
-            "ranked" -> Sort.by(Sort.Direction.DESC, "feedScore")
-            "popular" -> Sort.by(Sort.Direction.DESC, "viewCount")
-            "important" -> Sort.by(Sort.Direction.DESC, "importanceScore")
-            else -> Sort.by(Sort.Direction.DESC, "publishedAt") // latest
-        }
+    private fun buildPageable(
+        page: Int,
+        size: Int,
+        sort: String,
+    ): org.springframework.data.domain.Pageable {
+        val sortOrder =
+            when (sort.lowercase()) {
+                "ranked" -> Sort.by(Sort.Direction.DESC, "feedScore")
+                "popular" -> Sort.by(Sort.Direction.DESC, "viewCount")
+                "important" -> Sort.by(Sort.Direction.DESC, "importanceScore")
+                else -> Sort.by(Sort.Direction.DESC, "publishedAt") // latest
+            }
         return PageRequest.of(page, size, sortOrder)
     }
 
@@ -107,18 +114,22 @@ class GetArticlesUseCase(
     fun searchArticles(query: ArticleSearchQuery): ArticleListResponse {
         val pageable = PageRequest.of(query.page, query.size, Sort.by(Sort.Direction.DESC, "publishedAt"))
 
-        val result = when {
-            query.keyword != null -> articleRepository.findByKeywordAndContentType(
-                query.keyword, query.contentType, pageable,
-            )
-            query.category != null && query.contentType != null ->
-                articleRepository.findByCategoryAndContentType(query.category, query.contentType, pageable)
-            query.category != null -> articleRepository.findByCategory(query.category, pageable)
-            query.contentType != null ->
-                articleRepository.findAllPublishedByContentType(query.contentType, pageable)
-            query.channelId != null -> articleRepository.findByChannelId(query.channelId, pageable)
-            else -> articleRepository.findAllPublished(pageable)
-        }
+        val result =
+            when {
+                query.keyword != null ->
+                    articleRepository.findByKeywordAndContentType(
+                        query.keyword,
+                        query.contentType,
+                        pageable,
+                    )
+                query.category != null && query.contentType != null ->
+                    articleRepository.findByCategoryAndContentType(query.category, query.contentType, pageable)
+                query.category != null -> articleRepository.findByCategory(query.category, pageable)
+                query.contentType != null ->
+                    articleRepository.findAllPublishedByContentType(query.contentType, pageable)
+                query.channelId != null -> articleRepository.findByChannelId(query.channelId, pageable)
+                else -> articleRepository.findAllPublished(pageable)
+            }
 
         val channelMap = loadChannelMap()
         return ArticleListResponse(
@@ -136,20 +147,23 @@ class GetArticlesUseCase(
      * - RESEARCH → research_details 조인 (DEV-STAB-PHASE4-002 / handoff §4.1 followup-research-section)
      */
     fun getArticleById(id: Long): ArticleResponse {
-        val article = articleRepository.findById(id)
-            ?: throw DomainException.ArticleNotFound(id)
+        val article =
+            articleRepository.findById(id)
+                ?: throw DomainException.ArticleNotFound(id)
 
-        val disclosureDetail = if (article.contentType == ContentType.DISCLOSURE) {
-            disclosureDetailRepository.findByArticleId(id)
-        } else {
-            null
-        }
+        val disclosureDetail =
+            if (article.contentType == ContentType.DISCLOSURE) {
+                disclosureDetailRepository.findByArticleId(id)
+            } else {
+                null
+            }
 
-        val researchDetail = if (article.contentType == ContentType.RESEARCH) {
-            researchDetailRepository.findByArticleId(id)
-        } else {
-            null
-        }
+        val researchDetail =
+            if (article.contentType == ContentType.RESEARCH) {
+                researchDetailRepository.findByArticleId(id)
+            } else {
+                null
+            }
 
         val channel = channelRepository.findById(article.channelId)
         return ArticleResponse.from(article, disclosureDetail, researchDetail, channel)

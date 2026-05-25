@@ -21,13 +21,16 @@ data class StockIntradayPrice(
     val source: String = "YAHOO",
 )
 
-enum class IntradayInterval(val displayName: String, val yahooParam: String, val minutes: Int) {
+enum class IntradayInterval(
+    val displayName: String,
+    val yahooParam: String,
+    val minutes: Int,
+) {
     MIN_1("1분봉", "1m", 1),
     MIN_5("5분봉", "5m", 5),
     ;
 
     companion object {
-        fun fromString(value: String): IntradayInterval =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: MIN_5
+        fun fromString(value: String): IntradayInterval = entries.find { it.name.equals(value, ignoreCase = true) } ?: MIN_5
     }
 }

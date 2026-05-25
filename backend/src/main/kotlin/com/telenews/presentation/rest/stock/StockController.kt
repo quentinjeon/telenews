@@ -20,7 +20,6 @@ class StockController(
     private val getStocksUseCase: GetStocksUseCase,
     private val getStockClustersUseCase: GetStockClustersUseCase,
 ) {
-
     /**
      * 종목 목록 조회
      * GET /api/v1/stocks?query=삼성
@@ -30,11 +29,12 @@ class StockController(
         @RequestParam(required = false) query: String?,
         @RequestParam(required = false) market: String?,
     ): ResponseEntity<ApiResponse<List<StockResponse>>> {
-        val stocks = when {
-            !query.isNullOrBlank() -> getStocksUseCase.searchStocks(query)
-            !market.isNullOrBlank() -> getStocksUseCase.getStocksByMarket(market)
-            else -> getStocksUseCase.getAllActiveStocks()
-        }
+        val stocks =
+            when {
+                !query.isNullOrBlank() -> getStocksUseCase.searchStocks(query)
+                !market.isNullOrBlank() -> getStocksUseCase.getStocksByMarket(market)
+                else -> getStocksUseCase.getAllActiveStocks()
+            }
         return ResponseEntity.ok(ApiResponse.success(stocks))
     }
 

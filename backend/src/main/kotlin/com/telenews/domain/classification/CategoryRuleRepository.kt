@@ -6,11 +6,18 @@ package com.telenews.domain.classification
  */
 interface CategoryRuleRepository {
     fun findById(id: Long): CategoryRule?
+
     fun findAll(): List<CategoryRule>
+
     fun findAllActive(): List<CategoryRule>
+
     fun findByThemeId(themeId: Long): List<CategoryRule>
+
     fun findAllActiveOrderByPriority(): List<CategoryRule>
+
     fun save(rule: CategoryRule): CategoryRule
+
     fun deleteById(id: Long)
+
     fun existsByName(name: String): Boolean
 }

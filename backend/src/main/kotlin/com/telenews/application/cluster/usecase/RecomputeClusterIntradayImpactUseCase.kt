@@ -50,7 +50,10 @@ class RecomputeClusterIntradayImpactUseCase(
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Transactional
-    fun execute(lookbackHours: Long = DEFAULT_LOOKBACK_HOURS, batchSize: Int = DEFAULT_BATCH_SIZE): Result {
+    fun execute(
+        lookbackHours: Long = DEFAULT_LOOKBACK_HOURS,
+        batchSize: Int = DEFAULT_BATCH_SIZE,
+    ): Result {
         val since = Instant.now().minus(lookbackHours, ChronoUnit.HOURS)
         val clusters = clusterRepository.findActiveSince(since, batchSize)
         if (clusters.isEmpty()) return Result(scanned = 0, updated = 0, nullified = 0)
@@ -81,7 +84,9 @@ class RecomputeClusterIntradayImpactUseCase(
         if (updated > 0 || nullified > 0) {
             log.info(
                 "클러스터 분봉 임팩트 재계산: scanned={}, updated={}, no-data={}",
-                clusters.size, updated, nullified,
+                clusters.size,
+                updated,
+                nullified,
             )
         }
         return Result(scanned = clusters.size, updated = updated, nullified = nullified)
@@ -101,13 +106,15 @@ class RecomputeClusterIntradayImpactUseCase(
         val articles = articleRepository.findByIds(articleIds).associateBy { it.id }
         val details = disclosureDetailRepository.findByArticleIds(articleIds).associateBy { it.articleId }
 
-        val memberImpacts = articleIds.mapNotNull { aid ->
-            val article = articles[aid] ?: return@mapNotNull null
-            val detail = details[aid]
-            val stockCode = detail?.stockCode?.takeIf { it.isNotBlank() }
-                ?: return@mapNotNull null
-            computeMemberImpact(article, detail, stockCode)
-        }
+        val memberImpacts =
+            articleIds.mapNotNull { aid ->
+                val article = articles[aid] ?: return@mapNotNull null
+                val detail = details[aid]
+                val stockCode =
+                    detail?.stockCode?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                computeMemberImpact(article, detail, stockCode)
+            }
 
         if (memberImpacts.isEmpty()) return null
 
@@ -121,8 +128,9 @@ class RecomputeClusterIntradayImpactUseCase(
 
         val priceImpactNorm = min(abs(avgPriceChange) / PRICE_SATURATION_PCT, 1.0)
         val volumeImpactNorm = min(ln(avgVolumeAmp + 1.0) / LN_VOLUME_DIVISOR, 1.0)
-        val impactScore = (priceWeight * priceImpactNorm + volumeWeight * volumeImpactNorm)
-            .coerceIn(0.0, 1.0)
+        val impactScore =
+            (priceWeight * priceImpactNorm + volumeWeight * volumeImpactNorm)
+                .coerceIn(0.0, 1.0)
 
         val direction = ClusterIntradayImpact.directionOf(avgPriceChange, avgVolumeAmp)
 
@@ -143,11 +151,12 @@ class RecomputeClusterIntradayImpactUseCase(
         detail: DisclosureDetail,
         stockCode: String,
     ): MemberImpact? {
-        val publishedKstRaw = (article.publishedAt ?: article.createdAt)
-            .atZone(SEOUL_ZONE)
-            .toLocalDateTime()
-            .withSecond(0)
-            .withNano(0)
+        val publishedKstRaw =
+            (article.publishedAt ?: article.createdAt)
+                .atZone(SEOUL_ZONE)
+                .toLocalDateTime()
+                .withSecond(0)
+                .withNano(0)
 
         val publishedKst = effectiveMarketTime(publishedKstRaw)
 
@@ -157,12 +166,13 @@ class RecomputeClusterIntradayImpactUseCase(
         val windowFrom = publishedKst.minusMinutes(windowMinutes.toLong())
         val windowTo = publishedKst.plusMinutes(windowMinutes.toLong())
 
-        val candles = intradayRepository.findByCodeAndIntervalAndTimeRange(
-            stockCode = stockCode,
-            interval = interval,
-            from = windowFrom,
-            to = windowTo,
-        )
+        val candles =
+            intradayRepository.findByCodeAndIntervalAndTimeRange(
+                stockCode = stockCode,
+                interval = interval,
+                from = windowFrom,
+                to = windowTo,
+            )
         if (candles.isEmpty()) return null
 
         val before = candles.filter { it.tradeTime.isBefore(publishedKst) }
@@ -175,14 +185,18 @@ class RecomputeClusterIntradayImpactUseCase(
 
         val first = after.first()
         val last = after.last()
-        val priceChange = if (first.openPrice > 0) {
-            (last.closePrice - first.openPrice).toDouble() / first.openPrice * 100
-        } else 0.0
+        val priceChange =
+            if (first.openPrice > 0) {
+                (last.closePrice - first.openPrice).toDouble() / first.openPrice * 100
+            } else {
+                0.0
+            }
 
         val peakCandle = after.maxByOrNull { it.volume }
-        val peakMinute = peakCandle?.let {
-            Duration.between(publishedKst, it.tradeTime).toMinutes().toInt()
-        } ?: -1
+        val peakMinute =
+            peakCandle?.let {
+                Duration.between(publishedKst, it.tradeTime).toMinutes().toInt()
+            } ?: -1
 
         val typeWeight = DisclosureTypeWeights.weightFor(detail.disclosureType)
         return MemberImpact(
@@ -203,15 +217,16 @@ class RecomputeClusterIntradayImpactUseCase(
         val isWeekday = publishedKst.dayOfWeek.value in 1..5
         if (isMarketHours && isWeekday) return publishedKst
 
-        val effectiveDate = when {
-            !isWeekday -> {
-                var d = publishedKst.toLocalDate()
-                while (d.dayOfWeek.value > 5) d = d.minusDays(1)
-                d
+        val effectiveDate =
+            when {
+                !isWeekday -> {
+                    var d = publishedKst.toLocalDate()
+                    while (d.dayOfWeek.value > 5) d = d.minusDays(1)
+                    d
+                }
+                totalMin > MARKET_CLOSE_MIN -> publishedKst.toLocalDate()
+                else -> publishedKst.toLocalDate().minusDays(1)
             }
-            totalMin > MARKET_CLOSE_MIN -> publishedKst.toLocalDate()
-            else -> publishedKst.toLocalDate().minusDays(1)
-        }
         return effectiveDate.atTime(15, 0)
     }
 
@@ -224,7 +239,11 @@ class RecomputeClusterIntradayImpactUseCase(
         val weight: Double,
     )
 
-    data class Result(val scanned: Int, val updated: Int, val nullified: Int)
+    data class Result(
+        val scanned: Int,
+        val updated: Int,
+        val nullified: Int,
+    )
 
     companion object {
         const val DEFAULT_LOOKBACK_HOURS = 48L
@@ -237,8 +256,8 @@ class RecomputeClusterIntradayImpactUseCase(
         val LN_VOLUME_DIVISOR: Double = ln(11.0)
 
         private val SEOUL_ZONE = ZoneId.of("Asia/Seoul")
-        private const val MARKET_OPEN_MIN = 9 * 60          // 540
-        private const val MARKET_CLOSE_MIN = 15 * 60 + 30   // 930
+        private const val MARKET_OPEN_MIN = 9 * 60 // 540
+        private const val MARKET_CLOSE_MIN = 15 * 60 + 30 // 930
         private const val MIN_1_MAX_DAYS = 6L
     }
 }

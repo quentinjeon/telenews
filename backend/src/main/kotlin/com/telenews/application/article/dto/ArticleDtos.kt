@@ -50,36 +50,37 @@ data class ArticleResponse(
             disclosureDetail: DisclosureDetail? = null,
             researchDetail: ResearchDetail? = null,
             channel: Channel? = null,
-        ): ArticleResponse = ArticleResponse(
-            id = article.id ?: 0,
-            title = article.title,
-            summary = article.summary,
-            originalContent = article.originalContent,
-            originalUrl = article.originalUrl,
-            author = article.author,
-            thumbnailUrl = article.thumbnailUrl,
-            keywords = article.keywords,
-            category = article.category.name,
-            categoryDisplayName = article.category.displayName,
-            contentType = article.contentType.name,
-            contentTypeDisplayName = article.contentType.displayName,
-            importanceScore = article.importanceScore,
-            sentiment = article.sentiment.name,
-            sentimentDisplayName = article.sentiment.displayName,
-            sourceType = article.sourceType.name,
-            status = article.status.name,
-            channelId = article.channelId,
-            clusterId = article.clusterId,
-            publishedAt = article.publishedAt,
-            createdAt = article.createdAt,
-            viewCount = article.viewCount,
-            publishedBy = article.publishedBy.name,
-            feedScore = article.feedScore,
-            disclosureDetail = disclosureDetail?.let { DisclosureDetailResponse.from(it) },
-            researchDetail = researchDetail?.let { ResearchDetailResponse.from(it) },
-            sourceName = channel?.name,
-            sourceLicenseTier = (channel?.licensePolicy?.tier ?: LicenseTier.STANDARD).name,
-        )
+        ): ArticleResponse =
+            ArticleResponse(
+                id = article.id ?: 0,
+                title = article.title,
+                summary = article.summary,
+                originalContent = article.originalContent,
+                originalUrl = article.originalUrl,
+                author = article.author,
+                thumbnailUrl = article.thumbnailUrl,
+                keywords = article.keywords,
+                category = article.category.name,
+                categoryDisplayName = article.category.displayName,
+                contentType = article.contentType.name,
+                contentTypeDisplayName = article.contentType.displayName,
+                importanceScore = article.importanceScore,
+                sentiment = article.sentiment.name,
+                sentimentDisplayName = article.sentiment.displayName,
+                sourceType = article.sourceType.name,
+                status = article.status.name,
+                channelId = article.channelId,
+                clusterId = article.clusterId,
+                publishedAt = article.publishedAt,
+                createdAt = article.createdAt,
+                viewCount = article.viewCount,
+                publishedBy = article.publishedBy.name,
+                feedScore = article.feedScore,
+                disclosureDetail = disclosureDetail?.let { DisclosureDetailResponse.from(it) },
+                researchDetail = researchDetail?.let { ResearchDetailResponse.from(it) },
+                sourceName = channel?.name,
+                sourceLicenseTier = (channel?.licensePolicy?.tier ?: LicenseTier.STANDARD).name,
+            )
     }
 }
 
@@ -98,15 +99,16 @@ data class ResearchDetailResponse(
     val stockName: String?,
 ) {
     companion object {
-        fun from(detail: ResearchDetail): ResearchDetailResponse = ResearchDetailResponse(
-            securitiesFirm = detail.securitiesFirm,
-            analystName = detail.analystName,
-            targetPrice = detail.targetPrice,
-            investmentOpinion = detail.investmentOpinion,
-            reportDate = detail.reportDate?.toString(),
-            stockCode = detail.stockCode,
-            stockName = detail.stockName,
-        )
+        fun from(detail: ResearchDetail): ResearchDetailResponse =
+            ResearchDetailResponse(
+                securitiesFirm = detail.securitiesFirm,
+                analystName = detail.analystName,
+                targetPrice = detail.targetPrice,
+                investmentOpinion = detail.investmentOpinion,
+                reportDate = detail.reportDate?.toString(),
+                stockCode = detail.stockCode,
+                stockName = detail.stockName,
+            )
     }
 }
 
@@ -127,17 +129,18 @@ data class DisclosureDetailResponse(
     val impactDirection: String?,
 ) {
     companion object {
-        fun from(detail: DisclosureDetail): DisclosureDetailResponse = DisclosureDetailResponse(
-            dartRceptNo = detail.dartRceptNo,
-            dartCorpCode = detail.dartCorpCode,
-            disclosureType = detail.disclosureType,
-            filingDate = detail.filingDate?.toString(),
-            reporterName = detail.reporterName,
-            stockCode = detail.stockCode,
-            stockName = detail.stockName,
-            impactLevel = detail.impactLevel,
-            impactDirection = detail.impactDirection,
-        )
+        fun from(detail: DisclosureDetail): DisclosureDetailResponse =
+            DisclosureDetailResponse(
+                dartRceptNo = detail.dartRceptNo,
+                dartCorpCode = detail.dartCorpCode,
+                disclosureType = detail.disclosureType,
+                filingDate = detail.filingDate?.toString(),
+                reporterName = detail.reporterName,
+                stockCode = detail.stockCode,
+                stockName = detail.stockName,
+                impactLevel = detail.impactLevel,
+                impactDirection = detail.impactDirection,
+            )
     }
 }
 

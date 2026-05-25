@@ -7,14 +7,15 @@ package com.telenews.domain.article
  * - DISCLOSURE: 공시 (DART, KIND)
  * - RESEARCH: 증권사 리서치 리포트
  */
-enum class ContentType(val displayName: String) {
+enum class ContentType(
+    val displayName: String,
+) {
     NEWS("뉴스"),
     DISCLOSURE("공시"),
     RESEARCH("리서치"),
     ;
 
     companion object {
-        fun fromString(value: String): ContentType =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: NEWS
+        fun fromString(value: String): ContentType = entries.find { it.name.equals(value, ignoreCase = true) } ?: NEWS
     }
 }

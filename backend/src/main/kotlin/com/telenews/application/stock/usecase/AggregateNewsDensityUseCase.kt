@@ -72,12 +72,13 @@ class AggregateNewsDensityUseCase(
             val publishedStatuses = listOf(ArticleStatus.PUBLISHED, ArticleStatus.AUTO_PUBLISHED)
 
             // 해당 날짜 + 종목 관련 기사 조회
-            val articles = articleRepository.findByStockCodeAndDate(
-                stockCode = stockCode,
-                date = currentDate,
-                statuses = publishedStatuses,
-                minRelevance = 0.3,
-            )
+            val articles =
+                articleRepository.findByStockCodeAndDate(
+                    stockCode = stockCode,
+                    date = currentDate,
+                    statuses = publishedStatuses,
+                    minRelevance = 0.3,
+                )
 
             if (articles.isNotEmpty()) {
                 val newsCount = articles.count { it.contentType == ContentType.NEWS }
@@ -87,37 +88,40 @@ class AggregateNewsDensityUseCase(
                 val negativeCount = articles.count { it.sentiment == Sentiment.NEGATIVE }
                 val neutralCount = articles.count { it.sentiment == Sentiment.NEUTRAL }
                 val maxImportance = articles.maxOfOrNull { it.importanceScore } ?: 0.0
-                val hasHighDisclosure = articles.any {
-                    it.contentType == ContentType.DISCLOSURE && it.importanceScore >= 0.8
-                }
+                val hasHighDisclosure =
+                    articles.any {
+                        it.contentType == ContentType.DISCLOSURE && it.importanceScore >= 0.8
+                    }
 
                 // 상위 5개 키워드 추출
-                val topKeywords = articles
-                    .flatMap { it.keywords }
-                    .groupingBy { it }
-                    .eachCount()
-                    .entries
-                    .sortedByDescending { it.value }
-                    .take(5)
-                    .map { it.key }
+                val topKeywords =
+                    articles
+                        .flatMap { it.keywords }
+                        .groupingBy { it }
+                        .eachCount()
+                        .entries
+                        .sortedByDescending { it.value }
+                        .take(5)
+                        .map { it.key }
 
                 val existing = stockNewsSummaryRepository.findByCodeAndDate(stockCode, currentDate)
 
-                val summary = StockNewsDailySummary(
-                    id = existing?.id,
-                    stockCode = stockCode,
-                    summaryDate = currentDate,
-                    newsCount = newsCount,
-                    disclosureCount = disclosureCount,
-                    researchCount = researchCount,
-                    totalCount = articles.size,
-                    positiveCount = positiveCount,
-                    negativeCount = negativeCount,
-                    neutralCount = neutralCount,
-                    topKeywords = topKeywords,
-                    maxImportance = maxImportance,
-                    hasHighDisclosure = hasHighDisclosure,
-                )
+                val summary =
+                    StockNewsDailySummary(
+                        id = existing?.id,
+                        stockCode = stockCode,
+                        summaryDate = currentDate,
+                        newsCount = newsCount,
+                        disclosureCount = disclosureCount,
+                        researchCount = researchCount,
+                        totalCount = articles.size,
+                        positiveCount = positiveCount,
+                        negativeCount = negativeCount,
+                        neutralCount = neutralCount,
+                        topKeywords = topKeywords,
+                        maxImportance = maxImportance,
+                        hasHighDisclosure = hasHighDisclosure,
+                    )
 
                 stockNewsSummaryRepository.save(summary)
 

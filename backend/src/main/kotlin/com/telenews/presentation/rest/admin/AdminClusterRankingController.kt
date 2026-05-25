@@ -25,7 +25,6 @@ class AdminClusterRankingController(
     private val updateSettingsUseCase: UpdateClusterFeedSettingsUseCase,
     private val previewUseCase: PreviewAdvancedTrendingUseCase,
 ) {
-
     @Operation(summary = "랭킹 가중치/설정 조회")
     @GetMapping("/settings")
     fun getSettings(): ResponseEntity<ApiResponse<Map<String, String>>> =
@@ -45,16 +44,18 @@ class AdminClusterRankingController(
     fun preview(
         @RequestBody request: PreviewRankingRequest,
     ): ResponseEntity<ApiResponse<List<TrendingClusterResponse>>> {
-        val category = request.category?.let {
-            runCatching { ArticleCategory.valueOf(it.uppercase()) }.getOrNull()
-        }
-        val data = previewUseCase.preview(
-            weightsOverrideMap = request.weights,
-            category = category,
-            windowHours = request.windowHours ?: 12L,
-            minMembers = request.minMembers ?: 1,
-            limit = (request.limit ?: 12).coerceIn(1, 50),
-        )
+        val category =
+            request.category?.let {
+                runCatching { ArticleCategory.valueOf(it.uppercase()) }.getOrNull()
+            }
+        val data =
+            previewUseCase.preview(
+                weightsOverrideMap = request.weights,
+                category = category,
+                windowHours = request.windowHours ?: 12L,
+                minMembers = request.minMembers ?: 1,
+                limit = (request.limit ?: 12).coerceIn(1, 50),
+            )
         return ResponseEntity.ok(ApiResponse.success(data))
     }
 }

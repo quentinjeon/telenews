@@ -1,6 +1,8 @@
 package com.telenews.domain.content
 
-enum class ContentStatus(val displayName: String) {
+enum class ContentStatus(
+    val displayName: String,
+) {
     DRAFT("초안"),
     APPROVED("승인됨"),
     PUBLISHED("발행됨"),
@@ -8,8 +10,11 @@ enum class ContentStatus(val displayName: String) {
     ;
 
     fun canApprove(): Boolean = this == DRAFT
+
     fun canReject(): Boolean = this == DRAFT
+
     fun canPublish(): Boolean = this == APPROVED
+
     fun canEdit(): Boolean = this == DRAFT || this == APPROVED
 
     companion object {

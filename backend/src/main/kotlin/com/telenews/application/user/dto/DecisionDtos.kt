@@ -20,20 +20,21 @@ data class DecisionDto(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(d: UserDecision): DecisionDto = DecisionDto(
-            id = d.id!!,
-            stockCode = d.stockCode,
-            decisionType = d.decisionType.name,
-            quantity = d.quantity,
-            price = d.price,
-            signalId = d.signalId,
-            signalSnapshot = d.signalSnapshot,
-            memo = d.memo,
-            resultPrice = d.resultPrice,
-            resultPnlPct = d.resultPnlPct,
-            resultCheckedAt = d.resultCheckedAt,
-            createdAt = d.createdAt,
-        )
+        fun from(d: UserDecision): DecisionDto =
+            DecisionDto(
+                id = d.id!!,
+                stockCode = d.stockCode,
+                decisionType = d.decisionType.name,
+                quantity = d.quantity,
+                price = d.price,
+                signalId = d.signalId,
+                signalSnapshot = d.signalSnapshot,
+                memo = d.memo,
+                resultPrice = d.resultPrice,
+                resultPnlPct = d.resultPnlPct,
+                resultCheckedAt = d.resultCheckedAt,
+                createdAt = d.createdAt,
+            )
     }
 }
 

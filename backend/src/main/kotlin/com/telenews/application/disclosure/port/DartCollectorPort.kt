@@ -10,7 +10,6 @@ import java.time.LocalDate
  * - Clean Architecture: application → infrastructure 의존 역전
  */
 interface DartCollectorPort {
-
     /**
      * DART 공시 목록 조회
      *
@@ -84,14 +83,18 @@ data class DartDisclosureItemDto(
 ) {
     fun isListed(): Boolean = stockCode.isNotBlank() && stockCode.trim().isNotEmpty()
 
-    fun filingDate(): LocalDate? = try {
-        LocalDate.parse(rceptDt, java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"))
-    } catch (e: Exception) {
-        null
-    }
+    fun filingDate(): LocalDate? =
+        try {
+            LocalDate.parse(
+                rceptDt,
+                java.time.format.DateTimeFormatter
+                    .ofPattern("yyyyMMdd"),
+            )
+        } catch (e: Exception) {
+            null
+        }
 
-    fun documentUrl(): String =
-        "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=$rceptNo"
+    fun documentUrl(): String = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=$rceptNo"
 
     fun classifyDisclosureType(): String {
         val title = reportNm

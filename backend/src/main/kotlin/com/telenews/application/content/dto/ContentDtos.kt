@@ -88,20 +88,21 @@ data class ContentJobResponse(
             job: ContentGenerationJob,
             sources: List<ContentJobSource>,
             content: GeneratedContent?,
-        ): ContentJobResponse = ContentJobResponse(
-            id = job.id!!,
-            title = job.title,
-            outputFormat = job.outputFormat.name,
-            selectionMode = job.selectionMode.name,
-            status = job.status.name,
-            retryCount = job.retryCount,
-            errorMessage = job.errorMessage,
-            sources = sources.map { ContentJobSourceResponse.from(it) },
-            refinedContext = job.refinedContext,
-            generatedContent = content?.let { GeneratedContentResponse.from(it) },
-            createdAt = job.createdAt.toString(),
-            updatedAt = job.updatedAt.toString(),
-        )
+        ): ContentJobResponse =
+            ContentJobResponse(
+                id = job.id!!,
+                title = job.title,
+                outputFormat = job.outputFormat.name,
+                selectionMode = job.selectionMode.name,
+                status = job.status.name,
+                retryCount = job.retryCount,
+                errorMessage = job.errorMessage,
+                sources = sources.map { ContentJobSourceResponse.from(it) },
+                refinedContext = job.refinedContext,
+                generatedContent = content?.let { GeneratedContentResponse.from(it) },
+                createdAt = job.createdAt.toString(),
+                updatedAt = job.updatedAt.toString(),
+            )
     }
 }
 
@@ -112,12 +113,13 @@ data class ContentJobStatusResponse(
     val errorMessage: String?,
 ) {
     companion object {
-        fun from(job: ContentGenerationJob): ContentJobStatusResponse = ContentJobStatusResponse(
-            jobId = job.id!!,
-            status = job.status.name,
-            retryCount = job.retryCount,
-            errorMessage = job.errorMessage,
-        )
+        fun from(job: ContentGenerationJob): ContentJobStatusResponse =
+            ContentJobStatusResponse(
+                jobId = job.id!!,
+                status = job.status.name,
+                retryCount = job.retryCount,
+                errorMessage = job.errorMessage,
+            )
     }
 }
 
@@ -133,17 +135,18 @@ data class ContentJobSourceResponse(
     val publishedAt: String?,
 ) {
     companion object {
-        fun from(source: ContentJobSource): ContentJobSourceResponse = ContentJobSourceResponse(
-            rank = source.priorityRank,
-            articleId = source.articleId,
-            title = source.articleTitle,
-            summary = source.articleSummary,
-            contentType = source.articleContentType,
-            category = source.articleCategory,
-            importanceScore = source.articleImportance,
-            sentiment = source.articleSentiment,
-            publishedAt = source.articlePublishedAt?.toString(),
-        )
+        fun from(source: ContentJobSource): ContentJobSourceResponse =
+            ContentJobSourceResponse(
+                rank = source.priorityRank,
+                articleId = source.articleId,
+                title = source.articleTitle,
+                summary = source.articleSummary,
+                contentType = source.articleContentType,
+                category = source.articleCategory,
+                importanceScore = source.articleImportance,
+                sentiment = source.articleSentiment,
+                publishedAt = source.articlePublishedAt?.toString(),
+            )
     }
 }
 
@@ -163,21 +166,22 @@ data class GeneratedContentResponse(
     val createdAt: String,
 ) {
     companion object {
-        fun from(content: GeneratedContent): GeneratedContentResponse = GeneratedContentResponse(
-            id = content.id!!,
-            jobId = content.jobId,
-            outputFormat = content.outputFormat.name,
-            contentBody = content.contentBody,
-            contentMeta = content.contentMeta,
-            qualityScore = content.qualityScore,
-            status = content.status.name,
-            approvedBy = content.approvedBy,
-            approvedAt = content.approvedAt?.toString(),
-            rejectionReason = content.rejectionReason,
-            editedBody = content.editedBody,
-            isEdited = content.isEdited,
-            createdAt = content.createdAt.toString(),
-        )
+        fun from(content: GeneratedContent): GeneratedContentResponse =
+            GeneratedContentResponse(
+                id = content.id!!,
+                jobId = content.jobId,
+                outputFormat = content.outputFormat.name,
+                contentBody = content.contentBody,
+                contentMeta = content.contentMeta,
+                qualityScore = content.qualityScore,
+                status = content.status.name,
+                approvedBy = content.approvedBy,
+                approvedAt = content.approvedAt?.toString(),
+                rejectionReason = content.rejectionReason,
+                editedBody = content.editedBody,
+                isEdited = content.isEdited,
+                createdAt = content.createdAt.toString(),
+            )
     }
 }
 

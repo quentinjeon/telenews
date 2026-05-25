@@ -35,17 +35,18 @@ data class DisclosureDetail(
             stockName: String? = null,
             impactLevel: String? = null,
             impactDirection: String? = null,
-        ): DisclosureDetail = DisclosureDetail(
-            articleId = articleId,
-            dartRceptNo = dartRceptNo,
-            dartCorpCode = dartCorpCode,
-            disclosureType = disclosureType,
-            filingDate = filingDate,
-            reporterName = reporterName,
-            stockCode = stockCode,
-            stockName = stockName,
-            impactLevel = impactLevel,
-            impactDirection = impactDirection,
-        )
+        ): DisclosureDetail =
+            DisclosureDetail(
+                articleId = articleId,
+                dartRceptNo = dartRceptNo,
+                dartCorpCode = dartCorpCode,
+                disclosureType = disclosureType,
+                filingDate = filingDate,
+                reporterName = reporterName,
+                stockCode = stockCode,
+                stockName = stockName,
+                impactLevel = impactLevel,
+                impactDirection = impactDirection,
+            )
     }
 }

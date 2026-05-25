@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useArticleDetail } from '../hooks/useArticleDetail';
 import { useRecordArticleView } from '../hooks/useArticleList';
 import {
@@ -32,7 +33,6 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { NewsImpactSection } from './NewsImpactSection';
 
 interface ArticleDetailProps {
@@ -52,6 +52,7 @@ function getOrCreateViewerId(): string {
 }
 
 export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
+  const router = useRouter();
   const { data, isLoading, isError } = useArticleDetail(articleId);
   const article = data?.data;
   const [imgError, setImgError] = useState(false);
@@ -77,12 +78,10 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
       <div className="flex flex-col items-center justify-center gap-4 py-20">
         <h2 className="text-xl font-bold">뉴스를 찾을 수 없습니다</h2>
         <p className="text-muted-foreground">삭제되었거나 존재하지 않는 뉴스입니다.</p>
-        <Link href="/">
-          <Button variant="outline">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            뉴스 목록으로
-          </Button>
-        </Link>
+        <Button variant="outline" onClick={() => router.back()}>
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          뒤로 가기
+        </Button>
       </div>
     );
   }
@@ -96,17 +95,16 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
   return (
     <article className="mx-auto min-w-0 max-w-3xl">
       {/* 뒤로가기 — 모바일은 icon-only, 데스크톱은 텍스트 포함 */}
-      <Link href="/" className="mb-4 inline-flex">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-10 w-10 p-0 md:h-9 md:w-auto md:px-3"
-          aria-label="뉴스 목록으로"
-        >
-          <ArrowLeft className="h-4 w-4 md:mr-2" />
-          <span className="hidden md:inline">뉴스 목록</span>
-        </Button>
-      </Link>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mb-4 h-10 w-10 p-0 md:h-9 md:w-auto md:px-3"
+        aria-label="뒤로 가기"
+        onClick={() => router.back()}
+      >
+        <ArrowLeft className="h-4 w-4 md:mr-2" />
+        <span className="hidden md:inline">뒤로 가기</span>
+      </Button>
 
       {/* 메타 정보 */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -367,12 +365,10 @@ export const ArticleDetail = ({ articleId }: ArticleDetailProps) => {
 
       {/* 하단 네비 — 데스크톱만 (모바일은 BottomNav 가 있어 중복) */}
       <div className="hidden justify-center pb-8 md:flex">
-        <Link href="/">
-          <Button variant="outline">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            뉴스 목록으로 돌아가기
-          </Button>
-        </Link>
+        <Button variant="outline" onClick={() => router.back()}>
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          뒤로 가기
+        </Button>
       </div>
 
       {/* 원문 보기 FAB — 모바일 only, BottomNav 위에 floating */}

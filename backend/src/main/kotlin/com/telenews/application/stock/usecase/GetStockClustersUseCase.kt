@@ -21,9 +21,13 @@ class GetStockClustersUseCase(
     private val articleClusterRepository: ArticleClusterRepository,
     private val articleRepository: ArticleRepository,
 ) {
-    fun getByStockCode(code: String, limit: Int = 20): List<StockClusterResponse> {
-        val stock = stockRepository.findByCode(code.uppercase())
-            ?: throw DomainException.StockNotFound(code)
+    fun getByStockCode(
+        code: String,
+        limit: Int = 20,
+    ): List<StockClusterResponse> {
+        val stock =
+            stockRepository.findByCode(code.uppercase())
+                ?: throw DomainException.StockNotFound(code)
         val links = clusterInstrumentLinkRepository.findByStockId(stock.id!!, limit)
         return links.mapNotNull { link ->
             val cluster = articleClusterRepository.findById(link.clusterId) ?: return@mapNotNull null

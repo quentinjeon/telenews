@@ -12,19 +12,20 @@ import com.telenews.domain.channel.LicenseTier
  * 채널 정책 자체가 AI_RESTRICTED 이상이면 추가 강등하지 않는다.
  */
 object CopyrightMarkerDetector {
+    private val AI_BAN_MARKERS =
+        listOf(
+            Regex("""AI\s*학습.*?금지""", RegexOption.IGNORE_CASE),
+            Regex("""AI\s*활용.*?금지""", RegexOption.IGNORE_CASE),
+            Regex("""기계\s*학습.*?금지"""),
+            Regex("""machine\s*learning.*?prohibit""", RegexOption.IGNORE_CASE),
+        )
 
-    private val AI_BAN_MARKERS = listOf(
-        Regex("""AI\s*학습.*?금지""", RegexOption.IGNORE_CASE),
-        Regex("""AI\s*활용.*?금지""", RegexOption.IGNORE_CASE),
-        Regex("""기계\s*학습.*?금지"""),
-        Regex("""machine\s*learning.*?prohibit""", RegexOption.IGNORE_CASE),
-    )
-
-    private val DB_BAN_MARKERS = listOf(
-        Regex("""재판매\s*및\s*DB\s*금지"""),
-        Regex("""DB\s*구축.*?금지"""),
-        Regex("""데이터베이스.*?금지"""),
-    )
+    private val DB_BAN_MARKERS =
+        listOf(
+            Regex("""재판매\s*및\s*DB\s*금지"""),
+            Regex("""DB\s*구축.*?금지"""),
+            Regex("""데이터베이스.*?금지"""),
+        )
 
     /**
      * 본문에 마커가 발견되면 정책을 한 단계 강등한다.
@@ -34,7 +35,10 @@ object CopyrightMarkerDetector {
      *   - STANDARD → AI_RESTRICTED (AI 입력 금지)
      *   - 이미 AI_RESTRICTED 이상은 변경 없음
      */
-    fun downgradeIfNeeded(policy: ChannelLicensePolicy, content: String?): ChannelLicensePolicy {
+    fun downgradeIfNeeded(
+        policy: ChannelLicensePolicy,
+        content: String?,
+    ): ChannelLicensePolicy {
         if (content.isNullOrBlank()) return policy
         if (policy.tier == LicenseTier.AI_RESTRICTED ||
             policy.tier == LicenseTier.HEADLINE_ONLY ||
@@ -47,14 +51,16 @@ object CopyrightMarkerDetector {
         val hasDbBan = DB_BAN_MARKERS.any { it.containsMatchIn(content) }
 
         return when {
-            hasAiBan -> ChannelLicensePolicy.forTier(
-                LicenseTier.AI_RESTRICTED,
-                note = "본문 내 'AI 학습 금지' 마커 감지로 자동 강등 (원래: ${policy.tier})",
-            )
-            hasDbBan && policy.tier == LicenseTier.OPEN -> ChannelLicensePolicy.forTier(
-                LicenseTier.STANDARD,
-                note = "본문 내 '재판매·DB 금지' 마커 감지로 강등 (원래: ${policy.tier})",
-            )
+            hasAiBan ->
+                ChannelLicensePolicy.forTier(
+                    LicenseTier.AI_RESTRICTED,
+                    note = "본문 내 'AI 학습 금지' 마커 감지로 자동 강등 (원래: ${policy.tier})",
+                )
+            hasDbBan && policy.tier == LicenseTier.OPEN ->
+                ChannelLicensePolicy.forTier(
+                    LicenseTier.STANDARD,
+                    note = "본문 내 '재판매·DB 금지' 마커 감지로 강등 (원래: ${policy.tier})",
+                )
             else -> policy
         }
     }

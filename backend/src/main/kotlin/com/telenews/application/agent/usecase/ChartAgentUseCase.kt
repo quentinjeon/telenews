@@ -36,19 +36,25 @@ class ChartAgentUseCase(
     fun generateSignal(stockCode: String): AgentSignal {
         log.info("ChartAgent 시그널 생성: code={}", stockCode)
 
-        val stock = stockRepository.findByCode(stockCode)
-            ?: throw DomainException.StockNotFound(stockCode)
+        val stock =
+            stockRepository.findByCode(stockCode)
+                ?: throw DomainException.StockNotFound(stockCode)
 
         // 기술적 지표 계산/캐시 로드
         val tradeDate = LocalDate.now()
-        val indicator = indicatorRepository.findByStockCodeAndDate(stockCode, tradeDate)
-            ?: indicatorService.calculateAndSave(stockCode, tradeDate)
-            ?: return createNeutralSignal(stockCode, "기술적 지표 계산 불가 (데이터 부족)")
+        val indicator =
+            indicatorRepository.findByStockCodeAndDate(stockCode, tradeDate)
+                ?: indicatorService.calculateAndSave(stockCode, tradeDate)
+                ?: return createNeutralSignal(stockCode, "기술적 지표 계산 불가 (데이터 부족)")
 
         // 현재 주가
-        val latestPrice = stockPriceRepository.findByCodeAndDateRange(
-            stockCode, tradeDate.minusDays(5), tradeDate
-        ).lastOrNull()
+        val latestPrice =
+            stockPriceRepository
+                .findByCodeAndDateRange(
+                    stockCode,
+                    tradeDate.minusDays(5),
+                    tradeDate,
+                ).lastOrNull()
 
         if (latestPrice == null) {
             return createNeutralSignal(stockCode, "최근 주가 데이터 없음")
@@ -69,7 +75,7 @@ class ChartAgentUseCase(
                     description = describeRsi(rsi),
                     relatedIndicator = "RSI_14",
                     factorType = FactorType.RSI,
-                )
+                ),
             )
         }
 
@@ -85,7 +91,7 @@ class ChartAgentUseCase(
                     description = describeMacd(indicator),
                     relatedIndicator = "MACD",
                     factorType = FactorType.MACD,
-                )
+                ),
             )
         }
 
@@ -101,7 +107,7 @@ class ChartAgentUseCase(
                     description = describeBollinger(indicator, latestPrice.closePrice),
                     relatedIndicator = "BOLLINGER",
                     factorType = FactorType.BOLLINGER,
-                )
+                ),
             )
         }
 
@@ -116,7 +122,7 @@ class ChartAgentUseCase(
                 description = describeMovingAverage(indicator),
                 relatedIndicator = "MA",
                 factorType = FactorType.MOVING_AVERAGE,
-            )
+            ),
         )
 
         // 5. 거래량 분석 (가중치 10%)
@@ -130,42 +136,45 @@ class ChartAgentUseCase(
                 description = "거래량 변화 분석",
                 relatedIndicator = "VOLUME",
                 factorType = FactorType.VOLUME_ANALYSIS,
-            )
+            ),
         )
 
         val confidence = calculateChartConfidence(indicator)
         val rationale = buildChartRationale(indicator, latestPrice.closePrice, totalScore)
 
-        val signal = AgentSignal.create(
-            stockCode = stockCode,
-            agentType = AgentType.CHART_AGENT,
-            score = totalScore,
-            confidence = confidence,
-            rationale = rationale,
-            dataWindowStart = tradeDate.minusDays(120),
-            dataWindowEnd = tradeDate,
-            factors = factors,
-        )
+        val signal =
+            AgentSignal.create(
+                stockCode = stockCode,
+                agentType = AgentType.CHART_AGENT,
+                score = totalScore,
+                confidence = confidence,
+                rationale = rationale,
+                dataWindowStart = tradeDate.minusDays(120),
+                dataWindowEnd = tradeDate,
+                factors = factors,
+            )
 
         return signalRepository.save(signal)
     }
 
     // === RSI 분석 ===
-    private fun analyzeRsi(rsi: BigDecimal): BigDecimal = when {
-        rsi > BigDecimal("80") -> BigDecimal("-40")   // 극심 과매수 → 매도
-        rsi > BigDecimal("70") -> BigDecimal("-25")   // 과매수
-        rsi < BigDecimal("20") -> BigDecimal("40")    // 극심 과매도 → 매수
-        rsi < BigDecimal("30") -> BigDecimal("25")    // 과매도
-        rsi in BigDecimal("45")..BigDecimal("55") -> BigDecimal.ZERO  // 중립
-        rsi > BigDecimal("55") -> BigDecimal("-10")   // 약 과매수
-        else -> BigDecimal("10")                       // 약 과매도
-    }
+    private fun analyzeRsi(rsi: BigDecimal): BigDecimal =
+        when {
+            rsi > BigDecimal("80") -> BigDecimal("-40") // 극심 과매수 → 매도
+            rsi > BigDecimal("70") -> BigDecimal("-25") // 과매수
+            rsi < BigDecimal("20") -> BigDecimal("40") // 극심 과매도 → 매수
+            rsi < BigDecimal("30") -> BigDecimal("25") // 과매도
+            rsi in BigDecimal("45")..BigDecimal("55") -> BigDecimal.ZERO // 중립
+            rsi > BigDecimal("55") -> BigDecimal("-10") // 약 과매수
+            else -> BigDecimal("10") // 약 과매도
+        }
 
-    private fun describeRsi(rsi: BigDecimal): String = when {
-        rsi > BigDecimal("70") -> "RSI ${rsi}: 과매수 구간, 조정 가능성"
-        rsi < BigDecimal("30") -> "RSI ${rsi}: 과매도 구간, 반등 가능성"
-        else -> "RSI ${rsi}: 중립 구간"
-    }
+    private fun describeRsi(rsi: BigDecimal): String =
+        when {
+            rsi > BigDecimal("70") -> "RSI $rsi: 과매수 구간, 조정 가능성"
+            rsi < BigDecimal("30") -> "RSI $rsi: 과매도 구간, 반등 가능성"
+            else -> "RSI $rsi: 중립 구간"
+        }
 
     // === MACD 분석 ===
     private fun analyzeMacd(indicator: TechnicalIndicator): BigDecimal {
@@ -189,27 +198,36 @@ class ChartAgentUseCase(
     }
 
     // === 볼린저 밴드 분석 ===
-    private fun analyzeBollinger(indicator: TechnicalIndicator, currentPrice: Long): BigDecimal {
+    private fun analyzeBollinger(
+        indicator: TechnicalIndicator,
+        currentPrice: Long,
+    ): BigDecimal {
         val upper = indicator.bollingerUpper ?: return BigDecimal.ZERO
         val lower = indicator.bollingerLower ?: return BigDecimal.ZERO
         val middle = indicator.bollingerMiddle ?: return BigDecimal.ZERO
 
         return when {
-            currentPrice > upper -> BigDecimal("-30")    // 상단 돌파 → 매도
-            currentPrice < lower -> BigDecimal("30")     // 하단 이탈 → 매수
-            currentPrice > middle -> BigDecimal("5")     // 중간 이상 → 약 매수
-            else -> BigDecimal("-5")                      // 중간 이하 → 약 매도
+            currentPrice > upper -> BigDecimal("-30") // 상단 돌파 → 매도
+            currentPrice < lower -> BigDecimal("30") // 하단 이탈 → 매수
+            currentPrice > middle -> BigDecimal("5") // 중간 이상 → 약 매수
+            else -> BigDecimal("-5") // 중간 이하 → 약 매도
         }
     }
 
-    private fun describeBollinger(indicator: TechnicalIndicator, currentPrice: Long): String {
+    private fun describeBollinger(
+        indicator: TechnicalIndicator,
+        currentPrice: Long,
+    ): String {
         val upper = indicator.bollingerUpper ?: return "볼린저 데이터 부족"
         val lower = indicator.bollingerLower ?: return "볼린저 데이터 부족"
         return "현재가 $currentPrice (볼린저 [$lower ~ $upper])"
     }
 
     // === 이동평균 분석 ===
-    private fun analyzeMovingAverage(indicator: TechnicalIndicator, currentPrice: Long): BigDecimal {
+    private fun analyzeMovingAverage(
+        indicator: TechnicalIndicator,
+        currentPrice: Long,
+    ): BigDecimal {
         val alignment = indicator.maAlignment ?: return BigDecimal.ZERO
         val trend = indicator.trendDirection ?: return BigDecimal.ZERO
 
@@ -229,10 +247,16 @@ class ChartAgentUseCase(
     }
 
     // === 거래량 분석 ===
-    private fun analyzeVolume(stockCode: String, tradeDate: LocalDate): BigDecimal {
-        val recentPrices = stockPriceRepository.findByCodeAndDateRange(
-            stockCode, tradeDate.minusDays(20), tradeDate
-        )
+    private fun analyzeVolume(
+        stockCode: String,
+        tradeDate: LocalDate,
+    ): BigDecimal {
+        val recentPrices =
+            stockPriceRepository.findByCodeAndDateRange(
+                stockCode,
+                tradeDate.minusDays(20),
+                tradeDate,
+            )
         if (recentPrices.size < 5) return BigDecimal.ZERO
 
         val avgVolume = recentPrices.dropLast(1).map { it.volume }.average()
@@ -242,9 +266,9 @@ class ChartAgentUseCase(
 
         val volumeRatio = latestVolume / avgVolume
         return when {
-            volumeRatio > 3.0 -> BigDecimal("20")    // 급등 거래량
-            volumeRatio > 1.5 -> BigDecimal("10")    // 높은 거래량
-            volumeRatio < 0.5 -> BigDecimal("-10")   // 저조한 거래량
+            volumeRatio > 3.0 -> BigDecimal("20") // 급등 거래량
+            volumeRatio > 1.5 -> BigDecimal("10") // 높은 거래량
+            volumeRatio < 0.5 -> BigDecimal("-10") // 저조한 거래량
             else -> BigDecimal.ZERO
         }
     }
@@ -279,12 +303,16 @@ class ChartAgentUseCase(
         }
     }
 
-    private fun createNeutralSignal(stockCode: String, reason: String): AgentSignal =
-        AgentSignal.create(
-            stockCode = stockCode,
-            agentType = AgentType.CHART_AGENT,
-            score = BigDecimal.ZERO,
-            confidence = BigDecimal("0.10"),
-            rationale = "[관망] $reason",
-        ).let { signalRepository.save(it) }
+    private fun createNeutralSignal(
+        stockCode: String,
+        reason: String,
+    ): AgentSignal =
+        AgentSignal
+            .create(
+                stockCode = stockCode,
+                agentType = AgentType.CHART_AGENT,
+                score = BigDecimal.ZERO,
+                confidence = BigDecimal("0.10"),
+                rationale = "[관망] $reason",
+            ).let { signalRepository.save(it) }
 }

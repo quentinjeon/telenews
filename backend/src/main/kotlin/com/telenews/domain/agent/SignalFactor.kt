@@ -10,18 +10,15 @@ import java.time.Instant
 data class SignalFactor(
     val id: Long? = null,
     val signalId: Long? = null,
-
     // 근거 요소
     val factorType: FactorType,
     val factorName: String,
-    val factorValue: BigDecimal? = null,   // 정량 값 (예: RSI=72.5)
-    val factorScore: BigDecimal,           // 해당 요소의 시그널 기여 점수
+    val factorValue: BigDecimal? = null, // 정량 값 (예: RSI=72.5)
+    val factorScore: BigDecimal, // 해당 요소의 시그널 기여 점수
     val description: String? = null,
-
     // 참조 리소스
-    val relatedArticleId: Long? = null,    // 관련 기사 ID (NewsAgent)
-    val relatedIndicator: String? = null,  // 관련 기술적 지표 (ChartAgent)
-
+    val relatedArticleId: Long? = null, // 관련 기사 ID (NewsAgent)
+    val relatedIndicator: String? = null, // 관련 기술적 지표 (ChartAgent)
     val createdAt: Instant = Instant.now(),
 ) {
     companion object {
@@ -31,13 +28,14 @@ data class SignalFactor(
             description: String? = null,
             relatedArticleId: Long? = null,
             factorType: FactorType = FactorType.NEWS_SENTIMENT,
-        ): SignalFactor = SignalFactor(
-            factorType = factorType,
-            factorName = factorName,
-            factorScore = factorScore,
-            description = description,
-            relatedArticleId = relatedArticleId,
-        )
+        ): SignalFactor =
+            SignalFactor(
+                factorType = factorType,
+                factorName = factorName,
+                factorScore = factorScore,
+                description = description,
+                relatedArticleId = relatedArticleId,
+            )
 
         fun createChartFactor(
             factorName: String,
@@ -46,25 +44,27 @@ data class SignalFactor(
             description: String? = null,
             relatedIndicator: String? = null,
             factorType: FactorType = FactorType.RSI,
-        ): SignalFactor = SignalFactor(
-            factorType = factorType,
-            factorName = factorName,
-            factorValue = factorValue,
-            factorScore = factorScore,
-            description = description,
-            relatedIndicator = relatedIndicator,
-        )
+        ): SignalFactor =
+            SignalFactor(
+                factorType = factorType,
+                factorName = factorName,
+                factorValue = factorValue,
+                factorScore = factorScore,
+                description = description,
+                relatedIndicator = relatedIndicator,
+            )
 
         fun createPortfolioFactor(
             factorName: String,
             factorScore: BigDecimal,
             description: String? = null,
             factorType: FactorType = FactorType.POSITION_SIZE,
-        ): SignalFactor = SignalFactor(
-            factorType = factorType,
-            factorName = factorName,
-            factorScore = factorScore,
-            description = description,
-        )
+        ): SignalFactor =
+            SignalFactor(
+                factorType = factorType,
+                factorName = factorName,
+                factorScore = factorScore,
+                description = description,
+            )
     }
 }

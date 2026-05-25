@@ -30,7 +30,6 @@ class ClusterController(
     private val weightsProvider: ClusterRankingWeightsProvider,
     private val getClusterIntradayUseCase: GetClusterIntradayUseCase,
 ) {
-
     /**
      * 트렌딩 클러스터 목록
      * - category 미지정 시 전체 카테고리에서 인기 클러스터
@@ -45,27 +44,29 @@ class ClusterController(
         @RequestParam(required = false, defaultValue = "10") limit: Int,
         @RequestParam(required = false) algorithm: String?,
     ): ApiResponse<List<TrendingClusterResponse>> {
-        val useAdvanced = when (algorithm?.lowercase()) {
-            "advanced" -> true
-            "legacy" -> false
-            else -> weightsProvider.current().enabled
-        }
+        val useAdvanced =
+            when (algorithm?.lowercase()) {
+                "advanced" -> true
+                "legacy" -> false
+                else -> weightsProvider.current().enabled
+            }
         val safeLimit = limit.coerceIn(1, 50)
-        val data = if (useAdvanced) {
-            getAdvancedTrendingClustersUseCase.getTrending(
-                category = category,
-                windowHours = windowHours,
-                minMembers = minMembers,
-                limit = safeLimit,
-            )
-        } else {
-            getTrendingClustersUseCase.getTrending(
-                category = category,
-                windowHours = windowHours,
-                minMembers = minMembers,
-                limit = safeLimit,
-            )
-        }
+        val data =
+            if (useAdvanced) {
+                getAdvancedTrendingClustersUseCase.getTrending(
+                    category = category,
+                    windowHours = windowHours,
+                    minMembers = minMembers,
+                    limit = safeLimit,
+                )
+            } else {
+                getTrendingClustersUseCase.getTrending(
+                    category = category,
+                    windowHours = windowHours,
+                    minMembers = minMembers,
+                    limit = safeLimit,
+                )
+            }
         return ApiResponse.success(data)
     }
 
@@ -78,11 +79,12 @@ class ClusterController(
         @RequestParam(required = false, defaultValue = "2") minMembers: Int,
         @RequestParam(required = false, defaultValue = "5") limitPerCategory: Int,
     ): ApiResponse<Map<ArticleCategory, List<TrendingClusterResponse>>> {
-        val data = getTrendingClustersUseCase.getTrendingByAllCategories(
-            windowHours = windowHours,
-            minMembers = minMembers,
-            limitPerCategory = limitPerCategory.coerceIn(1, 20),
-        )
+        val data =
+            getTrendingClustersUseCase.getTrendingByAllCategories(
+                windowHours = windowHours,
+                minMembers = minMembers,
+                limitPerCategory = limitPerCategory.coerceIn(1, 20),
+            )
         return ApiResponse.success(data)
     }
 
@@ -90,9 +92,12 @@ class ClusterController(
      * 클러스터 상세 (멤버 기사 포함)
      */
     @GetMapping("/{id}")
-    fun getDetail(@PathVariable id: Long): ApiResponse<ClusterDetailResponse> {
-        val detail = manageClusterUseCase.getClusterDetail(id)
-            ?: return ApiResponse.error("CLUSTER_NOT_FOUND", "클러스터를 찾을 수 없습니다")
+    fun getDetail(
+        @PathVariable id: Long,
+    ): ApiResponse<ClusterDetailResponse> {
+        val detail =
+            manageClusterUseCase.getClusterDetail(id)
+                ?: return ApiResponse.error("CLUSTER_NOT_FOUND", "클러스터를 찾을 수 없습니다")
         return ApiResponse.success(detail)
     }
 
@@ -101,9 +106,12 @@ class ClusterController(
      * Area 7 프론트엔드 시각화 (분봉 차트, 거래량 히트맵) 용.
      */
     @GetMapping("/{id}/intraday")
-    fun getIntraday(@PathVariable id: Long): ApiResponse<ClusterIntradayResponse> {
-        val data = getClusterIntradayUseCase.execute(id)
-            ?: return ApiResponse.error("CLUSTER_NOT_FOUND", "클러스터를 찾을 수 없습니다")
+    fun getIntraday(
+        @PathVariable id: Long,
+    ): ApiResponse<ClusterIntradayResponse> {
+        val data =
+            getClusterIntradayUseCase.execute(id)
+                ?: return ApiResponse.error("CLUSTER_NOT_FOUND", "클러스터를 찾을 수 없습니다")
         return ApiResponse.success(data)
     }
 }

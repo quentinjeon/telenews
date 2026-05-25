@@ -2,7 +2,6 @@ package com.telenews.application.agent.dto
 
 import com.telenews.application.agent.usecase.AggregatedResult
 import com.telenews.application.agent.usecase.ConsensusInfo
-import com.telenews.application.agent.usecase.ConsensusLevel
 import com.telenews.domain.agent.*
 import java.math.BigDecimal
 import java.time.Instant
@@ -33,7 +32,10 @@ data class AgentSignalResponse(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(signal: AgentSignal, factors: List<SignalFactor> = emptyList()): AgentSignalResponse =
+        fun from(
+            signal: AgentSignal,
+            factors: List<SignalFactor> = emptyList(),
+        ): AgentSignalResponse =
             AgentSignalResponse(
                 id = signal.id!!,
                 stockCode = signal.stockCode,

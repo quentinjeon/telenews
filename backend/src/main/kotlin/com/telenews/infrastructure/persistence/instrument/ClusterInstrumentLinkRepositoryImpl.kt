@@ -10,11 +10,13 @@ import org.springframework.transaction.annotation.Transactional
 class ClusterInstrumentLinkRepositoryImpl(
     private val jpaRepository: ClusterInstrumentLinkJpaRepository,
 ) : ClusterInstrumentLinkRepository {
-
     override fun findByClusterId(clusterId: Long): List<ClusterInstrumentLink> =
         jpaRepository.findAllByClusterIdOrderByRelevanceScoreDesc(clusterId).map { it.toDomain() }
 
-    override fun findByStockId(stockId: Long, limit: Int): List<ClusterInstrumentLink> =
+    override fun findByStockId(
+        stockId: Long,
+        limit: Int,
+    ): List<ClusterInstrumentLink> =
         jpaRepository
             .findAllByStockIdOrderByRelevanceScoreDesc(stockId, PageRequest.of(0, limit))
             .map { it.toDomain() }
@@ -31,7 +33,10 @@ class ClusterInstrumentLinkRepositoryImpl(
     }
 
     @Transactional
-    override fun replaceAll(clusterId: Long, links: List<ClusterInstrumentLink>): List<ClusterInstrumentLink> {
+    override fun replaceAll(
+        clusterId: Long,
+        links: List<ClusterInstrumentLink>,
+    ): List<ClusterInstrumentLink> {
         jpaRepository.deleteAllByClusterId(clusterId)
         jpaRepository.flush()
         return jpaRepository.saveAll(links.map { ClusterInstrumentLinkEntity.fromDomain(it) }).map { it.toDomain() }

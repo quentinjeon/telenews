@@ -6,12 +6,20 @@ package com.telenews.domain.theme
  */
 interface ThemeRepository {
     fun findById(id: Long): Theme?
+
     fun findBySlug(slug: String): Theme?
+
     fun findAll(): List<Theme>
+
     fun findAllActive(): List<Theme>
+
     fun findBySourceId(sourceId: Long): List<Theme>
+
     fun save(theme: Theme): Theme
+
     fun deleteById(id: Long)
+
     fun existsByName(name: String): Boolean
+
     fun existsBySlug(slug: String): Boolean
 }

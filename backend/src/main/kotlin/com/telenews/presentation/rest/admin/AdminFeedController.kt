@@ -22,7 +22,6 @@ class AdminFeedController(
     private val getFeedStatsUseCase: GetFeedStatsUseCase,
     private val managePublishRulesUseCase: ManagePublishRulesUseCase,
 ) {
-
     // ─── 자동 발행 트리거 ───
 
     @Operation(summary = "수동 자동 발행 트리거", description = "SUMMARIZED 상태의 RSS 기사를 즉시 AUTO_PUBLISHED로 전환")
@@ -54,21 +53,26 @@ class AdminFeedController(
 
     @Operation(summary = "발행 규칙 상세")
     @GetMapping("/rules/{id}")
-    fun getRule(@PathVariable id: Long): ResponseEntity<ApiResponse<PublishRuleResponse>> {
+    fun getRule(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<PublishRuleResponse>> {
         val rule = managePublishRulesUseCase.getRuleById(id)
         return ResponseEntity.ok(ApiResponse.success(PublishRuleResponse.from(rule)))
     }
 
     @Operation(summary = "발행 규칙 생성")
     @PostMapping("/rules")
-    fun createRule(@RequestBody request: CreatePublishRuleRequest): ResponseEntity<ApiResponse<PublishRuleResponse>> {
-        val rule = managePublishRulesUseCase.createRule(
-            name = request.name,
-            description = request.description,
-            ruleType = PublishRuleType.fromString(request.ruleType),
-            conditionJson = request.conditionJson,
-            priority = request.priority,
-        )
+    fun createRule(
+        @RequestBody request: CreatePublishRuleRequest,
+    ): ResponseEntity<ApiResponse<PublishRuleResponse>> {
+        val rule =
+            managePublishRulesUseCase.createRule(
+                name = request.name,
+                description = request.description,
+                ruleType = PublishRuleType.fromString(request.ruleType),
+                conditionJson = request.conditionJson,
+                priority = request.priority,
+            )
         return ResponseEntity.ok(ApiResponse.success(PublishRuleResponse.from(rule)))
     }
 
@@ -78,26 +82,31 @@ class AdminFeedController(
         @PathVariable id: Long,
         @RequestBody request: UpdatePublishRuleRequest,
     ): ResponseEntity<ApiResponse<PublishRuleResponse>> {
-        val rule = managePublishRulesUseCase.updateRule(
-            id = id,
-            name = request.name,
-            description = request.description,
-            conditionJson = request.conditionJson,
-            priority = request.priority,
-        )
+        val rule =
+            managePublishRulesUseCase.updateRule(
+                id = id,
+                name = request.name,
+                description = request.description,
+                conditionJson = request.conditionJson,
+                priority = request.priority,
+            )
         return ResponseEntity.ok(ApiResponse.success(PublishRuleResponse.from(rule)))
     }
 
     @Operation(summary = "발행 규칙 활성/비활성 토글")
     @PatchMapping("/rules/{id}/toggle")
-    fun toggleRule(@PathVariable id: Long): ResponseEntity<ApiResponse<PublishRuleResponse>> {
+    fun toggleRule(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<PublishRuleResponse>> {
         val rule = managePublishRulesUseCase.toggleActive(id)
         return ResponseEntity.ok(ApiResponse.success(PublishRuleResponse.from(rule)))
     }
 
     @Operation(summary = "발행 규칙 삭제")
     @DeleteMapping("/rules/{id}")
-    fun deleteRule(@PathVariable id: Long): ResponseEntity<ApiResponse<Unit>> {
+    fun deleteRule(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<Unit>> {
         managePublishRulesUseCase.deleteRule(id)
         return ResponseEntity.ok(ApiResponse.success(Unit))
     }
@@ -133,17 +142,18 @@ data class PublishRuleResponse(
     val updatedAt: Instant,
 ) {
     companion object {
-        fun from(rule: PublishRule): PublishRuleResponse = PublishRuleResponse(
-            id = rule.id ?: 0,
-            name = rule.name,
-            description = rule.description,
-            ruleType = rule.ruleType.name,
-            ruleTypeDisplayName = rule.ruleType.displayName,
-            conditionJson = rule.conditionJson,
-            isActive = rule.isActive,
-            priority = rule.priority,
-            createdAt = rule.createdAt,
-            updatedAt = rule.updatedAt,
-        )
+        fun from(rule: PublishRule): PublishRuleResponse =
+            PublishRuleResponse(
+                id = rule.id ?: 0,
+                name = rule.name,
+                description = rule.description,
+                ruleType = rule.ruleType.name,
+                ruleTypeDisplayName = rule.ruleType.displayName,
+                conditionJson = rule.conditionJson,
+                isActive = rule.isActive,
+                priority = rule.priority,
+                createdAt = rule.createdAt,
+                updatedAt = rule.updatedAt,
+            )
     }
 }

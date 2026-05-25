@@ -1,7 +1,6 @@
 package com.telenews.application.agent.service
 
 import com.telenews.domain.agent.*
-import com.telenews.domain.stock.StockPrice
 import com.telenews.domain.stock.StockPriceRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -24,7 +23,10 @@ class TechnicalIndicatorService(
     /**
      * 특정 종목의 기술적 지표 계산 및 캐싱
      */
-    fun calculateAndSave(stockCode: String, tradeDate: LocalDate): TechnicalIndicator? {
+    fun calculateAndSave(
+        stockCode: String,
+        tradeDate: LocalDate,
+    ): TechnicalIndicator? {
         // 계산에 필요한 기간 데이터 로드 (최소 120+20=140일)
         val startDate = tradeDate.minusDays(200)
         val prices = stockPriceRepository.findByCodeAndDateRange(stockCode, startDate, tradeDate)
@@ -37,23 +39,24 @@ class TechnicalIndicatorService(
         val closePrices = prices.map { it.closePrice }
         val targetIdx = closePrices.size - 1
 
-        val indicator = TechnicalIndicator(
-            stockCode = stockCode,
-            tradeDate = tradeDate,
-            rsi14 = calculateRsi(closePrices, 14),
-            macdLine = calculateMacdLine(closePrices),
-            macdSignal = calculateMacdSignal(closePrices),
-            macdHistogram = calculateMacdHistogram(closePrices),
-            bollingerUpper = calculateBollingerUpper(closePrices, 20),
-            bollingerMiddle = calculateSma(closePrices, 20),
-            bollingerLower = calculateBollingerLower(closePrices, 20),
-            ma5 = calculateSma(closePrices, 5),
-            ma20 = calculateSma(closePrices, 20),
-            ma60 = if (closePrices.size >= 60) calculateSma(closePrices, 60) else null,
-            ma120 = if (closePrices.size >= 120) calculateSma(closePrices, 120) else null,
-            trendDirection = determineTrend(closePrices),
-            maAlignment = determineMaAlignment(closePrices),
-        )
+        val indicator =
+            TechnicalIndicator(
+                stockCode = stockCode,
+                tradeDate = tradeDate,
+                rsi14 = calculateRsi(closePrices, 14),
+                macdLine = calculateMacdLine(closePrices),
+                macdSignal = calculateMacdSignal(closePrices),
+                macdHistogram = calculateMacdHistogram(closePrices),
+                bollingerUpper = calculateBollingerUpper(closePrices, 20),
+                bollingerMiddle = calculateSma(closePrices, 20),
+                bollingerLower = calculateBollingerLower(closePrices, 20),
+                ma5 = calculateSma(closePrices, 5),
+                ma20 = calculateSma(closePrices, 20),
+                ma60 = if (closePrices.size >= 60) calculateSma(closePrices, 60) else null,
+                ma120 = if (closePrices.size >= 120) calculateSma(closePrices, 120) else null,
+                trendDirection = determineTrend(closePrices),
+                maAlignment = determineMaAlignment(closePrices),
+            )
 
         return indicatorRepository.save(indicator)
     }
@@ -61,14 +64,22 @@ class TechnicalIndicatorService(
     /**
      * RSI 계산 (Relative Strength Index)
      */
-    fun calculateRsi(prices: List<Long>, period: Int = 14): BigDecimal? {
+    fun calculateRsi(
+        prices: List<Long>,
+        period: Int = 14,
+    ): BigDecimal? {
         if (prices.size < period + 1) return null
 
         val changes = (1 until prices.size).map { (prices[it] - prices[it - 1]).toDouble() }
         val recentChanges = changes.takeLast(period)
 
         val avgGain = recentChanges.filter { it > 0 }.average().let { if (it.isNaN()) 0.0 else it }
-        val avgLoss = recentChanges.filter { it < 0 }.map { -it }.average().let { if (it.isNaN()) 0.0 else it }
+        val avgLoss =
+            recentChanges
+                .filter { it < 0 }
+                .map { -it }
+                .average()
+                .let { if (it.isNaN()) 0.0 else it }
 
         if (avgLoss == 0.0) return BigDecimal("100.00")
 
@@ -81,7 +92,10 @@ class TechnicalIndicatorService(
     /**
      * SMA 계산 (Simple Moving Average)
      */
-    fun calculateSma(prices: List<Long>, period: Int): Long? {
+    fun calculateSma(
+        prices: List<Long>,
+        period: Int,
+    ): Long? {
         if (prices.size < period) return null
         return prices.takeLast(period).average().toLong()
     }
@@ -89,7 +103,10 @@ class TechnicalIndicatorService(
     /**
      * EMA 계산 (Exponential Moving Average)
      */
-    private fun calculateEma(prices: List<Long>, period: Int): Double? {
+    private fun calculateEma(
+        prices: List<Long>,
+        period: Int,
+    ): Double? {
         if (prices.size < period) return null
         val multiplier = 2.0 / (period + 1)
         var ema = prices.take(period).average()
@@ -141,7 +158,10 @@ class TechnicalIndicatorService(
     /**
      * 볼린저 밴드 상단
      */
-    fun calculateBollingerUpper(prices: List<Long>, period: Int = 20): Long? {
+    fun calculateBollingerUpper(
+        prices: List<Long>,
+        period: Int = 20,
+    ): Long? {
         val sma = calculateSma(prices, period) ?: return null
         val stdDev = calculateStdDev(prices.takeLast(period))
         return sma + (stdDev * 2).toLong()
@@ -150,7 +170,10 @@ class TechnicalIndicatorService(
     /**
      * 볼린저 밴드 하단
      */
-    fun calculateBollingerLower(prices: List<Long>, period: Int = 20): Long? {
+    fun calculateBollingerLower(
+        prices: List<Long>,
+        period: Int = 20,
+    ): Long? {
         val sma = calculateSma(prices, period) ?: return null
         val stdDev = calculateStdDev(prices.takeLast(period))
         return sma - (stdDev * 2).toLong()

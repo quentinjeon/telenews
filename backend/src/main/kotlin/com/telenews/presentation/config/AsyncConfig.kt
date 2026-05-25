@@ -14,13 +14,12 @@ import java.util.concurrent.Executor
 @Configuration
 @EnableAsync
 class AsyncConfig {
-
     @Bean("rssCollectionExecutor")
     fun rssCollectionExecutor(): Executor {
         val executor = ThreadPoolTaskExecutor()
         executor.corePoolSize = 1
-        executor.maxPoolSize = 1   // RSS 수집은 동시 1개만 실행
-        executor.queueCapacity = 0  // 큐잉하지 않고 즉시 거부
+        executor.maxPoolSize = 1 // RSS 수집은 동시 1개만 실행
+        executor.queueCapacity = 0 // 큐잉하지 않고 즉시 거부
         executor.setThreadNamePrefix("rss-collect-")
         executor.initialize()
         return executor
@@ -30,8 +29,8 @@ class AsyncConfig {
     fun dartCollectionExecutor(): Executor {
         val executor = ThreadPoolTaskExecutor()
         executor.corePoolSize = 1
-        executor.maxPoolSize = 1   // DART 수집은 동시 1개만 실행
-        executor.queueCapacity = 1  // 스케줄러 재실행 시 1개까지 대기 허용
+        executor.maxPoolSize = 1 // DART 수집은 동시 1개만 실행
+        executor.queueCapacity = 1 // 스케줄러 재실행 시 1개까지 대기 허용
         executor.setThreadNamePrefix("dart-collect-")
         executor.initialize()
         return executor

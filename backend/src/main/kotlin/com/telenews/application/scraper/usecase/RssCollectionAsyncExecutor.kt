@@ -26,16 +26,21 @@ class RssCollectionAsyncExecutor(
      * @param forceCollect true이면 needsScraping() 필터를 무시하고 모든 활성 소스에서 수집
      */
     @Async("rssCollectionExecutor")
-    fun executeCollectionAsync(jobId: String, currentJob: AtomicReference<RssCollectionJob>, forceCollect: Boolean = false) {
+    fun executeCollectionAsync(
+        jobId: String,
+        currentJob: AtomicReference<RssCollectionJob>,
+        forceCollect: Boolean = false,
+    ) {
         log.info("===== 비동기 RSS 수집 시작: $jobId (forceCollect=$forceCollect) =====")
         try {
-            val result = collectRssFeedsUseCase.collectFromAllActiveSourcesWithProgress({ progress ->
-                // 진행 상황 콜백 — Job 상태 업데이트
-                val current = currentJob.get()
-                if (current.jobId == jobId) {
-                    currentJob.set(current.copy(progress = progress))
-                }
-            }, forceCollect = forceCollect)
+            val result =
+                collectRssFeedsUseCase.collectFromAllActiveSourcesWithProgress({ progress ->
+                    // 진행 상황 콜백 — Job 상태 업데이트
+                    val current = currentJob.get()
+                    if (current.jobId == jobId) {
+                        currentJob.set(current.copy(progress = progress))
+                    }
+                }, forceCollect = forceCollect)
 
             // 완료 상태로 전환
             val current = currentJob.get()

@@ -2,7 +2,18 @@
 
 > **텔레그램 + RSS 신문사 + DART 공시**에서 콘텐츠를 자동 수집하고,
 > Ollama 로컬 LLM으로 요약·분류·클러스터링하여
-> 트렌딩 이슈·종목 차트 분석·AI 콘텐츠 생성까지 한 번에 제공합니다.
+> 트렌딩 이슈·종목 차트 분석·AI 자율 블로그·사용자 수직선까지 한 번에 제공합니다.
+
+---
+
+## 📌 Executive Summary
+
+| 영역 | 내용 |
+|------|------|
+| **Problem** | 투자/리서치는 뉴스·공시·블로그·차트가 산재돼 탐색·중복 제거·중요도 판단을 사람이 매번 수행해야 함. 의사결정 로그와 검수 이력이 부족해 학습이 누적되지 않음. |
+| **Hypothesis** | LLM을 단순 요약 도구가 아닌 **수집 → 정규화 → 분류 → 클러스터링 → 자동 발행 → 사용자 개인화**로 이어붙이면, 같은 인력으로 더 많은 이슈를 놓치지 않고 처리할 수 있다. |
+| **Solution** | ① RSS·텔레그램·DART·Yahoo Finance 통합 수집 → ② Ollama(qwen2.5:3b + bge-m3) 100% 로컬 요약·분류·클러스터링 → ③ 자동 발행 + 어드민 큐레이션 → ④ AI 자율 블로그(agent-wallet) + 사용자 수직선(/me) + 공유 브리핑(/b) |
+| **Outcome** | 단일 `articles` 테이블에 NEWS / DISCLOSURE / RESEARCH를 통합. 외부 API 키 없이 macOS Metal GPU만으로 운영. 관심종목 기반 Brief 인박스 + DART/분봉 임팩트 자율 블로그가 실시간으로 누적. |
 
 ---
 
@@ -33,7 +44,7 @@ flowchart LR
 
 ## 📸 주요 화면
 
-전체 21장 (사용자 화면 7장 + 어드민 화면 14장)으로 전체 기능을 보여드립니다.
+전체 35장(사용자 공개 + Stage 4 사용자 수직선 + AI 자율 블로그 + 어드민)으로 전체 기능을 보여드립니다.
 
 ---
 
@@ -158,6 +169,143 @@ RSS URL을 등록하기 전에 유효성 검증과 피드 미리보기를 제공
 2-Layer AI 파이프라인(정제 → 포맷 생성)으로 트위터 스레드·블로그 포스트를 자동 작성합니다.
 
 ![콘텐츠 만들기 위저드](Docs/screenshots/21-admin-contents-wizard.png)
+
+---
+
+## 👤 Stage 4 — 사용자 수직선 (`/me/*`)
+
+> 환경변수 어드민이 아닌 **DB 가입 사용자** 전용 영역. 관심종목 기반 Brief 인박스를 중심으로
+> 포트폴리오·의사결정·다이어리·가설 트래커가 한 사이드바에서 연결됩니다.
+
+### 📬 19. `/me` — 내 Brief 인박스
+
+관심종목에서 발생한 트리거(Why Moved? F1~F4)를 24시간 보관하며,
+관련 보도·섹터 지수까지 한 카드에 묶어 보여주는 개인화 피드.
+
+![내 Brief 인박스](Docs/screenshots/22-me-inbox.png)
+
+### ⭐ 20. `/me/watchlist` — 관심종목
+
+종목코드·메모·알림 토글을 한 줄로 관리하는 워치리스트 (최대 50개).
+온보딩에서 등록한 5종목이 그대로 인박스 트리거 대상이 됩니다.
+
+![관심종목](Docs/screenshots/23-me-watchlist.png)
+
+### 💼 21. `/me/portfolio` — 포트폴리오
+
+보유 종목·평균 매수가·평가 손익을 한눈에 추적하고,
+매수 기록을 추가하면 watchlist 시그널과 자동으로 묶어 평가합니다.
+
+![포트폴리오](Docs/screenshots/24-me-portfolio.png)
+
+### 📓 22. `/me/decisions` — 의사결정 이력
+
+매수/매도/보류 결정을 사유와 함께 저장하고, 평일 18:00에 결과 손익을 자동 평가해
+"왜 그렇게 결정했는지"를 시간 축으로 학습할 수 있게 합니다.
+
+![의사결정 이력](Docs/screenshots/25-me-decisions.png)
+
+### 🌅 23. `/me/daily-digest` — 일일 다이제스트 (Morning Signal)
+
+매일 08:30 KST에 관심종목 5개의 오늘 catalysts를 5줄로 보내주는 모닝 시그널.
+미장 동조 · 오늘 일정 · 어제 잔여 + AI가 고른 주의 1가지를 한 카드에 모읍니다.
+
+![일일 다이제스트](Docs/screenshots/27-me-daily-digest.png)
+
+### 📖 24. `/me/diary` — 투자 다이어리
+
+자유 메모 + AI 회고. Brief에서 클릭한 카드, 의사결정 기록, 가설 진척을
+하루 단위로 묶어 회고할 수 있는 페이지(Coming Soon — UI 골격 선공개).
+
+![투자 다이어리](Docs/screenshots/26-me-diary.png)
+
+### 🎯 25. `/me/thesis-report` — 가설 트래커
+
+종목별 thesis(예: "삼성전자, HBM 점유율 회복")를 등록해 두면
+관련 기사·공시가 발생할 때마다 가설 점검 리포트로 누적됩니다.
+
+![가설 트래커](Docs/screenshots/28-me-thesis-report.png)
+
+### 🔔 26. `/me/settings` — 알림 설정
+
+채널(Telegram·Email)·발송 시각·카테고리별 ON/OFF·토·일 공휴일 토글까지
+F2~F4 모두를 한 페이지에서 통합 설정합니다.
+
+![알림 설정](Docs/screenshots/29-me-settings.png)
+
+---
+
+## 🤖 AI 자율 블로그 + 공유 브리핑
+
+> agent-wallet(Python, `/Users/junyongsub/Snu_gra/agent`)이 10분마다 DART 공시 + 분봉 임팩트를 관찰하고
+> 직접 글을 써서 발행합니다. PC가 꺼져있어도 24/7 동작하도록 Supabase에 영구 저장.
+
+### 📰 27. `/blog` — AI 자율 분석 리포트 목록
+
+agent-wallet이 자동 생성한 분석 글의 공개 목록.
+사실 → 시장 반응 → 해석 → 정리 4단 구조를 그대로 카드 미리보기에 노출합니다.
+
+![AI 자율 분석 리포트 목록](Docs/screenshots/30-blog-list.png)
+
+### 📑 28. `/blog/[trace_id]` — 블로그 상세
+
+공시·분봉 임팩트 클러스터를 근거로 작성된 4단 분석. 광고 슬롯은 제거하고
+"AI 에이전트가 공개 데이터로 자동 생성"한다는 disclosure만 표시합니다.
+
+![블로그 상세](Docs/screenshots/31-blog-detail.png)
+
+### 🔗 29. `/b/[id]` — 공유 받은 브리핑 (Why Moved? 단독 카드)
+
+Brief 인박스 카드를 단독 URL로 공유했을 때 보이는 페이지.
+1080×1350 공유 카드 이미지도 함께 다운로드할 수 있도록 노출합니다.
+
+![공유 브리핑](Docs/screenshots/32-b-share-brief.png)
+
+---
+
+## 🛠 어드민 강화 — 클러스터 튜닝 / 자율 에이전트 / DART / 콘텐츠 보관함
+
+### ⚖️ 30. 트렌딩 랭킹 튜닝 (`/dashboard/clusters/ranking`)
+
+`trending_score`의 멤버 수·신규 멤버·조회수·종목 임팩트·신뢰도·시간 감쇠 등
+6개 가중치를 슬라이더로 조정하면 오른쪽에서 top-12 클러스터가 실시간으로 재정렬됩니다.
+
+![클러스터 트렌딩 랭킹 튜닝](Docs/screenshots/33-cluster-ranking.png)
+
+### 📊 31. 클러스터링 대시보드 (`/dashboard/clusters/analytics`)
+
+24시간/7일/30일 윈도우로 클러스터 KPI·신규 vs 발행 시계열·상태/멤버 분포를
+한 화면에 모은 클러스터 운영 헬스 체크.
+
+![클러스터링 대시보드](Docs/screenshots/34-cluster-analytics.png)
+
+### 📂 32. DART 전자공시 관리 (`/dashboard/dart`)
+
+DART API Key 연결 상태·일일 사용량(/20,000)·자동 발행 임계값을
+한 화면에서 모니터링·튜닝합니다. 중요도 80% 이상 공시는 자동 발행 큐로 진입.
+
+![DART 전자공시 관리](Docs/screenshots/36-admin-dart.png)
+
+### 🤖 33. 자율 에이전트 (Agent Wallet, `/dashboard/agent`)
+
+10분마다 공시·분봉 시그널을 관찰해 직접 글을 쓰는 에이전트의 발행 큐·리워드·few-shot 메모리·
+Mirror.xyz / X / Telegram 채널 토글까지 한 화면에서 제어합니다 (kill-switch 포함).
+
+![자율 에이전트 Wallet](Docs/screenshots/37-admin-agent.png)
+
+### 🗞 34. 투자 정보 피드 v2 (`/feed`)
+
+"지금 뜨는 이슈" 클러스터 카드 + 카테고리 필터 + 시간 필터(6/12/24h)로 구성된
+legacy 사용자 피드. 신규 사용자 수직선(/me)으로 이전 중인 과도기 화면입니다.
+
+![투자 정보 피드 v2](Docs/screenshots/39-admin-feed-public.png)
+
+### 🗂 35. 콘텐츠 리스토리 (`/dashboard/contents/list`)
+
+AI가 만든 트위터 스레드·블로그 포스트·뉴스레터의 상태별(초안/승인됨/반려됨/발행됨) 보관함.
+좌측 목록에서 선택하면 우측 패널에서 본문·메타데이터·발행 이력을 볼 수 있습니다.
+
+![콘텐츠 리스토리](Docs/screenshots/40-admin-contents-list.png)
 
 ---
 
@@ -347,19 +495,29 @@ snu_eng_study_grade1/
 ├── frontend/                             # Next.js 16 + React 19
 │   └── src/
 │       ├── app/                          # App Router
-│       │   ├── (public)/                 # 메인 피드 · 종목 분석
-│       │   └── (admin)/dashboard/        # 어드민 페이지
+│       │   ├── (public)/                 # 메인 피드 · Why Moved? 랜딩
+│       │   ├── me/                       # Stage 4 사용자 수직선 (Brief·Watchlist·Portfolio·Decisions·Diary·Digest·Thesis·Settings)
+│       │   ├── blog/                     # AI 자율 분석 리포트 (agent-wallet 발행)
+│       │   ├── b/[id]/                   # 공유 받은 브리핑 (Why Moved 단독 카드)
+│       │   ├── onboarding/               # 관심종목 5종목 등록 위저드
+│       │   └── (admin)/                  # 어드민 (dashboard·analysis·feed·articles·stocks)
 │       ├── features/                     # Feature-Sliced
 │       │   ├── articles/                 # 카드 · 상세 · 정렬
-│       │   ├── clusters/                 # 트렌딩 + 큐레이션
+│       │   ├── clusters/                 # 트렌딩 + 큐레이션 + analytics
 │       │   ├── classification/           # 카테고리 anchor
-│       │   ├── content/                  # 콘텐츠 만들기 위저드
-│       │   └── stocks/                   # 차트 분석
+│       │   ├── content/                  # 콘텐츠 만들기 위저드 + 보관함
+│       │   ├── stocks/                   # 차트 분석 + 분봉 임팩트
+│       │   ├── watchlist/                # /me/watchlist
+│       │   ├── why-moved/                # Brief 인박스 + 공유 카드
+│       │   └── blog/                     # AI 자율 블로그 카드 + 상세
 │       └── entities/                     # 도메인 타입
+│
+├── agent/                                # agent-wallet (Python, FastAPI :8089)
+│   └── src/                              # 10분 tick — DART/분봉 임팩트 관측 → Mirror.xyz/X/Telegram 발행
 │
 ├── Docs/
 │   ├── prd/                              # PRD 문서 (15개+)
-│   ├── screenshots/                      # README 캡처
+│   ├── screenshots/                      # README 캡처 (35장)
 │   └── ppt/                              # IR · 사업계획 자료
 │
 ├── eval/                                 # 회귀 검증 케이스
@@ -431,6 +589,10 @@ npm run dev
 | **4.8** | ✅ | **뉴스 클러스터링 + 트렌딩 큐레이션** |
 | **4.9** | ✅ | **하이브리드 카테고리 분류 (AI Anchor)** |
 | **4.10** | ✅ | **Ollama 단독 전환 (qwen2.5:3b + bge-m3)** |
+| **4.11** | ✅ | **클러스터 트렌딩 랭킹 튜닝 + 클러스터링 대시보드** |
+| **4.12** | ✅ | **agent-wallet 자율 블로그 + Supabase 영구 저장 (PC off 24/7)** |
+| **4.13** | ✅ | **공유 브리핑 `/b/[id]` + Why Moved 카드** |
+| **4.14** | 🔧 | **사용자 수직선 `/me/*` — Brief 인박스 · Watchlist · Portfolio · Decisions** |
 | 5 | 📋 | 증권사 리서치 + 시장 수급 + 의사결정 기록 |
 | 6 | 📋 | Kafka · Redis 캐시 + CI/CD + AWS 배포 |
 

@@ -10,34 +10,34 @@ import java.time.LocalDateTime
 class StockIntradayPriceRepositoryImpl(
     private val jpa: StockIntradayPriceJpaRepository,
 ) : StockIntradayPriceRepository {
-
     override fun findByCodeAndIntervalAndTimeRange(
         stockCode: String,
         interval: IntradayInterval,
         from: LocalDateTime,
         to: LocalDateTime,
     ): List<StockIntradayPrice> =
-        jpa.findByCodeAndIntervalAndTimeRange(stockCode, interval, from, to)
+        jpa
+            .findByCodeAndIntervalAndTimeRange(stockCode, interval, from, to)
             .map { it.toDomain() }
 
-    override fun save(price: StockIntradayPrice): StockIntradayPrice =
-        jpa.save(StockIntradayPriceEntity.fromDomain(price)).toDomain()
+    override fun save(price: StockIntradayPrice): StockIntradayPrice = jpa.save(StockIntradayPriceEntity.fromDomain(price)).toDomain()
 
     override fun saveAll(prices: List<StockIntradayPrice>): List<StockIntradayPrice> =
-        jpa.saveAll(prices.map { StockIntradayPriceEntity.fromDomain(it) })
+        jpa
+            .saveAll(prices.map { StockIntradayPriceEntity.fromDomain(it) })
             .map { it.toDomain() }
 
     override fun existsByKey(
         stockCode: String,
         interval: IntradayInterval,
         tradeTime: LocalDateTime,
-    ): Boolean =
-        jpa.existsByStockCodeAndIntervalTypeAndTradeTime(stockCode, interval, tradeTime)
+    ): Boolean = jpa.existsByStockCodeAndIntervalTypeAndTradeTime(stockCode, interval, tradeTime)
 
     override fun findLatestByCodeAndInterval(
         stockCode: String,
         interval: IntradayInterval,
     ): StockIntradayPrice? =
-        jpa.findFirstByStockCodeAndIntervalTypeOrderByTradeTimeDesc(stockCode, interval)
+        jpa
+            .findFirstByStockCodeAndIntervalTypeOrderByTradeTimeDesc(stockCode, interval)
             ?.toDomain()
 }

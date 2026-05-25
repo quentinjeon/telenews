@@ -20,20 +20,15 @@ data class SignalAccuracyCheck(
     val id: Long? = null,
     val signalId: Long,
     val checkType: CheckType,
-
     // 시그널 시점 주가 (P0)
     val signalPrice: Long,
-
     // 확인 시점 주가 (P1)
     val checkPrice: Long? = null,
     val priceChangePct: BigDecimal? = null,
-
     // 적중 판정 — 기존 컬럼 (TRUE=적중 / FALSE=빗나감 / NULL=미확인)
     val isAccurate: Boolean? = null,
     val checkedAt: Instant? = null,
-
     val createdAt: Instant = Instant.now(),
-
     // === DEV-BE-DOM-001 추가 필드 (도메인 전용, JPA 매핑은 DEV-BE-INF 슬롯에서 보강) ===
     val outcome: OutcomeType? = null,
     val evaluatedOn: LocalDate? = null,
@@ -42,7 +37,10 @@ data class SignalAccuracyCheck(
      * 적중 여부 판정 (기존 시그니처 — 하위 호환 유지)
      * - 새 코드에서는 [SignalAccuracyCheck.Companion.evaluate] 팩토리 사용 권장
      */
-    fun evaluate(currentPrice: Long, signalType: SignalType): SignalAccuracyCheck {
+    fun evaluate(
+        currentPrice: Long,
+        signalType: SignalType,
+    ): SignalAccuracyCheck {
         val pct = calculateChangePct(signalPrice, currentPrice)
         val outcome = decideOutcome(signalType, pct)
         return copy(
@@ -68,7 +66,11 @@ data class SignalAccuracyCheck(
         /** BUY/SELL 시그널 적중 판정 임계값 — priceChangePct 단위로 1.0 (= 1%) */
         val HIT_THRESHOLD_PCT: BigDecimal = BigDecimal("1.0")
 
-        fun createPending(signalId: Long, checkType: CheckType, signalPrice: Long): SignalAccuracyCheck =
+        fun createPending(
+            signalId: Long,
+            checkType: CheckType,
+            signalPrice: Long,
+        ): SignalAccuracyCheck =
             SignalAccuracyCheck(
                 signalId = signalId,
                 checkType = checkType,
@@ -122,7 +124,10 @@ data class SignalAccuracyCheck(
         /**
          * 등락률 계산 — priceChangePct 단위 (1.0 = 1%)
          */
-        internal fun calculateChangePct(signalPrice: Long, currentPrice: Long): BigDecimal {
+        internal fun calculateChangePct(
+            signalPrice: Long,
+            currentPrice: Long,
+        ): BigDecimal {
             if (signalPrice <= 0) return BigDecimal.ZERO
             return BigDecimal(currentPrice - signalPrice)
                 .divide(BigDecimal(signalPrice), 4, RoundingMode.HALF_UP)
@@ -133,31 +138,37 @@ data class SignalAccuracyCheck(
         /**
          * 시그널 타입 + 등락률로 적중 결과 결정
          */
-        internal fun decideOutcome(signalType: SignalType, changePct: BigDecimal): OutcomeType {
+        internal fun decideOutcome(
+            signalType: SignalType,
+            changePct: BigDecimal,
+        ): OutcomeType {
             val threshold = HIT_THRESHOLD_PCT
             return when {
-                signalType.isBuySignal() -> when {
-                    changePct >= threshold -> OutcomeType.HIT
-                    changePct <= threshold.negate() -> OutcomeType.MISS
-                    else -> OutcomeType.NEUTRAL
-                }
+                signalType.isBuySignal() ->
+                    when {
+                        changePct >= threshold -> OutcomeType.HIT
+                        changePct <= threshold.negate() -> OutcomeType.MISS
+                        else -> OutcomeType.NEUTRAL
+                    }
 
-                signalType.isSellSignal() -> when {
-                    changePct <= threshold.negate() -> OutcomeType.HIT
-                    changePct >= threshold -> OutcomeType.MISS
-                    else -> OutcomeType.NEUTRAL
-                }
+                signalType.isSellSignal() ->
+                    when {
+                        changePct <= threshold.negate() -> OutcomeType.HIT
+                        changePct >= threshold -> OutcomeType.MISS
+                        else -> OutcomeType.NEUTRAL
+                    }
 
                 else -> if (changePct.abs() < threshold) OutcomeType.HIT else OutcomeType.MISS
             }
         }
 
-        private fun OutcomeType.toIsAccurate(): Boolean? = when (this) {
-            OutcomeType.HIT -> true
-            OutcomeType.MISS -> false
-            OutcomeType.NEUTRAL -> false
-            OutcomeType.INSUFFICIENT_DATA -> null
-        }
+        private fun OutcomeType.toIsAccurate(): Boolean? =
+            when (this) {
+                OutcomeType.HIT -> true
+                OutcomeType.MISS -> false
+                OutcomeType.NEUTRAL -> false
+                OutcomeType.INSUFFICIENT_DATA -> null
+            }
     }
 }
 
@@ -165,7 +176,9 @@ data class SignalAccuracyCheck(
  * 적중률 확인 시점 (= SignalHorizon)
  * - D1=1일, D3=3일, D7=7일, D30=30일 후 평가
  */
-enum class CheckType(val days: Int) {
+enum class CheckType(
+    val days: Int,
+) {
     DAY_1(1),
     DAY_3(3),
     DAY_7(7),
@@ -173,8 +186,7 @@ enum class CheckType(val days: Int) {
     ;
 
     companion object {
-        fun fromString(value: String): CheckType =
-            entries.find { it.name == value.uppercase() } ?: DAY_1
+        fun fromString(value: String): CheckType = entries.find { it.name == value.uppercase() } ?: DAY_1
     }
 }
 
@@ -193,6 +205,8 @@ enum class OutcomeType {
     ;
 
     fun isHit(): Boolean = this == HIT
+
     fun isMiss(): Boolean = this == MISS
+
     fun isRetryable(): Boolean = this == INSUFFICIENT_DATA
 }

@@ -23,11 +23,12 @@ class JwtTokenProvider(
     private val signingKey: SecretKey by lazy {
         val keyBytes = jwtProperties.secret.toByteArray(StandardCharsets.UTF_8)
         // HMAC-SHA256 최소 32바이트 필요 → 부족하면 패딩
-        val paddedBytes = if (keyBytes.size < 32) {
-            keyBytes.copyOf(32)
-        } else {
-            keyBytes
-        }
+        val paddedBytes =
+            if (keyBytes.size < 32) {
+                keyBytes.copyOf(32)
+            } else {
+                keyBytes
+            }
         Keys.hmacShaKeyFor(paddedBytes)
     }
 
@@ -36,17 +37,23 @@ class JwtTokenProvider(
      *
      * @param userId DB user.id (env-admin 하위호환을 위해 null 허용)
      */
-    fun generateAccessToken(username: String, role: String, userId: Long? = null): String {
+    fun generateAccessToken(
+        username: String,
+        role: String,
+        userId: Long? = null,
+    ): String {
         val now = Date()
         val expiry = Date(now.time + jwtProperties.accessTokenExpiryMs)
 
-        val builder = Jwts.builder()
-            .subject(username)
-            .claim("role", role)
-            .claim("type", "access")
-            .issuedAt(now)
-            .expiration(expiry)
-            .signWith(signingKey)
+        val builder =
+            Jwts
+                .builder()
+                .subject(username)
+                .claim("role", role)
+                .claim("type", "access")
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(signingKey)
 
         if (userId != null) {
             builder.claim("userId", userId)
@@ -62,7 +69,8 @@ class JwtTokenProvider(
         val now = Date()
         val expiry = Date(now.time + jwtProperties.refreshTokenExpiryMs)
 
-        return Jwts.builder()
+        return Jwts
+            .builder()
             .subject(username)
             .claim("type", "refresh")
             .issuedAt(now)
@@ -74,9 +82,10 @@ class JwtTokenProvider(
     /**
      * 토큰에서 Claims 추출
      */
-    fun getClaims(token: String): Claims? {
-        return try {
-            Jwts.parser()
+    fun getClaims(token: String): Claims? =
+        try {
+            Jwts
+                .parser()
                 .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
@@ -88,7 +97,6 @@ class JwtTokenProvider(
             log.warn("JWT 토큰 검증 실패: ${e.message}")
             null
         }
-    }
 
     /**
      * 토큰에서 사용자명 추출

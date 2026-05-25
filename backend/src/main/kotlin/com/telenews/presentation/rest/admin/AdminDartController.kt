@@ -4,7 +4,6 @@ import com.telenews.application.disclosure.usecase.AutoPublishSettingsDto
 import com.telenews.application.disclosure.usecase.DartAutoPublishSettings
 import com.telenews.application.disclosure.usecase.DartCollectionJob
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
-import com.telenews.application.disclosure.usecase.DartCollectionResult
 import com.telenews.infrastructure.dart.DartApiClient
 import com.telenews.infrastructure.dart.DartApiProperties
 import com.telenews.presentation.common.ApiResponse
@@ -38,31 +37,35 @@ class AdminDartController(
     private val dartApiProperties: DartApiProperties,
     private val dartAutoPublishSettings: DartAutoPublishSettings,
 ) {
-
     @Operation(
         summary = "DART 공시 수집 트리거",
-        description = "DART 전자공시를 비동기로 수집합니다. " +
-            "stockCode를 지정하면 특정 종목만, dateFrom/dateTo를 지정하면 해당 기간의 공시를 수집합니다. " +
-            "이미 수집 중이면 409를 반환합니다.",
+        description =
+            "DART 전자공시를 비동기로 수집합니다. " +
+                "stockCode를 지정하면 특정 종목만, dateFrom/dateTo를 지정하면 해당 기간의 공시를 수집합니다. " +
+                "이미 수집 중이면 409를 반환합니다.",
     )
     @PostMapping("/collect")
     fun triggerCollection(
         @RequestBody(required = false) request: DartCollectRequest?,
     ): ResponseEntity<ApiResponse<DartCollectionJob>> {
         if (!dartApiClient.isConfigured()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ApiResponse.error("DART_NOT_CONFIGURED", "DART API Key가 설정되지 않았습니다."))
         }
 
-        val jobId = dartCollectionJobService.startCollection(
-            stockCode = request?.stockCode,
-            dateFrom = request?.dateFrom,
-            dateTo = request?.dateTo,
-        ) ?: return ResponseEntity.status(HttpStatus.CONFLICT)
-            .body(ApiResponse.error("COLLECTION_ALREADY_RUNNING", "이미 DART 수집이 진행 중입니다."))
+        val jobId =
+            dartCollectionJobService.startCollection(
+                stockCode = request?.stockCode,
+                dateFrom = request?.dateFrom,
+                dateTo = request?.dateTo,
+            ) ?: return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error("COLLECTION_ALREADY_RUNNING", "이미 DART 수집이 진행 중입니다."))
 
         val job = dartCollectionJobService.getStatus()
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
+        return ResponseEntity
+            .status(HttpStatus.ACCEPTED)
             .body(ApiResponse.success(job))
     }
 
@@ -78,23 +81,25 @@ class AdminDartController(
 
     @Operation(
         summary = "DART 수집기 상태 조회",
-        description = "DART 수집기의 전체 상태를 조회합니다. " +
-            "API 호출 수, 설정 여부, 마지막 수집 결과 등을 포함합니다.",
+        description =
+            "DART 수집기의 전체 상태를 조회합니다. " +
+                "API 호출 수, 설정 여부, 마지막 수집 결과 등을 포함합니다.",
     )
     @GetMapping("/status")
     fun getDartCollectorStatus(): ResponseEntity<ApiResponse<DartCollectorStatusResponse>> {
         val job = dartCollectionJobService.getStatus()
         val autoPublish = dartAutoPublishSettings.getSettings()
-        val response = DartCollectorStatusResponse(
-            isConfigured = dartApiClient.isConfigured(),
-            dailyApiCallCount = dartApiClient.getDailyApiCallCount(),
-            maxDailyApiCalls = dartApiProperties.collection.maxDailyApiCalls,
-            collectionIntervalMs = dartApiProperties.collection.intervalMs,
-            autoPublishEnabled = autoPublish.enabled ?: true,
-            autoPublishThreshold = autoPublish.importanceThreshold ?: 0.8,
-            lastJob = job,
-            timestamp = Instant.now(),
-        )
+        val response =
+            DartCollectorStatusResponse(
+                isConfigured = dartApiClient.isConfigured(),
+                dailyApiCallCount = dartApiClient.getDailyApiCallCount(),
+                maxDailyApiCalls = dartApiProperties.collection.maxDailyApiCalls,
+                collectionIntervalMs = dartApiProperties.collection.intervalMs,
+                autoPublishEnabled = autoPublish.enabled ?: true,
+                autoPublishThreshold = autoPublish.importanceThreshold ?: 0.8,
+                lastJob = job,
+                timestamp = Instant.now(),
+            )
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
@@ -102,8 +107,9 @@ class AdminDartController(
 
     @Operation(
         summary = "자동 발행 설정 조회",
-        description = "DART 공시 자동 발행 설정을 조회합니다. " +
-            "enabled: 자동 발행 활성 여부, importanceThreshold: 자동 발행 중요도 임계값 (0.0~1.0).",
+        description =
+            "DART 공시 자동 발행 설정을 조회합니다. " +
+                "enabled: 자동 발행 활성 여부, importanceThreshold: 자동 발행 중요도 임계값 (0.0~1.0).",
     )
     @GetMapping("/auto-publish")
     fun getAutoPublishSettings(): ResponseEntity<ApiResponse<AutoPublishSettingsDto>> {
@@ -113,9 +119,10 @@ class AdminDartController(
 
     @Operation(
         summary = "자동 발행 설정 변경",
-        description = "DART 공시 자동 발행 설정을 변경합니다. " +
-            "enabled: true/false, importanceThreshold: 0.0~1.0 범위. " +
-            "null인 필드는 기존 값을 유지합니다.",
+        description =
+            "DART 공시 자동 발행 설정을 변경합니다. " +
+                "enabled: true/false, importanceThreshold: 0.0~1.0 범위. " +
+                "null인 필드는 기존 값을 유지합니다.",
     )
     @PatchMapping("/auto-publish")
     fun updateAutoPublishSettings(
@@ -124,7 +131,8 @@ class AdminDartController(
         try {
             dartAutoPublishSettings.updateSettings(request)
         } catch (e: IllegalArgumentException) {
-            return ResponseEntity.badRequest()
+            return ResponseEntity
+                .badRequest()
                 .body(ApiResponse.error("INVALID_SETTINGS", e.message ?: "잘못된 설정값입니다."))
         }
         val updated = dartAutoPublishSettings.getSettings()

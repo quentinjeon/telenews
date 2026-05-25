@@ -19,37 +19,47 @@ class ManageCategoryAnchorUseCase(
 
     @Transactional(readOnly = true)
     fun listAll(): List<CategoryAnchorResponse> =
-        anchorRepository.findAllActive()
+        anchorRepository
+            .findAllActive()
             .sortedBy { it.category.ordinal }
             .map { CategoryAnchorResponse.from(it) }
 
     @Transactional(readOnly = true)
     fun get(category: String): CategoryAnchorResponse {
         val cat = ArticleCategory.fromString(category)
-        val anchor = anchorRepository.findByCategory(cat)
-            ?: throw DomainException.ResourceNotFound("CategoryAnchor", category)
+        val anchor =
+            anchorRepository.findByCategory(cat)
+                ?: throw DomainException.ResourceNotFound("CategoryAnchor", category)
         return CategoryAnchorResponse.from(anchor)
     }
 
     @Transactional
-    fun update(category: String, request: UpdateAnchorRequest): CategoryAnchorResponse {
+    fun update(
+        category: String,
+        request: UpdateAnchorRequest,
+    ): CategoryAnchorResponse {
         val cat = ArticleCategory.fromString(category)
-        val existing = anchorRepository.findByCategory(cat)
-            ?: throw DomainException.ResourceNotFound("CategoryAnchor", category)
+        val existing =
+            anchorRepository.findByCategory(cat)
+                ?: throw DomainException.ResourceNotFound("CategoryAnchor", category)
 
         var updated: CategoryAnchor = existing
 
         if (request.anchorText != null && request.anchorText != existing.anchorText) {
             updated = updated.updateText(request.anchorText)
         }
-        if (request.keywordWeight != null || request.embeddingWeight != null ||
-            request.sourceWeight != null || request.aiWeight != null) {
-            updated = updated.updateWeights(
-                keyword = request.keywordWeight,
-                embedding = request.embeddingWeight,
-                source = request.sourceWeight,
-                ai = request.aiWeight,
-            )
+        if (request.keywordWeight != null ||
+            request.embeddingWeight != null ||
+            request.sourceWeight != null ||
+            request.aiWeight != null
+        ) {
+            updated =
+                updated.updateWeights(
+                    keyword = request.keywordWeight,
+                    embedding = request.embeddingWeight,
+                    source = request.sourceWeight,
+                    ai = request.aiWeight,
+                )
         }
         if (request.isActive != null && request.isActive != existing.isActive) {
             updated = updated.copy(isActive = request.isActive, updatedAt = java.time.Instant.now())

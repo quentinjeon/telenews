@@ -13,49 +13,51 @@ package com.telenews.domain.article
  *   - 정기/감사보고서: 정보성, 임팩트 낮음
  */
 object DisclosureTypeWeights {
-
     const val DEFAULT_WEIGHT: Double = 1.0
 
-    private val WEIGHTS: Map<String, Double> = mapOf(
-        "합병/분할" to 1.8,
-        "공개매수" to 1.7,
-        "최대주주변경" to 1.6,
-        "증자" to 1.4,
-        "자사주" to 1.4,
-        "실적공시" to 1.3,
-        "주요사항" to 1.3,
-        "전환증권" to 1.2,
-        "배당" to 1.2,
-        "정정공시" to 1.0,
-        "감사보고서" to 0.8,
-        "정기보고서" to 0.7,
-        "기타" to 0.5,
-    )
+    private val WEIGHTS: Map<String, Double> =
+        mapOf(
+            "합병/분할" to 1.8,
+            "공개매수" to 1.7,
+            "최대주주변경" to 1.6,
+            "증자" to 1.4,
+            "자사주" to 1.4,
+            "실적공시" to 1.3,
+            "주요사항" to 1.3,
+            "전환증권" to 1.2,
+            "배당" to 1.2,
+            "정정공시" to 1.0,
+            "감사보고서" to 0.8,
+            "정기보고서" to 0.7,
+            "기타" to 0.5,
+        )
 
-    private val DIRECTIONS: Map<String, String> = mapOf(
-        "공개매수" to "UP",
-        "자사주" to "UP",
-        "배당" to "UP",
-        "전환증권" to "DOWN",
-        "정기보고서" to "NEUTRAL",
-        "감사보고서" to "NEUTRAL",
-    )
+    private val DIRECTIONS: Map<String, String> =
+        mapOf(
+            "공개매수" to "UP",
+            "자사주" to "UP",
+            "배당" to "UP",
+            "전환증권" to "DOWN",
+            "정기보고서" to "NEUTRAL",
+            "감사보고서" to "NEUTRAL",
+        )
 
-    private val LEVELS: Map<String, String> = mapOf(
-        "합병/분할" to "HIGH",
-        "공개매수" to "HIGH",
-        "최대주주변경" to "HIGH",
-        "증자" to "HIGH",
-        "자사주" to "MEDIUM",
-        "실적공시" to "MEDIUM",
-        "주요사항" to "MEDIUM",
-        "전환증권" to "MEDIUM",
-        "배당" to "MEDIUM",
-        "정정공시" to "MEDIUM",
-        "감사보고서" to "LOW",
-        "정기보고서" to "LOW",
-        "기타" to "LOW",
-    )
+    private val LEVELS: Map<String, String> =
+        mapOf(
+            "합병/분할" to "HIGH",
+            "공개매수" to "HIGH",
+            "최대주주변경" to "HIGH",
+            "증자" to "HIGH",
+            "자사주" to "MEDIUM",
+            "실적공시" to "MEDIUM",
+            "주요사항" to "MEDIUM",
+            "전환증권" to "MEDIUM",
+            "배당" to "MEDIUM",
+            "정정공시" to "MEDIUM",
+            "감사보고서" to "LOW",
+            "정기보고서" to "LOW",
+            "기타" to "LOW",
+        )
 
     /**
      * 멤버 공시별 임팩트 multiplier. 미매칭/null → [DEFAULT_WEIGHT].

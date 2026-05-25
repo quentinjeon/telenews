@@ -4,7 +4,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
 interface ContentGenerationJobJpaRepository : JpaRepository<ContentGenerationJobEntity, Long> {
-
     @Query("SELECT e FROM ContentGenerationJobEntity e WHERE e.deletedAt IS NULL ORDER BY e.createdAt DESC")
     fun findAllActive(): List<ContentGenerationJobEntity>
 

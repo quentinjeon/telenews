@@ -40,8 +40,9 @@ class GetStockPricesUseCase(
         dateTo: LocalDate? = null,
     ): StockPriceResponse {
         val normalizedCode = stockCode.trim().uppercase()
-        val stock = stockRepository.findByCode(normalizedCode)
-            ?: throw DomainException.StockNotFound(normalizedCode)
+        val stock =
+            stockRepository.findByCode(normalizedCode)
+                ?: throw DomainException.StockNotFound(normalizedCode)
 
         val stockPeriod = StockPeriod.fromString(period)
         val endDate = dateTo ?: LocalDate.now()

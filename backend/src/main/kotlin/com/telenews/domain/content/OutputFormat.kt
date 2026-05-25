@@ -1,6 +1,8 @@
 package com.telenews.domain.content
 
-enum class OutputFormat(val displayName: String) {
+enum class OutputFormat(
+    val displayName: String,
+) {
     TWITTER("트위터 스레드"),
     BLOG("블로그 포스트"),
     NEWSLETTER("뉴스레터"),

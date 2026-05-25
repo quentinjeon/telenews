@@ -8,7 +8,9 @@ package com.telenews.domain.channel
  * - KIND: KIND 거래소공시 (Phase 3)
  * - SECURITIES: 증권사 리서치 (Phase 5)
  */
-enum class SourceType(val displayName: String) {
+enum class SourceType(
+    val displayName: String,
+) {
     TELEGRAM("텔레그램"),
     NEWS_OUTLET("신문사/언론사"),
     DART("DART 전자공시"),
@@ -17,7 +19,6 @@ enum class SourceType(val displayName: String) {
     ;
 
     companion object {
-        fun fromString(value: String): SourceType =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: TELEGRAM
+        fun fromString(value: String): SourceType = entries.find { it.name.equals(value, ignoreCase = true) } ?: TELEGRAM
     }
 }

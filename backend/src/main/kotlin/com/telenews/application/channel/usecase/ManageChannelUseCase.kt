@@ -34,8 +34,7 @@ class ManageChannelUseCase(
      * 전체 채널 목록 조회
      */
     @Transactional(readOnly = true)
-    fun getAllChannels(): List<ChannelResponse> =
-        channelRepository.findAll().map { ChannelResponse.from(it) }
+    fun getAllChannels(): List<ChannelResponse> = channelRepository.findAll().map { ChannelResponse.from(it) }
 
     /**
      * 소스 타입별 채널 목록 조회
@@ -49,8 +48,9 @@ class ManageChannelUseCase(
      */
     @Transactional(readOnly = true)
     fun getChannelById(id: Long): ChannelResponse {
-        val channel = channelRepository.findById(id)
-            ?: throw DomainException.ChannelNotFound(id)
+        val channel =
+            channelRepository.findById(id)
+                ?: throw DomainException.ChannelNotFound(id)
         return ChannelResponse.from(channel)
     }
 
@@ -66,12 +66,13 @@ class ManageChannelUseCase(
             throw DomainException.ChannelAlreadyExists(channel.telegramId)
         }
 
-        val saved = channelRepository.save(
-            channel.copy(
-                description = command.description,
-                scrapeIntervalSeconds = command.scrapeIntervalSeconds,
+        val saved =
+            channelRepository.save(
+                channel.copy(
+                    description = command.description,
+                    scrapeIntervalSeconds = command.scrapeIntervalSeconds,
+                ),
             )
-        )
         log.info("텔레그램 채널 등록 완료: ${saved.name} (@${saved.telegramId})")
         return ChannelResponse.from(saved)
     }
@@ -86,13 +87,15 @@ class ManageChannelUseCase(
             throw DomainException.NewsOutletAlreadyExists(command.rssUrl)
         }
 
-        val channel = Channel.createNewsOutlet(
-            name = command.name,
-            rssUrl = command.rssUrl,
-            websiteUrl = command.websiteUrl,
-            description = command.description,
-            logoUrl = command.logoUrl,
-        ).copy(scrapeIntervalSeconds = command.scrapeIntervalSeconds)
+        val channel =
+            Channel
+                .createNewsOutlet(
+                    name = command.name,
+                    rssUrl = command.rssUrl,
+                    websiteUrl = command.websiteUrl,
+                    description = command.description,
+                    logoUrl = command.logoUrl,
+                ).copy(scrapeIntervalSeconds = command.scrapeIntervalSeconds)
 
         val saved = channelRepository.save(channel)
         log.info("신문사 소스 등록 완료: ${saved.name} (${saved.rssUrl})")
@@ -103,18 +106,23 @@ class ManageChannelUseCase(
      * 채널 정보 수정
      */
     @Transactional
-    fun updateChannel(id: Long, command: UpdateChannelCommand): ChannelResponse {
-        val channel = channelRepository.findById(id)
-            ?: throw DomainException.ChannelNotFound(id)
+    fun updateChannel(
+        id: Long,
+        command: UpdateChannelCommand,
+    ): ChannelResponse {
+        val channel =
+            channelRepository.findById(id)
+                ?: throw DomainException.ChannelNotFound(id)
 
-        val updated = channel.copy(
-            name = command.name ?: channel.name,
-            description = command.description ?: channel.description,
-            scrapeIntervalSeconds = command.scrapeIntervalSeconds ?: channel.scrapeIntervalSeconds,
-            rssUrl = command.rssUrl ?: channel.rssUrl,
-            websiteUrl = command.websiteUrl ?: channel.websiteUrl,
-            logoUrl = command.logoUrl ?: channel.logoUrl,
-        )
+        val updated =
+            channel.copy(
+                name = command.name ?: channel.name,
+                description = command.description ?: channel.description,
+                scrapeIntervalSeconds = command.scrapeIntervalSeconds ?: channel.scrapeIntervalSeconds,
+                rssUrl = command.rssUrl ?: channel.rssUrl,
+                websiteUrl = command.websiteUrl ?: channel.websiteUrl,
+                logoUrl = command.logoUrl ?: channel.logoUrl,
+            )
 
         val saved = channelRepository.save(updated)
         return ChannelResponse.from(saved)
@@ -125,8 +133,9 @@ class ManageChannelUseCase(
      */
     @Transactional
     fun activateChannel(id: Long): ChannelResponse {
-        val channel = channelRepository.findById(id)
-            ?: throw DomainException.ChannelNotFound(id)
+        val channel =
+            channelRepository.findById(id)
+                ?: throw DomainException.ChannelNotFound(id)
         val activated = channel.activate()
         return ChannelResponse.from(channelRepository.save(activated))
     }
@@ -136,8 +145,9 @@ class ManageChannelUseCase(
      */
     @Transactional
     fun deactivateChannel(id: Long): ChannelResponse {
-        val channel = channelRepository.findById(id)
-            ?: throw DomainException.ChannelNotFound(id)
+        val channel =
+            channelRepository.findById(id)
+                ?: throw DomainException.ChannelNotFound(id)
         val deactivated = channel.deactivate()
         return ChannelResponse.from(channelRepository.save(deactivated))
     }
@@ -148,14 +158,19 @@ class ManageChannelUseCase(
      * 옵션이 함께 오면 그 값으로 덮어쓴다.
      */
     @Transactional
-    fun updateLicensePolicy(id: Long, command: UpdateLicensePolicyCommand): ChannelResponse {
-        val channel = channelRepository.findById(id)
-            ?: throw DomainException.ChannelNotFound(id)
+    fun updateLicensePolicy(
+        id: Long,
+        command: UpdateLicensePolicyCommand,
+    ): ChannelResponse {
+        val channel =
+            channelRepository.findById(id)
+                ?: throw DomainException.ChannelNotFound(id)
         val newPolicy = command.applyTo(channel.licensePolicy)
         val saved = channelRepository.save(channel.copy(licensePolicy = newPolicy))
         log.info(
             "채널 라이선스 정책 변경: ${saved.name} ({} → {})",
-            channel.licensePolicy.tier, newPolicy.tier,
+            channel.licensePolicy.tier,
+            newPolicy.tier,
         )
         return ChannelResponse.from(saved)
     }
@@ -177,15 +192,19 @@ class ManageChannelUseCase(
      */
     fun validateRssUrl(url: String): RssValidationResult {
         return try {
-            val client = HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build()
+            val client =
+                HttpClient
+                    .newBuilder()
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build()
 
-            val request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("User-Agent", "TeleNews RSS Validator/1.0")
-                .GET()
-                .build()
+            val request =
+                HttpRequest
+                    .newBuilder()
+                    .uri(URI.create(url))
+                    .header("User-Agent", "TeleNews RSS Validator/1.0")
+                    .GET()
+                    .build()
 
             val response = client.send(request, HttpResponse.BodyHandlers.ofString())
 
@@ -193,7 +212,7 @@ class ManageChannelUseCase(
                 return RssValidationResult(
                     valid = false,
                     url = url,
-                    errorMessage = "HTTP ${response.statusCode()} 응답"
+                    errorMessage = "HTTP ${response.statusCode()} 응답",
                 )
             }
 
@@ -211,7 +230,7 @@ class ManageChannelUseCase(
                 return RssValidationResult(
                     valid = false,
                     url = url,
-                    errorMessage = "RSS/Atom 형식이 아닙니다 (root: $rootTag)"
+                    errorMessage = "RSS/Atom 형식이 아닙니다 (root: $rootTag)",
                 )
             }
 
@@ -226,36 +245,40 @@ class ManageChannelUseCase(
                 description = getChildText(channel, "description")
 
                 val items = doc.getElementsByTagName("item")
-                sampleItems = (0 until minOf(items.length, 3)).map { i ->
-                    val item = items.item(i)
-                    RssSampleItem(
-                        title = getChildText(item, "title") ?: "(제목 없음)",
-                        link = getChildText(item, "link"),
-                        publishedAt = getChildText(item, "pubDate"),
-                    )
-                }
+                sampleItems =
+                    (0 until minOf(items.length, 3)).map { i ->
+                        val item = items.item(i)
+                        RssSampleItem(
+                            title = getChildText(item, "title") ?: "(제목 없음)",
+                            link = getChildText(item, "link"),
+                            publishedAt = getChildText(item, "pubDate"),
+                        )
+                    }
             } else {
                 // Atom
                 title = getChildText(doc.documentElement, "title")
                 description = getChildText(doc.documentElement, "subtitle")
 
                 val entries = doc.getElementsByTagName("entry")
-                sampleItems = (0 until minOf(entries.length, 3)).map { i ->
-                    val entry = entries.item(i)
-                    RssSampleItem(
-                        title = getChildText(entry, "title") ?: "(제목 없음)",
-                        link = getChildAttribute(entry, "link", "href"),
-                        publishedAt = getChildText(entry, "published")
-                            ?: getChildText(entry, "updated"),
-                    )
-                }
+                sampleItems =
+                    (0 until minOf(entries.length, 3)).map { i ->
+                        val entry = entries.item(i)
+                        RssSampleItem(
+                            title = getChildText(entry, "title") ?: "(제목 없음)",
+                            link = getChildAttribute(entry, "link", "href"),
+                            publishedAt =
+                                getChildText(entry, "published")
+                                    ?: getChildText(entry, "updated"),
+                        )
+                    }
             }
 
-            val itemCount = if (rootTag == "rss") {
-                doc.getElementsByTagName("item").length
-            } else {
-                doc.getElementsByTagName("entry").length
-            }
+            val itemCount =
+                if (rootTag == "rss") {
+                    doc.getElementsByTagName("item").length
+                } else {
+                    doc.getElementsByTagName("entry").length
+                }
 
             RssValidationResult(
                 valid = true,
@@ -270,12 +293,15 @@ class ManageChannelUseCase(
             RssValidationResult(
                 valid = false,
                 url = url,
-                errorMessage = "RSS 파싱 실패: ${e.message}"
+                errorMessage = "RSS 파싱 실패: ${e.message}",
             )
         }
     }
 
-    private fun getChildText(node: org.w3c.dom.Node, tagName: String): String? {
+    private fun getChildText(
+        node: org.w3c.dom.Node,
+        tagName: String,
+    ): String? {
         if (node is org.w3c.dom.Element) {
             val elements = node.getElementsByTagName(tagName)
             if (elements.length > 0) {
@@ -285,7 +311,11 @@ class ManageChannelUseCase(
         return null
     }
 
-    private fun getChildAttribute(node: org.w3c.dom.Node, tagName: String, attrName: String): String? {
+    private fun getChildAttribute(
+        node: org.w3c.dom.Node,
+        tagName: String,
+        attrName: String,
+    ): String? {
         if (node is org.w3c.dom.Element) {
             val elements = node.getElementsByTagName(tagName)
             if (elements.length > 0) {

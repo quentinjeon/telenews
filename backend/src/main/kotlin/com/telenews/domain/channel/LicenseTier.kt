@@ -38,7 +38,6 @@ enum class LicenseTier {
     ;
 
     companion object {
-        fun fromString(value: String?): LicenseTier =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: STANDARD
+        fun fromString(value: String?): LicenseTier = entries.find { it.name.equals(value, ignoreCase = true) } ?: STANDARD
     }
 }

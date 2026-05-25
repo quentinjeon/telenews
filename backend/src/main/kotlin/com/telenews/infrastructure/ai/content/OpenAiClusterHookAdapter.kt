@@ -25,7 +25,6 @@ class OpenAiClusterHookAdapter(
     private val restTemplate: RestTemplate,
     private val promptTemplateLoader: PromptTemplateLoader,
 ) : ClusterHookGeneratorPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
     private val objectMapper = ObjectMapper()
 
@@ -34,12 +33,13 @@ class OpenAiClusterHookAdapter(
         private const val MAX_TOKENS = 120
     }
 
-    override suspend fun generate(
-        members: List<ClusterHookGeneratorPort.HookInput>,
-    ): ClusterHookGeneratorPort.GenerationResult {
+    override suspend fun generate(members: List<ClusterHookGeneratorPort.HookInput>): ClusterHookGeneratorPort.GenerationResult {
         if (members.isEmpty() || apiKey.isBlank()) {
             if (apiKey.isBlank() && members.isNotEmpty()) {
-                log.error("[OPENAI_FALLBACK_ATTEMPTED] OpenAiClusterHookAdapter — 클러스터 훅 생성이 OpenAI로 폴백됨 (members={}). 키가 없어서 훅 없이 진행함.", members.size)
+                log.error(
+                    "[OPENAI_FALLBACK_ATTEMPTED] OpenAiClusterHookAdapter — 클러스터 훅 생성이 OpenAI로 폴백됨 (members={}). 키가 없어서 훅 없이 진행함.",
+                    members.size,
+                )
             }
             return ClusterHookGeneratorPort.GenerationResult(hook = null, model = model)
         }
@@ -56,51 +56,60 @@ class OpenAiClusterHookAdapter(
         }
     }
 
-    private fun buildUserContent(members: List<ClusterHookGeneratorPort.HookInput>): String = buildString {
-        appendLine("[클러스터 멤버 기사 ${members.size}건 — 중요도 내림차순]")
-        members.forEachIndexed { i, m ->
-            appendLine("${i + 1}. (importance ${"%.2f".format(m.importance)}) 제목: ${m.title}")
-            val s = m.summary.take(200).trim()
-            if (s.isNotBlank()) appendLine("   요약: $s")
+    private fun buildUserContent(members: List<ClusterHookGeneratorPort.HookInput>): String =
+        buildString {
+            appendLine("[클러스터 멤버 기사 ${members.size}건 — 중요도 내림차순]")
+            members.forEachIndexed { i, m ->
+                appendLine("${i + 1}. (importance ${"%.2f".format(m.importance)}) 제목: ${m.title}")
+                val s = m.summary.take(200).trim()
+                if (s.isNotBlank()) appendLine("   요약: $s")
+            }
+            appendLine()
+            appendLine("위 묶음을 관통하는 1줄 임팩트 헤드라인을 시스템 프롬프트 규칙대로 생성하세요.")
         }
-        appendLine()
-        appendLine("위 묶음을 관통하는 1줄 임팩트 헤드라인을 시스템 프롬프트 규칙대로 생성하세요.")
-    }
 
-    private fun callOpenAi(systemPrompt: String, userContent: String): String {
-        val headers = HttpHeaders().apply {
-            set("Authorization", "Bearer $apiKey")
-            contentType = MediaType.APPLICATION_JSON
-        }
-        val body = mapOf(
-            "model" to model,
-            "max_tokens" to MAX_TOKENS,
-            "temperature" to 0.5,
-            "response_format" to mapOf("type" to "json_object"),
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to systemPrompt),
-                mapOf("role" to "user", "content" to userContent),
-            ),
-        )
+    private fun callOpenAi(
+        systemPrompt: String,
+        userContent: String,
+    ): String {
+        val headers =
+            HttpHeaders().apply {
+                set("Authorization", "Bearer $apiKey")
+                contentType = MediaType.APPLICATION_JSON
+            }
+        val body =
+            mapOf(
+                "model" to model,
+                "max_tokens" to MAX_TOKENS,
+                "temperature" to 0.5,
+                "response_format" to mapOf("type" to "json_object"),
+                "messages" to
+                    listOf(
+                        mapOf("role" to "system", "content" to systemPrompt),
+                        mapOf("role" to "user", "content" to userContent),
+                    ),
+            )
         val entity = HttpEntity(objectMapper.writeValueAsString(body), headers)
         val response = restTemplate.exchange(API_URL, HttpMethod.POST, entity, Map::class.java)
 
         @Suppress("UNCHECKED_CAST")
         val choices = response.body?.get("choices") as? List<Map<String, Any>>
+
         @Suppress("UNCHECKED_CAST")
         val message = choices?.firstOrNull()?.get("message") as? Map<String, Any>
         return message?.get("content")?.toString() ?: throw RuntimeException("OpenAI 응답 파싱 실패")
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun parseHook(raw: String): String? = try {
-        val start = raw.indexOf('{')
-        val end = raw.lastIndexOf('}')
-        val json = if (start >= 0 && end > start) raw.substring(start, end + 1) else raw
-        val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any?>
-        (map["hook"] as? String)?.trim()?.takeIf { it.isNotBlank() }
-    } catch (e: Exception) {
-        log.warn("OpenAI 훅 응답 파싱 실패: {}", e.message)
-        null
-    }
+    private fun parseHook(raw: String): String? =
+        try {
+            val start = raw.indexOf('{')
+            val end = raw.lastIndexOf('}')
+            val json = if (start >= 0 && end > start) raw.substring(start, end + 1) else raw
+            val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any?>
+            (map["hook"] as? String)?.trim()?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            log.warn("OpenAI 훅 응답 파싱 실패: {}", e.message)
+            null
+        }
 }

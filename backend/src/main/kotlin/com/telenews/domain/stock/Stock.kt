@@ -18,6 +18,7 @@ data class Stock(
     val updatedAt: Instant = Instant.now(),
 ) {
     fun deactivate(): Stock = copy(isActive = false, updatedAt = Instant.now())
+
     fun activate(): Stock = copy(isActive = true, updatedAt = Instant.now())
 
     companion object {
@@ -27,20 +28,23 @@ data class Stock(
             market: Market = Market.KOSPI,
             sector: String? = null,
             dartCorpCode: String? = null,
-        ): Stock = Stock(
-            code = code.trim().uppercase(),
-            name = name.trim(),
-            market = market,
-            sector = sector,
-            dartCorpCode = dartCorpCode,
-        )
+        ): Stock =
+            Stock(
+                code = code.trim().uppercase(),
+                name = name.trim(),
+                market = market,
+                sector = sector,
+                dartCorpCode = dartCorpCode,
+            )
     }
 }
 
 /**
  * 주식 시장 유형
  */
-enum class Market(val displayName: String) {
+enum class Market(
+    val displayName: String,
+) {
     KOSPI("코스피"),
     KOSDAQ("코스닥"),
     KONEX("코넥스"),
@@ -49,7 +53,6 @@ enum class Market(val displayName: String) {
     ;
 
     companion object {
-        fun fromString(value: String): Market =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: KOSPI
+        fun fromString(value: String): Market = entries.find { it.name.equals(value, ignoreCase = true) } ?: KOSPI
     }
 }

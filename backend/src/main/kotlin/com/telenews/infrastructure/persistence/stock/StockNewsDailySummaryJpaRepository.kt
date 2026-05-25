@@ -12,5 +12,8 @@ interface StockNewsDailySummaryJpaRepository : JpaRepository<StockNewsDailySumma
         dateTo: LocalDate,
     ): List<StockNewsDailySummaryEntity>
 
-    fun findByStockCodeAndSummaryDate(stockCode: String, summaryDate: LocalDate): StockNewsDailySummaryEntity?
+    fun findByStockCodeAndSummaryDate(
+        stockCode: String,
+        summaryDate: LocalDate,
+    ): StockNewsDailySummaryEntity?
 }

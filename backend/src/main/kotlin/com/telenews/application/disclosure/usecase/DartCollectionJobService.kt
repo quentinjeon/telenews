@@ -62,10 +62,11 @@ class DartCollectionJobService(
         ) {
             val elapsed = Instant.now().epochSecond - job.completedAt.epochSecond
             if (elapsed >= RESULT_RETENTION_SECONDS) {
-                val idle = DartCollectionJob(
-                    status = DartJobStatus.IDLE,
-                    result = job.result,
-                )
+                val idle =
+                    DartCollectionJob(
+                        status = DartJobStatus.IDLE,
+                        result = job.result,
+                    )
                 currentJob.compareAndSet(job, idle)
                 return idle
             }
@@ -88,11 +89,12 @@ class DartCollectionJobService(
         dateTo: String? = null,
     ): String? {
         val jobId = "dart-collect-${Instant.now().epochSecond}"
-        val newJob = DartCollectionJob(
-            jobId = jobId,
-            status = DartJobStatus.RUNNING,
-            startedAt = Instant.now(),
-        )
+        val newJob =
+            DartCollectionJob(
+                jobId = jobId,
+                status = DartJobStatus.RUNNING,
+                startedAt = Instant.now(),
+            )
 
         // CAS로 IDLE/COMPLETED/FAILED 상태에서만 RUNNING으로 전환
         val current = currentJob.get()

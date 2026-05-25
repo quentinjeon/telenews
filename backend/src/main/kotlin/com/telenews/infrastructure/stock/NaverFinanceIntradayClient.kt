@@ -64,17 +64,19 @@ class NaverFinanceIntradayClient(
 
         val url = "$BASE_URL/$stockCode/minute?count=${count.coerceIn(10, 2000)}"
         return try {
-            val headers = HttpHeaders().apply {
-                set("User-Agent", "Mozilla/5.0 (compatible; TeleNews/1.0)")
-                set("Accept", "application/json")
-                set("Referer", "https://m.stock.naver.com/")
-            }
-            val response = restTemplate.exchange(
-                url,
-                HttpMethod.GET,
-                HttpEntity<Void>(headers),
-                List::class.java,
-            )
+            val headers =
+                HttpHeaders().apply {
+                    set("User-Agent", "Mozilla/5.0 (compatible; TeleNews/1.0)")
+                    set("Accept", "application/json")
+                    set("Referer", "https://m.stock.naver.com/")
+                }
+            val response =
+                restTemplate.exchange(
+                    url,
+                    HttpMethod.GET,
+                    HttpEntity<Void>(headers),
+                    List::class.java,
+                )
             parse(response.body, stockCode, market)
         } catch (e: Exception) {
             log.warn("Naver 분봉 수집 실패: code={}, err={}", stockCode, e.message)
@@ -100,11 +102,12 @@ class NaverFinanceIntradayClient(
             val volume = (item["accumulatedTradingVolume"] as? Number)?.toLong() ?: 0L
             if (open <= 0 || high <= 0 || low <= 0 || close <= 0) continue
 
-            val tradeTime = try {
-                LocalDateTime.parse(localStr, NAVER_TIME_FORMATTER)
-            } catch (_: Exception) {
-                continue
-            }
+            val tradeTime =
+                try {
+                    LocalDateTime.parse(localStr, NAVER_TIME_FORMATTER)
+                } catch (_: Exception) {
+                    continue
+                }
 
             out.add(
                 StockIntradayPrice(

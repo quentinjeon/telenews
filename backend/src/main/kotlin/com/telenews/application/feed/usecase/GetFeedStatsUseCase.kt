@@ -22,16 +22,17 @@ class GetFeedStatsUseCase(
         val categoryStats = viewHistoryRepository.findViewStatsByCategory()
 
         return FeedStatsResponse(
-            topArticles = topArticles.map {
-                TopArticleItem(
-                    articleId = it.id ?: 0,
-                    title = it.title,
-                    viewCount = it.viewCount,
-                    importanceScore = it.importanceScore,
-                    category = it.category.name,
-                    publishedAt = it.publishedAt,
-                )
-            },
+            topArticles =
+                topArticles.map {
+                    TopArticleItem(
+                        articleId = it.id ?: 0,
+                        title = it.title,
+                        viewCount = it.viewCount,
+                        importanceScore = it.importanceScore,
+                        category = it.category.name,
+                        publishedAt = it.publishedAt,
+                    )
+                },
             categoryStats = categoryStats,
             generatedAt = Instant.now(),
         )

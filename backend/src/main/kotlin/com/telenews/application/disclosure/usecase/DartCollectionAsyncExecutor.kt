@@ -41,16 +41,17 @@ class DartCollectionAsyncExecutor(
             val beginDate = dateFrom?.let { LocalDate.parse(it) } ?: LocalDate.now()
             val endDate = dateTo?.let { LocalDate.parse(it) } ?: LocalDate.now()
 
-            val result = collectDartDisclosuresUseCase.collectWithProgress(
-                onProgress = { progress ->
-                    val current = currentJob.get()
-                    if (current.jobId == jobId) {
-                        currentJob.set(current.copy(progress = progress))
-                    }
-                },
-                beginDate = beginDate,
-                endDate = endDate,
-            )
+            val result =
+                collectDartDisclosuresUseCase.collectWithProgress(
+                    onProgress = { progress ->
+                        val current = currentJob.get()
+                        if (current.jobId == jobId) {
+                            currentJob.set(current.copy(progress = progress))
+                        }
+                    },
+                    beginDate = beginDate,
+                    endDate = endDate,
+                )
 
             // 완료 상태로 전환
             val current = currentJob.get()

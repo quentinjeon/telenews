@@ -12,14 +12,15 @@ data class WatchlistItemDto(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(w: UserWatchlist): WatchlistItemDto = WatchlistItemDto(
-            id = w.id!!,
-            stockCode = w.stockCode,
-            alertEnabled = w.alertEnabled,
-            sortOrder = w.sortOrder,
-            memo = w.memo,
-            createdAt = w.createdAt,
-        )
+        fun from(w: UserWatchlist): WatchlistItemDto =
+            WatchlistItemDto(
+                id = w.id!!,
+                stockCode = w.stockCode,
+                alertEnabled = w.alertEnabled,
+                sortOrder = w.sortOrder,
+                memo = w.memo,
+                createdAt = w.createdAt,
+            )
     }
 }
 

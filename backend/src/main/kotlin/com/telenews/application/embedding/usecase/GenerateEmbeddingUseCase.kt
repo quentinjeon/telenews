@@ -1,11 +1,11 @@
 package com.telenews.application.embedding.usecase
 
+import com.telenews.application.embedding.port.EmbeddingPort
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.embedding.ArticleEmbedding
 import com.telenews.domain.embedding.ArticleEmbeddingRepository
 import com.telenews.domain.embedding.EmbeddingStatus
-import com.telenews.application.embedding.port.EmbeddingPort
 import com.telenews.infrastructure.persistence.article.ArticleJpaRepository
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
@@ -22,7 +22,7 @@ class GenerateEmbeddingUseCase(
     private val articleRepository: ArticleRepository,
     private val embeddingRepository: ArticleEmbeddingRepository,
     private val embeddingPort: EmbeddingPort,
-    private val articleJpaRepository: ArticleJpaRepository,  // status 컬럼 직접 업데이트용
+    private val articleJpaRepository: ArticleJpaRepository, // status 컬럼 직접 업데이트용
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -41,47 +41,50 @@ class GenerateEmbeddingUseCase(
      * 단일 기사 임베딩 생성
      */
     @Transactional
-    fun generateForArticle(articleId: Long): Boolean = runBlocking {
-        val article = articleRepository.findById(articleId)
-            ?: run {
-                log.warn("기사 [{}] 없음", articleId)
-                return@runBlocking false
+    fun generateForArticle(articleId: Long): Boolean =
+        runBlocking {
+            val article =
+                articleRepository.findById(articleId)
+                    ?: run {
+                        log.warn("기사 [{}] 없음", articleId)
+                        return@runBlocking false
+                    }
+            if (embeddingRepository.existsByArticleId(articleId)) {
+                log.debug("기사 [{}] 이미 임베딩 존재", articleId)
+                return@runBlocking true
             }
-        if (embeddingRepository.existsByArticleId(articleId)) {
-            log.debug("기사 [{}] 이미 임베딩 존재", articleId)
-            return@runBlocking true
+            return@runBlocking embedAndSave(article)
         }
-        return@runBlocking embedAndSave(article)
-    }
 
     /**
      * PENDING 상태인 SUMMARIZED 기사 일괄 임베딩 생성
      */
     @Transactional
-    fun processPendingEmbeddings(batchSize: Int = DEFAULT_BATCH_SIZE): Result = runBlocking {
-        val candidates = articleJpaRepository.findPendingEmbeddingArticles(batchSize)
-        if (candidates.isEmpty()) {
-            log.debug("임베딩 대상 기사 없음")
-            return@runBlocking Result(0, 0, 0)
-        }
-        log.info("임베딩 생성 시작: {}건", candidates.size)
-
-        var succeeded = 0
-        var failed = 0
-        for (entity in candidates) {
-            try {
-                val article = entity.toDomain()
-                if (embedAndSave(article)) succeeded++ else failed++
-            } catch (e: Exception) {
-                log.error("임베딩 실패: articleId={}, error={}", entity.id, e.message)
-                markFailed(entity.id ?: continue)
-                failed++
+    fun processPendingEmbeddings(batchSize: Int = DEFAULT_BATCH_SIZE): Result =
+        runBlocking {
+            val candidates = articleJpaRepository.findPendingEmbeddingArticles(batchSize)
+            if (candidates.isEmpty()) {
+                log.debug("임베딩 대상 기사 없음")
+                return@runBlocking Result(0, 0, 0)
             }
-        }
+            log.info("임베딩 생성 시작: {}건", candidates.size)
 
-        log.info("임베딩 생성 완료: 총={}, 성공={}, 실패={}", candidates.size, succeeded, failed)
-        return@runBlocking Result(candidates.size, succeeded, failed)
-    }
+            var succeeded = 0
+            var failed = 0
+            for (entity in candidates) {
+                try {
+                    val article = entity.toDomain()
+                    if (embedAndSave(article)) succeeded++ else failed++
+                } catch (e: Exception) {
+                    log.error("임베딩 실패: articleId={}, error={}", entity.id, e.message)
+                    markFailed(entity.id ?: continue)
+                    failed++
+                }
+            }
+
+            log.info("임베딩 생성 완료: 총={}, 성공={}, 실패={}", candidates.size, succeeded, failed)
+            return@runBlocking Result(candidates.size, succeeded, failed)
+        }
 
     private suspend fun embedAndSave(article: Article): Boolean {
         val articleId = article.id ?: return false
@@ -102,11 +105,15 @@ class GenerateEmbeddingUseCase(
                     embedding = vector,
                     model = embeddingPort.modelName,
                     dimensions = vector.size,
-                )
+                ),
             )
             markCompleted(articleId)
-            log.debug("임베딩 저장: articleId={}, model={}, dim={}",
-                articleId, embeddingPort.modelName, vector.size)
+            log.debug(
+                "임베딩 저장: articleId={}, model={}, dim={}",
+                articleId,
+                embeddingPort.modelName,
+                vector.size,
+            )
             return true
         } catch (e: Exception) {
             log.error("임베딩 실패: articleId={}, error={}", articleId, e.message, e)

@@ -13,8 +13,9 @@ package com.telenews.domain.prompt
  *
  *   [발행] → ApproveContentUseCase: status DRAFT→APPROVED (AI 호출 없음)
  */
-enum class PromptTemplateKey(val layer: PromptLayer) {
-
+enum class PromptTemplateKey(
+    val layer: PromptLayer,
+) {
     // ── Layer 0: 수집 시 자동 요약 ──────────────────────────────────────
     /** RSS/텔레그램 뉴스 요약. 사용처: OpenAiSummarizerAdapter.getSystemPrompt(NEWS) */
     SUMMARIZE_NEWS(PromptLayer.LAYER_0),

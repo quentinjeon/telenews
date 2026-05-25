@@ -53,12 +53,13 @@ class GetAdvancedTrendingClustersUseCase(
         }
 
         val since = Instant.now().minus(windowHours, ChronoUnit.HOURS)
-        val topN = clusterRepository.findTopByAdvancedScore(
-            category = category,
-            since = since,
-            minMembers = minMembers,
-            limit = weights.topNBeforeMmr.coerceAtLeast(limit),
-        )
+        val topN =
+            clusterRepository.findTopByAdvancedScore(
+                category = category,
+                since = since,
+                minMembers = minMembers,
+                limit = weights.topNBeforeMmr.coerceAtLeast(limit),
+            )
         if (topN.isEmpty()) return emptyList()
 
         val explorationCount = weights.explorationSlotCount.coerceIn(0, limit)
@@ -68,14 +69,17 @@ class GetAdvancedTrendingClustersUseCase(
 
         val explorationSince = Instant.now().minus(1, ChronoUnit.HOURS)
         val excludeIds = mmrRanked.mapNotNull { it.id }
-        val exploration = if (explorationCount > 0) {
-            clusterRepository.findNewlyCreatedSince(
-                category = category,
-                since = explorationSince,
-                excludeIds = excludeIds,
-                limit = explorationCount,
-            )
-        } else emptyList()
+        val exploration =
+            if (explorationCount > 0) {
+                clusterRepository.findNewlyCreatedSince(
+                    category = category,
+                    since = explorationSince,
+                    excludeIds = excludeIds,
+                    limit = explorationCount,
+                )
+            } else {
+                emptyList()
+            }
 
         val combined = (mmrRanked + exploration).distinctBy { it.id }.take(limit)
         return combined.map { toResponse(it) }
@@ -84,14 +88,15 @@ class GetAdvancedTrendingClustersUseCase(
     private fun toResponse(cluster: ArticleCluster): TrendingClusterResponse {
         val members = memberRepository.findByClusterId(cluster.id!!)
         val representative = articleRepository.findById(cluster.representativeArticleId)
-        val topSourceNames = members
-            .asSequence()
-            .take(20)
-            .mapNotNull { articleRepository.findById(it.articleId)?.channelId }
-            .distinct()
-            .take(5)
-            .mapNotNull { channelRepository.findById(it)?.name }
-            .toList()
+        val topSourceNames =
+            members
+                .asSequence()
+                .take(20)
+                .mapNotNull { articleRepository.findById(it.articleId)?.channelId }
+                .distinct()
+                .take(5)
+                .mapNotNull { channelRepository.findById(it)?.name }
+                .toList()
 
         return TrendingClusterResponse(
             id = cluster.id,
@@ -111,7 +116,9 @@ class GetAdvancedTrendingClustersUseCase(
             trendingScore = cluster.advancedScore.takeIf { it > 0 } ?: cluster.trendingScore,
             topSourceNames = topSourceNames,
             aiHook = cluster.aiHook,
-            intradayImpact = com.telenews.application.cluster.dto.ClusterIntradayImpactResponse.from(cluster.intradayImpact),
+            intradayImpact =
+                com.telenews.application.cluster.dto.ClusterIntradayImpactResponse
+                    .from(cluster.intradayImpact),
         )
     }
 

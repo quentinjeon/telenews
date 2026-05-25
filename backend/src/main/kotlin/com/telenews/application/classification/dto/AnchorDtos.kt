@@ -1,9 +1,7 @@
 package com.telenews.application.classification.dto
 
-import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.classification.CategoryAnchor
 import com.telenews.domain.classification.CategoryScore
-import com.telenews.domain.embedding.EmbeddingStatus
 import java.time.Instant
 
 data class CategoryAnchorResponse(
@@ -22,21 +20,22 @@ data class CategoryAnchorResponse(
     val embeddingDimensions: Int?,
 ) {
     companion object {
-        fun from(a: CategoryAnchor): CategoryAnchorResponse = CategoryAnchorResponse(
-            id = a.id,
-            category = a.category.name,
-            displayName = a.displayName,
-            anchorText = a.anchorText,
-            embeddingStatus = a.embeddingStatus.name,
-            embeddedAt = a.embeddedAt,
-            keywordWeight = a.keywordWeight,
-            embeddingWeight = a.embeddingWeight,
-            sourceWeight = a.sourceWeight,
-            aiWeight = a.aiWeight,
-            isActive = a.isActive,
-            updatedAt = a.updatedAt,
-            embeddingDimensions = a.anchorEmbedding?.size,
-        )
+        fun from(a: CategoryAnchor): CategoryAnchorResponse =
+            CategoryAnchorResponse(
+                id = a.id,
+                category = a.category.name,
+                displayName = a.displayName,
+                anchorText = a.anchorText,
+                embeddingStatus = a.embeddingStatus.name,
+                embeddedAt = a.embeddedAt,
+                keywordWeight = a.keywordWeight,
+                embeddingWeight = a.embeddingWeight,
+                sourceWeight = a.sourceWeight,
+                aiWeight = a.aiWeight,
+                isActive = a.isActive,
+                updatedAt = a.updatedAt,
+                embeddingDimensions = a.anchorEmbedding?.size,
+            )
     }
 }
 
@@ -60,16 +59,17 @@ data class CategoryScoreResponse(
     val rankPosition: Int,
 ) {
     companion object {
-        fun from(s: CategoryScore): CategoryScoreResponse = CategoryScoreResponse(
-            category = s.category.name,
-            displayName = s.category.displayName,
-            keywordScore = s.keywordScore,
-            embeddingScore = s.embeddingScore,
-            sourceScore = s.sourceScore,
-            aiScore = s.aiScore,
-            totalScore = s.totalScore,
-            rankPosition = s.rankPosition,
-        )
+        fun from(s: CategoryScore): CategoryScoreResponse =
+            CategoryScoreResponse(
+                category = s.category.name,
+                displayName = s.category.displayName,
+                keywordScore = s.keywordScore,
+                embeddingScore = s.embeddingScore,
+                sourceScore = s.sourceScore,
+                aiScore = s.aiScore,
+                totalScore = s.totalScore,
+                rankPosition = s.rankPosition,
+            )
     }
 }
 

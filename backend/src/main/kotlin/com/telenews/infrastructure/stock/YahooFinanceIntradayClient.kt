@@ -75,16 +75,18 @@ class YahooFinanceIntradayClient(
         val symbol = toYahooSymbol(stockCode, market)
         val url = "$BASE_URL/$symbol?interval=${interval.yahooParam}&period1=$fromEpoch&period2=$toEpoch"
         return try {
-            val headers = HttpHeaders().apply {
-                set("User-Agent", "Mozilla/5.0 (compatible; TeleNews/1.0)")
-                set("Accept", "application/json")
-            }
-            val response = restTemplate.exchange(
-                url,
-                HttpMethod.GET,
-                HttpEntity<Void>(headers),
-                Map::class.java,
-            )
+            val headers =
+                HttpHeaders().apply {
+                    set("User-Agent", "Mozilla/5.0 (compatible; TeleNews/1.0)")
+                    set("Accept", "application/json")
+                }
+            val response =
+                restTemplate.exchange(
+                    url,
+                    HttpMethod.GET,
+                    HttpEntity<Void>(headers),
+                    Map::class.java,
+                )
             parse(response.body, symbol, stockCode, market, interval)
         } catch (e: Exception) {
             log.warn(
@@ -97,12 +99,16 @@ class YahooFinanceIntradayClient(
         }
     }
 
-    private fun toYahooSymbol(stockCode: String, market: Market): String = when (market) {
-        Market.KOSPI -> "${stockCode}.KS"
-        Market.KOSDAQ -> "${stockCode}.KQ"
-        Market.KONEX -> "${stockCode}.KN"
-        Market.NYSE, Market.NASDAQ -> stockCode.uppercase()
-    }
+    private fun toYahooSymbol(
+        stockCode: String,
+        market: Market,
+    ): String =
+        when (market) {
+            Market.KOSPI -> "$stockCode.KS"
+            Market.KOSDAQ -> "$stockCode.KQ"
+            Market.KONEX -> "$stockCode.KN"
+            Market.NYSE, Market.NASDAQ -> stockCode.uppercase()
+        }
 
     @Suppress("UNCHECKED_CAST")
     private fun parse(
@@ -113,13 +119,14 @@ class YahooFinanceIntradayClient(
         interval: IntradayInterval,
     ): List<StockIntradayPrice> {
         val chart = body?.get("chart") as? Map<String, Any> ?: return emptyList()
-        val result = (chart["result"] as? List<Map<String, Any>>)?.firstOrNull() ?: run {
-            val error = chart["error"] as? Map<String, Any>
-            if (error != null) {
-                log.warn("Yahoo 분봉 응답 에러: symbol={}, err={}", symbol, error["description"])
+        val result =
+            (chart["result"] as? List<Map<String, Any>>)?.firstOrNull() ?: run {
+                val error = chart["error"] as? Map<String, Any>
+                if (error != null) {
+                    log.warn("Yahoo 분봉 응답 에러: symbol={}, err={}", symbol, error["description"])
+                }
+                return emptyList()
             }
-            return emptyList()
-        }
 
         val timestamps = result["timestamp"] as? List<Number> ?: return emptyList()
         val indicators = result["indicators"] as? Map<String, Any> ?: return emptyList()
@@ -140,9 +147,11 @@ class YahooFinanceIntradayClient(
             val volume = volumes.getOrNull(i)?.toLong() ?: 0L
             if (open <= 0 || high <= 0 || low <= 0 || close <= 0) continue
 
-            val tradeTime = Instant.ofEpochSecond(timestamps[i].toLong())
-                .atZone(SEOUL_ZONE)
-                .toLocalDateTime()
+            val tradeTime =
+                Instant
+                    .ofEpochSecond(timestamps[i].toLong())
+                    .atZone(SEOUL_ZONE)
+                    .toLocalDateTime()
 
             out.add(
                 StockIntradayPrice(

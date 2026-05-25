@@ -37,7 +37,11 @@ class DryRunPromptUseCase(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun dryRun(key: String, request: DryRunRequest, createdBy: String): DryRunResponse {
+    fun dryRun(
+        key: String,
+        request: DryRunRequest,
+        createdBy: String,
+    ): DryRunResponse {
         val templateKey = PromptTemplateKey.fromString(key)
 
         val todayCount = promptTemplateRepository.countTodayDryRunsByUser(createdBy)
@@ -45,8 +49,9 @@ class DryRunPromptUseCase(
             throw DomainException.DryRunLimitExceeded(createdBy)
         }
 
-        val activeTemplate = promptTemplateRepository.findActiveByKey(templateKey)
-            ?: throw DomainException.PromptTemplateNotFound(key)
+        val activeTemplate =
+            promptTemplateRepository.findActiveByKey(templateKey)
+                ?: throw DomainException.PromptTemplateNotFound(key)
 
         val systemPrompt = request.promptOverride ?: activeTemplate.systemPrompt
         val (userContent, inputSummary) = buildUserContent(request, templateKey)
@@ -56,20 +61,21 @@ class DryRunPromptUseCase(
             callAi(systemPrompt, userContent)
         val durationMs = (System.currentTimeMillis() - startMs).toInt()
 
-        val log = promptTemplateRepository.saveDryRunLog(
-            PromptDryRunLog(
-                templateId = activeTemplate.id,
-                templateKey = templateKey,
-                inputSummary = inputSummary,
-                outputResult = outputResult,
-                isSuccess = isSuccess,
-                errorMessage = errorMessage,
-                durationMs = durationMs,
-                promptTokens = promptTokens,
-                completionTokens = completionTokens,
-                createdBy = createdBy,
+        val log =
+            promptTemplateRepository.saveDryRunLog(
+                PromptDryRunLog(
+                    templateId = activeTemplate.id,
+                    templateKey = templateKey,
+                    inputSummary = inputSummary,
+                    outputResult = outputResult,
+                    isSuccess = isSuccess,
+                    errorMessage = errorMessage,
+                    durationMs = durationMs,
+                    promptTokens = promptTokens,
+                    completionTokens = completionTokens,
+                    createdBy = createdBy,
+                ),
             )
-        )
 
         return DryRunResponse(
             dryRunLogId = log.id!!,
@@ -83,7 +89,10 @@ class DryRunPromptUseCase(
         )
     }
 
-    private fun buildUserContent(request: DryRunRequest, key: PromptTemplateKey): Pair<String, String> {
+    private fun buildUserContent(
+        request: DryRunRequest,
+        key: PromptTemplateKey,
+    ): Pair<String, String> {
         if (request.refinedContextOverride != null) {
             val json = objectMapper.writeValueAsString(request.refinedContextOverride)
             return json to "refinedContext 직접 입력 (${json.take(100)}...)"
@@ -91,9 +100,10 @@ class DryRunPromptUseCase(
 
         if (!request.testArticleIds.isNullOrEmpty()) {
             val articles = articleRepository.findByIds(request.testArticleIds)
-            val content = articles.joinToString("\n\n") { article ->
-                "[기사] 제목: ${article.title}\n요약: ${article.summary}\n중요도: ${article.importanceScore}"
-            }
+            val content =
+                articles.joinToString("\n\n") { article ->
+                    "[기사] 제목: ${article.title}\n요약: ${article.summary}\n중요도: ${article.importanceScore}"
+                }
             val summary = articles.joinToString(", ") { it.title.take(30) }
             return content to "기사 ${articles.size}개: $summary"
         }
@@ -113,21 +123,25 @@ class DryRunPromptUseCase(
     /**
      * AI 호출 라우터 — Ollama 우선, 실패/비활성 시 OpenAI Fallback, 둘 다 안 되면 목업.
      */
-    private fun callAi(systemPrompt: String, userContent: String): AiResult {
+    private fun callAi(
+        systemPrompt: String,
+        userContent: String,
+    ): AiResult {
         // 1. Ollama 우선 (free-ai-only 정책)
         if (ollamaChatClient.isEnabled) {
-            val ollamaOutput = try {
-                ollamaChatClient.chat(
-                    systemPrompt = systemPrompt,
-                    userContent = userContent,
-                    jsonMode = true,
-                    maxTokens = 1500,
-                    temperature = 0.3,
-                )
-            } catch (e: Exception) {
-                log.warn("Ollama 드라이런 호출 예외: ${e.message}", e)
-                null
-            }
+            val ollamaOutput =
+                try {
+                    ollamaChatClient.chat(
+                        systemPrompt = systemPrompt,
+                        userContent = userContent,
+                        jsonMode = true,
+                        maxTokens = 1500,
+                        temperature = 0.3,
+                    )
+                } catch (e: Exception) {
+                    log.warn("Ollama 드라이런 호출 예외: ${e.message}", e)
+                    null
+                }
             if (ollamaOutput != null) {
                 return AiResult(
                     outputResult = ollamaOutput,
@@ -157,7 +171,10 @@ class DryRunPromptUseCase(
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun callOpenAi(systemPrompt: String, userContent: String): AiResult {
+    private fun callOpenAi(
+        systemPrompt: String,
+        userContent: String,
+    ): AiResult {
         if (apiKey.isBlank()) {
             return AiResult(
                 outputResult = "{\"message\": \"API 키 미설정 — 드라이런 목업 응답\"}",
@@ -169,24 +186,28 @@ class DryRunPromptUseCase(
         }
 
         return try {
-            val headers = HttpHeaders().apply {
-                set("Authorization", "Bearer $apiKey")
-                contentType = MediaType.APPLICATION_JSON
-            }
-            val body = mapOf(
-                "model" to model,
-                "max_tokens" to 1500,
-                "messages" to listOf(
-                    mapOf("role" to "system", "content" to systemPrompt),
-                    mapOf("role" to "user", "content" to userContent),
-                ),
-            )
-            val response = restTemplate.exchange(
-                "https://api.openai.com/v1/chat/completions",
-                HttpMethod.POST,
-                HttpEntity(objectMapper.writeValueAsString(body), headers),
-                Map::class.java,
-            )
+            val headers =
+                HttpHeaders().apply {
+                    set("Authorization", "Bearer $apiKey")
+                    contentType = MediaType.APPLICATION_JSON
+                }
+            val body =
+                mapOf(
+                    "model" to model,
+                    "max_tokens" to 1500,
+                    "messages" to
+                        listOf(
+                            mapOf("role" to "system", "content" to systemPrompt),
+                            mapOf("role" to "user", "content" to userContent),
+                        ),
+                )
+            val response =
+                restTemplate.exchange(
+                    "https://api.openai.com/v1/chat/completions",
+                    HttpMethod.POST,
+                    HttpEntity(objectMapper.writeValueAsString(body), headers),
+                    Map::class.java,
+                )
             val choices = response.body?.get("choices") as? List<Map<String, Any>>
             val message = choices?.firstOrNull()?.get("message") as? Map<String, Any>
             val content = message?.get("content")?.toString()

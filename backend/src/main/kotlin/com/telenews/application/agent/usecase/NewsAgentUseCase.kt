@@ -34,7 +34,10 @@ class NewsAgentUseCase(
      * 뉴스 기반 시그널 생성
      */
     @Transactional
-    fun generateSignal(stockCode: String, days: Int = 7): AgentSignal {
+    fun generateSignal(
+        stockCode: String,
+        days: Int = 7,
+    ): AgentSignal {
         val endDate = LocalDate.now()
         val startDate = endDate.minusDays(days.toLong())
 
@@ -52,8 +55,10 @@ class NewsAgentUseCase(
             return createNeutralSignal(stockCode, startDate, endDate, "관련 뉴스 없음")
         }
 
-        val articles = articleIds.mapNotNull { articleRepository.findById(it) }
-            .filter { it.status.isPublished() }
+        val articles =
+            articleIds
+                .mapNotNull { articleRepository.findById(it) }
+                .filter { it.status.isPublished() }
 
         val factors = mutableListOf<SignalFactor>()
         var totalScore = BigDecimal.ZERO
@@ -71,7 +76,7 @@ class NewsAgentUseCase(
                     factorScore = sentimentScore,
                     description = "최근 ${days}일 뉴스 감성 종합",
                     factorType = FactorType.NEWS_SENTIMENT,
-                )
+                ),
             )
         }
 
@@ -87,7 +92,7 @@ class NewsAgentUseCase(
                     factorScore = disclosureScore,
                     description = "최근 ${days}일 공시 영향도",
                     factorType = FactorType.DISCLOSURE_IMPACT,
-                )
+                ),
             )
         }
 
@@ -103,7 +108,7 @@ class NewsAgentUseCase(
                     factorScore = researchScore,
                     description = "최근 ${days}일 증권사 의견",
                     factorType = FactorType.RESEARCH_OPINION,
-                )
+                ),
             )
         }
 
@@ -115,7 +120,7 @@ class NewsAgentUseCase(
                 factorScore = volumeFactor,
                 description = "뉴스 빈도 기반 관심도",
                 factorType = FactorType.NEWS_VOLUME,
-            )
+            ),
         )
 
         val finalScore = if (factorCount > 0) totalScore else BigDecimal.ZERO
@@ -123,81 +128,98 @@ class NewsAgentUseCase(
 
         val rationale = buildRationale(newsArticles.size, disclosureArticles.size, researchArticles.size, finalScore)
 
-        val signal = AgentSignal.create(
-            stockCode = stockCode,
-            agentType = AgentType.NEWS_AGENT,
-            score = finalScore,
-            confidence = confidence,
-            rationale = rationale,
-            dataWindowStart = startDate,
-            dataWindowEnd = endDate,
-            factors = factors,
-        )
+        val signal =
+            AgentSignal.create(
+                stockCode = stockCode,
+                agentType = AgentType.NEWS_AGENT,
+                score = finalScore,
+                confidence = confidence,
+                rationale = rationale,
+                dataWindowStart = startDate,
+                dataWindowEnd = endDate,
+                factors = factors,
+            )
 
         return signalRepository.save(signal)
     }
 
     private fun calculateSentimentScore(articles: List<Article>): BigDecimal {
         if (articles.isEmpty()) return BigDecimal.ZERO
-        val sentimentValues = articles.map { article ->
-            when (article.sentiment) {
-                Sentiment.POSITIVE -> 50.0
-                Sentiment.NEGATIVE -> -50.0
-                Sentiment.NEUTRAL -> 0.0
-            } * article.importanceScore
-        }
+        val sentimentValues =
+            articles.map { article ->
+                when (article.sentiment) {
+                    Sentiment.POSITIVE -> 50.0
+                    Sentiment.NEGATIVE -> -50.0
+                    Sentiment.NEUTRAL -> 0.0
+                } * article.importanceScore
+            }
         val avg = sentimentValues.average()
         return BigDecimal(avg).setScale(2, RoundingMode.HALF_UP)
     }
 
     private fun calculateDisclosureScore(articles: List<Article>): BigDecimal {
         if (articles.isEmpty()) return BigDecimal.ZERO
-        val scores = articles.map { article ->
-            val importance = article.importanceScore
-            when {
-                importance >= 0.8 -> 60.0
-                importance >= 0.5 -> 20.0
-                else -> 5.0
+        val scores =
+            articles.map { article ->
+                val importance = article.importanceScore
+                when {
+                    importance >= 0.8 -> 60.0
+                    importance >= 0.5 -> 20.0
+                    else -> 5.0
+                }
             }
-        }
         return BigDecimal(scores.average()).setScale(2, RoundingMode.HALF_UP)
     }
 
     private fun calculateResearchScore(articles: List<Article>): BigDecimal {
         if (articles.isEmpty()) return BigDecimal.ZERO
-        val scores = articles.map { article ->
-            when (article.sentiment) {
-                Sentiment.POSITIVE -> 40.0
-                Sentiment.NEGATIVE -> -40.0
-                Sentiment.NEUTRAL -> 0.0
+        val scores =
+            articles.map { article ->
+                when (article.sentiment) {
+                    Sentiment.POSITIVE -> 40.0
+                    Sentiment.NEGATIVE -> -40.0
+                    Sentiment.NEUTRAL -> 0.0
+                }
             }
-        }
         return BigDecimal(scores.average()).setScale(2, RoundingMode.HALF_UP)
     }
 
-    private fun calculateVolumeScore(articleCount: Int, days: Int): BigDecimal {
+    private fun calculateVolumeScore(
+        articleCount: Int,
+        days: Int,
+    ): BigDecimal {
         val dailyAvg = articleCount.toDouble() / days
-        val score = when {
-            dailyAvg >= 5 -> 15.0   // 고빈도
-            dailyAvg >= 2 -> 5.0    // 중빈도
-            dailyAvg >= 0.5 -> 0.0  // 정상
-            else -> -5.0            // 저빈도 (관심 부족)
-        }
+        val score =
+            when {
+                dailyAvg >= 5 -> 15.0 // 고빈도
+                dailyAvg >= 2 -> 5.0 // 중빈도
+                dailyAvg >= 0.5 -> 0.0 // 정상
+                else -> -5.0 // 저빈도 (관심 부족)
+            }
         return BigDecimal(score).setScale(2, RoundingMode.HALF_UP)
     }
 
-    private fun calculateConfidence(articleCount: Int, factorCount: Int): BigDecimal {
-        val dataScore = when {
-            articleCount >= 10 -> 0.4
-            articleCount >= 5 -> 0.3
-            articleCount >= 2 -> 0.2
-            else -> 0.1
-        }
+    private fun calculateConfidence(
+        articleCount: Int,
+        factorCount: Int,
+    ): BigDecimal {
+        val dataScore =
+            when {
+                articleCount >= 10 -> 0.4
+                articleCount >= 5 -> 0.3
+                articleCount >= 2 -> 0.2
+                else -> 0.1
+            }
         val diversityScore = factorCount * 0.15
         return BigDecimal(minOf(dataScore + diversityScore, 1.0)).setScale(2, RoundingMode.HALF_UP)
     }
 
-    private fun buildRationale(newsCount: Int, disclosureCount: Int, researchCount: Int, score: BigDecimal): String {
+    private fun buildRationale(
+        newsCount: Int,
+        disclosureCount: Int,
+        researchCount: Int,
+        score: BigDecimal,
+    ): String {
         val signalLabel = SignalType.fromScore(score.toDouble()).displayName
         return buildString {
             append("[$signalLabel] ")
@@ -212,13 +234,15 @@ class NewsAgentUseCase(
         startDate: LocalDate,
         endDate: LocalDate,
         reason: String,
-    ): AgentSignal = AgentSignal.create(
-        stockCode = stockCode,
-        agentType = AgentType.NEWS_AGENT,
-        score = BigDecimal.ZERO,
-        confidence = BigDecimal("0.10"),
-        rationale = "[관망] $reason",
-        dataWindowStart = startDate,
-        dataWindowEnd = endDate,
-    ).let { signalRepository.save(it) }
+    ): AgentSignal =
+        AgentSignal
+            .create(
+                stockCode = stockCode,
+                agentType = AgentType.NEWS_AGENT,
+                score = BigDecimal.ZERO,
+                confidence = BigDecimal("0.10"),
+                rationale = "[관망] $reason",
+                dataWindowStart = startDate,
+                dataWindowEnd = endDate,
+            ).let { signalRepository.save(it) }
 }

@@ -15,18 +15,13 @@ import org.springframework.stereotype.Component
 class ChannelRepositoryImpl(
     private val jpaRepository: ChannelJpaRepository,
 ) : ChannelRepository {
+    override fun findById(id: Long): Channel? = jpaRepository.findByIdOrNull(id)?.toDomain()
 
-    override fun findById(id: Long): Channel? =
-        jpaRepository.findByIdOrNull(id)?.toDomain()
+    override fun findByTelegramId(telegramId: String): Channel? = jpaRepository.findByTelegramId(telegramId)?.toDomain()
 
-    override fun findByTelegramId(telegramId: String): Channel? =
-        jpaRepository.findByTelegramId(telegramId)?.toDomain()
+    override fun findAll(): List<Channel> = jpaRepository.findAll().map { it.toDomain() }
 
-    override fun findAll(): List<Channel> =
-        jpaRepository.findAll().map { it.toDomain() }
-
-    override fun findAllActive(): List<Channel> =
-        jpaRepository.findAllByStatus(ChannelStatus.ACTIVE).map { it.toDomain() }
+    override fun findAllActive(): List<Channel> = jpaRepository.findAllByStatus(ChannelStatus.ACTIVE).map { it.toDomain() }
 
     override fun findBySourceType(sourceType: SourceType): List<Channel> =
         jpaRepository.findAllBySourceType(sourceType).map { it.toDomain() }
@@ -34,20 +29,16 @@ class ChannelRepositoryImpl(
     override fun findActiveBySourceType(sourceType: SourceType): List<Channel> =
         jpaRepository.findAllByStatusAndSourceType(ChannelStatus.ACTIVE, sourceType).map { it.toDomain() }
 
-    override fun findChannelsNeedingScraping(): List<Channel> =
-        jpaRepository.findChannelsNeedingScraping().map { it.toDomain() }
+    override fun findChannelsNeedingScraping(): List<Channel> = jpaRepository.findChannelsNeedingScraping().map { it.toDomain() }
 
     override fun save(channel: Channel): Channel {
         val entity = ChannelEntity.fromDomain(channel)
         return jpaRepository.save(entity).toDomain()
     }
 
-    override fun deleteById(id: Long) =
-        jpaRepository.deleteById(id)
+    override fun deleteById(id: Long) = jpaRepository.deleteById(id)
 
-    override fun existsByTelegramId(telegramId: String): Boolean =
-        jpaRepository.existsByTelegramId(telegramId)
+    override fun existsByTelegramId(telegramId: String): Boolean = jpaRepository.existsByTelegramId(telegramId)
 
-    override fun existsByRssUrl(rssUrl: String): Boolean =
-        jpaRepository.existsByRssUrl(rssUrl)
+    override fun existsByRssUrl(rssUrl: String): Boolean = jpaRepository.existsByRssUrl(rssUrl)
 }

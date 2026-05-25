@@ -5,9 +5,20 @@ package com.telenews.domain.instrument
  */
 interface ClusterInstrumentLinkRepository {
     fun findByClusterId(clusterId: Long): List<ClusterInstrumentLink>
-    fun findByStockId(stockId: Long, limit: Int = 50): List<ClusterInstrumentLink>
+
+    fun findByStockId(
+        stockId: Long,
+        limit: Int = 50,
+    ): List<ClusterInstrumentLink>
+
     fun save(link: ClusterInstrumentLink): ClusterInstrumentLink
+
     fun saveAll(links: List<ClusterInstrumentLink>): List<ClusterInstrumentLink>
+
     fun deleteByClusterId(clusterId: Long)
-    fun replaceAll(clusterId: Long, links: List<ClusterInstrumentLink>): List<ClusterInstrumentLink>
+
+    fun replaceAll(
+        clusterId: Long,
+        links: List<ClusterInstrumentLink>,
+    ): List<ClusterInstrumentLink>
 }

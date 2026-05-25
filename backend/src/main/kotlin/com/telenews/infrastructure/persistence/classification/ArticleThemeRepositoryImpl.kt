@@ -12,12 +12,9 @@ import org.springframework.stereotype.Component
 class ArticleThemeRepositoryImpl(
     private val jpaRepository: ArticleThemeJpaRepository,
 ) : ArticleThemeRepository {
+    override fun findByArticleId(articleId: Long): List<ArticleTheme> = jpaRepository.findAllByArticleId(articleId).map { it.toDomain() }
 
-    override fun findByArticleId(articleId: Long): List<ArticleTheme> =
-        jpaRepository.findAllByArticleId(articleId).map { it.toDomain() }
-
-    override fun findByThemeId(themeId: Long): List<ArticleTheme> =
-        jpaRepository.findAllByThemeId(themeId).map { it.toDomain() }
+    override fun findByThemeId(themeId: Long): List<ArticleTheme> = jpaRepository.findAllByThemeId(themeId).map { it.toDomain() }
 
     override fun save(articleTheme: ArticleTheme): ArticleTheme {
         val entity = ArticleThemeEntity.fromDomain(articleTheme)
@@ -25,21 +22,23 @@ class ArticleThemeRepositoryImpl(
     }
 
     override fun saveAll(articleThemes: List<ArticleTheme>): List<ArticleTheme> =
-        jpaRepository.saveAll(articleThemes.map { ArticleThemeEntity.fromDomain(it) })
+        jpaRepository
+            .saveAll(articleThemes.map { ArticleThemeEntity.fromDomain(it) })
             .map { it.toDomain() }
 
-    override fun deleteByArticleId(articleId: Long) =
-        jpaRepository.deleteAllByArticleId(articleId)
+    override fun deleteByArticleId(articleId: Long) = jpaRepository.deleteAllByArticleId(articleId)
 
-    override fun deleteByArticleIdAndTaggedBy(articleId: Long, taggedBy: TaggedBy) =
-        jpaRepository.deleteAllByArticleIdAndTaggedBy(articleId, taggedBy.name)
+    override fun deleteByArticleIdAndTaggedBy(
+        articleId: Long,
+        taggedBy: TaggedBy,
+    ) = jpaRepository.deleteAllByArticleIdAndTaggedBy(articleId, taggedBy.name)
 
-    override fun existsByArticleIdAndThemeId(articleId: Long, themeId: Long): Boolean =
-        jpaRepository.existsByArticleIdAndThemeId(articleId, themeId)
+    override fun existsByArticleIdAndThemeId(
+        articleId: Long,
+        themeId: Long,
+    ): Boolean = jpaRepository.existsByArticleIdAndThemeId(articleId, themeId)
 
-    override fun countByThemeId(themeId: Long): Long =
-        jpaRepository.countByThemeId(themeId)
+    override fun countByThemeId(themeId: Long): Long = jpaRepository.countByThemeId(themeId)
 
-    override fun countDistinctArticleIds(): Long =
-        jpaRepository.countDistinctArticleIds()
+    override fun countDistinctArticleIds(): Long = jpaRepository.countDistinctArticleIds()
 }

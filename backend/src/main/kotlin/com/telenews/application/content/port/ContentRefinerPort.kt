@@ -7,7 +7,6 @@ import com.telenews.domain.content.ContentJobSource
  * - 선택된 N개의 article 요약을 하나의 응축된 인사이트 JSON으로 변환
  */
 interface ContentRefinerPort {
-
     /**
      * 소스 기사들을 정제하여 핵심 인사이트로 응축
      * @param sources 선택된 소스 기사 목록 (우선순위 순)
@@ -28,16 +27,17 @@ interface ContentRefinerPort {
         val overallImportance: Double,
         val suggestedTags: List<String>,
     ) {
-        fun toMap(): Map<String, Any> = mapOf(
-            "core_message" to coreMessage,
-            "key_points" to keyPoints.map { mapOf("point" to it.point, "importance" to it.importance) },
-            "market_impact" to marketImpact,
-            "risk_factors" to riskFactors,
-            "stock_mentions" to stockMentions.map { mapOf("code" to it.code, "name" to it.name, "context" to it.context) },
-            "overall_sentiment" to overallSentiment,
-            "overall_importance" to overallImportance,
-            "suggested_tags" to suggestedTags,
-        )
+        fun toMap(): Map<String, Any> =
+            mapOf(
+                "core_message" to coreMessage,
+                "key_points" to keyPoints.map { mapOf("point" to it.point, "importance" to it.importance) },
+                "market_impact" to marketImpact,
+                "risk_factors" to riskFactors,
+                "stock_mentions" to stockMentions.map { mapOf("code" to it.code, "name" to it.name, "context" to it.context) },
+                "overall_sentiment" to overallSentiment,
+                "overall_importance" to overallImportance,
+                "suggested_tags" to suggestedTags,
+            )
     }
 
     data class KeyPoint(

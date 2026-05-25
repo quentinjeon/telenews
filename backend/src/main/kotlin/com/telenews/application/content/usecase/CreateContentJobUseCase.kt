@@ -6,7 +6,6 @@ import com.telenews.application.content.port.ContentGeneratorPort
 import com.telenews.application.content.port.ContentRefinerPort
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
-import com.telenews.domain.article.ArticleStatus
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.common.DomainException
 import com.telenews.domain.content.*
@@ -14,13 +13,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
-import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 @Service
 class CreateContentJobUseCase(
@@ -42,17 +38,21 @@ class CreateContentJobUseCase(
     private val pendingPromptOverrides = java.util.concurrent.ConcurrentHashMap<Long, String>()
 
     @Transactional
-    fun createManualJob(request: CreateManualContentJobRequest, createdBy: Long): ContentJobCreatedResponse {
+    fun createManualJob(
+        request: CreateManualContentJobRequest,
+        createdBy: Long,
+    ): ContentJobCreatedResponse {
         validateSourceCount(request.articleIds.size)
 
         val outputFormat = OutputFormat.fromString(request.outputFormat)
-        val job = jobRepository.save(
-            ContentGenerationJob.createManual(
-                title = request.title,
-                outputFormat = outputFormat,
-                createdBy = createdBy,
+        val job =
+            jobRepository.save(
+                ContentGenerationJob.createManual(
+                    title = request.title,
+                    outputFormat = outputFormat,
+                    createdBy = createdBy,
+                ),
             )
-        )
 
         val sources = buildSourcesFromArticleIds(job.id!!, request.articleIds)
         sourceRepository.saveAll(sources)
@@ -68,41 +68,46 @@ class CreateContentJobUseCase(
     }
 
     @Transactional
-    fun createLatestNJob(request: CreateLatestNContentJobRequest, createdBy: Long): ContentJobCreatedResponse {
+    fun createLatestNJob(
+        request: CreateLatestNContentJobRequest,
+        createdBy: Long,
+    ): ContentJobCreatedResponse {
         validateFilterN(request.filterN)
 
         val outputFormat = OutputFormat.fromString(request.outputFormat)
-        val job = jobRepository.save(
-            ContentGenerationJob.createLatestN(
-                title = request.title,
-                outputFormat = outputFormat,
-                filterContentType = request.filterContentType,
-                filterCategory = request.filterCategory,
-                filterMinScore = request.filterMinScore,
-                filterHoursAgo = request.filterHoursAgo,
-                filterN = request.filterN,
-                createdBy = createdBy,
+        val job =
+            jobRepository.save(
+                ContentGenerationJob.createLatestN(
+                    title = request.title,
+                    outputFormat = outputFormat,
+                    filterContentType = request.filterContentType,
+                    filterCategory = request.filterCategory,
+                    filterMinScore = request.filterMinScore,
+                    filterHoursAgo = request.filterHoursAgo,
+                    filterN = request.filterN,
+                    createdBy = createdBy,
+                ),
             )
-        )
 
         val articles = fetchLatestArticles(request)
         if (articles.isEmpty()) throw DomainException.ContentSourcesEmpty()
 
-        val sources = articles.mapIndexed { index, article ->
-            ContentJobSource(
-                jobId = job.id!!,
-                articleId = article.id!!,
-                articleTitle = article.title,
-                articleSummary = article.summary,
-                articleOriginalExcerpt = ArticleSourceExcerptSupport.resolveExcerpt(article),
-                articleContentType = article.contentType.name,
-                articleCategory = article.category.name,
-                articleImportance = article.importanceScore,
-                articleSentiment = article.sentiment.name,
-                articlePublishedAt = article.publishedAt,
-                priorityRank = index + 1,
-            )
-        }
+        val sources =
+            articles.mapIndexed { index, article ->
+                ContentJobSource(
+                    jobId = job.id!!,
+                    articleId = article.id!!,
+                    articleTitle = article.title,
+                    articleSummary = article.summary,
+                    articleOriginalExcerpt = ArticleSourceExcerptSupport.resolveExcerpt(article),
+                    articleContentType = article.contentType.name,
+                    articleCategory = article.category.name,
+                    articleImportance = article.importanceScore,
+                    articleSentiment = article.sentiment.name,
+                    articlePublishedAt = article.publishedAt,
+                    priorityRank = index + 1,
+                )
+            }
         sourceRepository.saveAll(sources)
 
         storePromptOverride(job.id!!, request.promptOverride)
@@ -115,7 +120,10 @@ class CreateContentJobUseCase(
         )
     }
 
-    private fun storePromptOverride(jobId: Long, override: String?) {
+    private fun storePromptOverride(
+        jobId: Long,
+        override: String?,
+    ) {
         val trimmed = override?.trim()
         if (!trimmed.isNullOrEmpty()) {
             pendingPromptOverrides[jobId] = trimmed
@@ -141,7 +149,7 @@ class CreateContentJobUseCase(
                         logger.info("콘텐츠 생성 작업 afterCommit — 비동기 파이프라인 시작 jobId={}", jobId)
                         scope.launch { executeJobAsync(jobId) }
                     }
-                }
+                },
             )
         } else {
             logger.warn("콘텐츠 생성 작업: 트랜잭션 외부 호출 감지 — 즉시 비동기 실행 jobId={}", jobId)
@@ -193,23 +201,25 @@ class CreateContentJobUseCase(
             // Layer 2: 포맷 생성 (인사이트 → 트위터/블로그 등)
             val generating = jobRepository.save(refining.startGenerating(refinedContext.toMap()))
             val override = pendingPromptOverrides.remove(jobId)
-            val result = generatorPort.generate(
-                refinedContext,
-                generating.outputFormat,
-                override,
-                sources,
-            )
+            val result =
+                generatorPort.generate(
+                    refinedContext,
+                    generating.outputFormat,
+                    override,
+                    sources,
+                )
 
             // PRD 20260518-content-make-prompt-control-prd.md F4: 원본 URL footer 자동 첨부
             val bodyWithFooter = appendSourceUrlsFooter(result.contentBody, sources)
 
-            val content = GeneratedContent.create(
-                jobId = jobId,
-                outputFormat = generating.outputFormat,
-                contentBody = bodyWithFooter,
-                contentMeta = result.contentMeta,
-                qualityScore = result.qualityScore,
-            )
+            val content =
+                GeneratedContent.create(
+                    jobId = jobId,
+                    outputFormat = generating.outputFormat,
+                    contentBody = bodyWithFooter,
+                    contentMeta = result.contentMeta,
+                    qualityScore = result.qualityScore,
+                )
             contentRepository.save(content)
             jobRepository.save(generating.complete())
 
@@ -240,16 +250,16 @@ class CreateContentJobUseCase(
         val articles = articleRepository.findByIds(articleIds)
         val byId = articles.associateBy { it.id }
 
-        val rows = sources
-            .sortedBy { it.priorityRank }
-            .mapNotNull { src ->
-                val article = byId[src.articleId] ?: return@mapNotNull null
-                val url = article.originalUrl?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val title = src.articleTitle.trim().ifBlank { article.title.trim() }
-                // 동일 URL 이 이미 본문에 있으면 추가하지 않음
-                if (body.contains(url)) null else "• [$title]($url)"
-            }
-            .distinct()
+        val rows =
+            sources
+                .sortedBy { it.priorityRank }
+                .mapNotNull { src ->
+                    val article = byId[src.articleId] ?: return@mapNotNull null
+                    val url = article.originalUrl?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val title = src.articleTitle.trim().ifBlank { article.title.trim() }
+                    // 동일 URL 이 이미 본문에 있으면 추가하지 않음
+                    if (body.contains(url)) null else "• [$title]($url)"
+                }.distinct()
 
         if (rows.isEmpty()) {
             logger.info("URL footer 생략 — 첨부 가능한 originalUrl 없음 (sources={})", sources.size)
@@ -269,17 +279,23 @@ class CreateContentJobUseCase(
      * - 한계 초과: FAILED 영구 저장
      * - 영속화 실패까지 발생하면 마지막으로 한 번 더 명시적 FAILED 영속화 시도
      */
-    private suspend fun handleFailureOrRetry(jobId: Long, cause: Exception) {
+    private suspend fun handleFailureOrRetry(
+        jobId: Long,
+        cause: Exception,
+    ) {
         try {
-            val current = jobRepository.findById(jobId) ?: run {
-                logger.error("콘텐츠 생성 실패 후 재조회 실패 jobId={}", jobId)
-                return
-            }
+            val current =
+                jobRepository.findById(jobId) ?: run {
+                    logger.error("콘텐츠 생성 실패 후 재조회 실패 jobId={}", jobId)
+                    return
+                }
             val failed = current.fail(cause.message ?: "알 수 없는 오류")
             if (failed.retryCount < ContentGenerationJob.MAX_RETRY_COUNT) {
                 logger.warn(
                     "콘텐츠 생성 재시도 jobId={} retryCount={}/{}",
-                    jobId, failed.retryCount + 1, ContentGenerationJob.MAX_RETRY_COUNT,
+                    jobId,
+                    failed.retryCount + 1,
+                    ContentGenerationJob.MAX_RETRY_COUNT,
                 )
                 jobRepository.save(failed.retry())
                 executeJobAsync(jobId)
@@ -287,7 +303,8 @@ class CreateContentJobUseCase(
                 jobRepository.save(failed)
                 logger.error(
                     "콘텐츠 생성 최종 실패 (재시도 한도 초과) jobId={} retryCount={}",
-                    jobId, failed.retryCount,
+                    jobId,
+                    failed.retryCount,
                 )
             }
         } catch (retryEx: Exception) {
@@ -295,10 +312,14 @@ class CreateContentJobUseCase(
         }
     }
 
-    private fun buildSourcesFromArticleIds(jobId: Long, articleIds: List<Long>): List<ContentJobSource> =
+    private fun buildSourcesFromArticleIds(
+        jobId: Long,
+        articleIds: List<Long>,
+    ): List<ContentJobSource> =
         articleIds.mapIndexed { index, articleId ->
-            val article = articleRepository.findById(articleId)
-                ?: throw DomainException.ArticleNotFound(articleId)
+            val article =
+                articleRepository.findById(articleId)
+                    ?: throw DomainException.ArticleNotFound(articleId)
             ContentJobSource(
                 jobId = jobId,
                 articleId = articleId,

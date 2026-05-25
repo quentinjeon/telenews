@@ -54,15 +54,19 @@ class OllamaChatClient(
      * → `JdkClientHttpRequestFactory` 를 직접 주입하여 JDK `HttpClient` 의 connectTimeout +
      *    factory 의 readTimeout 으로 안전하게 끊는다.
      */
-    private val restTemplate: RestTemplate = run {
-        val httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build()
-        val factory: ClientHttpRequestFactory = JdkClientHttpRequestFactory(httpClient).apply {
-            setReadTimeout(Duration.ofSeconds(timeoutSeconds))
+    private val restTemplate: RestTemplate =
+        run {
+            val httpClient =
+                HttpClient
+                    .newBuilder()
+                    .connectTimeout(Duration.ofSeconds(10))
+                    .build()
+            val factory: ClientHttpRequestFactory =
+                JdkClientHttpRequestFactory(httpClient).apply {
+                    setReadTimeout(Duration.ofSeconds(timeoutSeconds))
+                }
+            builder.requestFactory(Supplier<ClientHttpRequestFactory> { factory }).build()
         }
-        builder.requestFactory(Supplier<ClientHttpRequestFactory> { factory }).build()
-    }
 
     /** 현재 활성화된 chat 모델명 */
     val model: String get() = defaultModel
@@ -92,21 +96,24 @@ class OllamaChatClient(
             return null
         }
         return try {
-            val body = mutableMapOf<String, Any>(
-                "model" to defaultModel,
-                "stream" to false,
-                // 모델을 메모리에 상주시켜 첫 응답 후 빠른 응답 확보
-                "keep_alive" to "30m",
-                "messages" to listOf(
-                    mapOf("role" to "system", "content" to systemPrompt),
-                    mapOf("role" to "user", "content" to userContent),
-                ),
-                "options" to mapOf(
-                    "temperature" to temperature,
-                    "num_predict" to maxTokens,
-                    "num_ctx" to 8192,
-                ),
-            )
+            val body =
+                mutableMapOf<String, Any>(
+                    "model" to defaultModel,
+                    "stream" to false,
+                    // 모델을 메모리에 상주시켜 첫 응답 후 빠른 응답 확보
+                    "keep_alive" to "30m",
+                    "messages" to
+                        listOf(
+                            mapOf("role" to "system", "content" to systemPrompt),
+                            mapOf("role" to "user", "content" to userContent),
+                        ),
+                    "options" to
+                        mapOf(
+                            "temperature" to temperature,
+                            "num_predict" to maxTokens,
+                            "num_ctx" to 8192,
+                        ),
+                )
             if (jsonMode) {
                 body["format"] = "json"
             }
@@ -115,21 +122,32 @@ class OllamaChatClient(
             val entity = HttpEntity(objectMapper.writeValueAsString(body), headers)
 
             val start = System.currentTimeMillis()
-            log.info("Ollama chat 호출 시작 model={} userLen={} maxTokens={} json={}",
-                defaultModel, userContent.length, maxTokens, jsonMode)
-            val response = restTemplate.exchange(
-                "$baseUrl/api/chat",
-                HttpMethod.POST,
-                entity,
-                Map::class.java,
+            log.info(
+                "Ollama chat 호출 시작 model={} userLen={} maxTokens={} json={}",
+                defaultModel,
+                userContent.length,
+                maxTokens,
+                jsonMode,
             )
+            val response =
+                restTemplate.exchange(
+                    "$baseUrl/api/chat",
+                    HttpMethod.POST,
+                    entity,
+                    Map::class.java,
+                )
             val elapsed = System.currentTimeMillis() - start
 
             @Suppress("UNCHECKED_CAST")
             val message = response.body?.get("message") as? Map<String, Any>
             val content = message?.get("content")?.toString()
-            log.info("Ollama chat 응답 model={} elapsed={}ms tokens~{} json={}",
-                defaultModel, elapsed, content?.length ?: 0, jsonMode)
+            log.info(
+                "Ollama chat 응답 model={} elapsed={}ms tokens~{} json={}",
+                defaultModel,
+                elapsed,
+                content?.length ?: 0,
+                jsonMode,
+            )
             content
         } catch (e: Exception) {
             log.warn("Ollama chat 호출 실패 model={}: {}", defaultModel, e.message)
@@ -138,10 +156,14 @@ class OllamaChatClient(
     }
 
     /** Ollama 서버 헬스체크 */
-    fun isHealthy(): Boolean = try {
-        if (!enabled) false
-        else restTemplate.getForObject("$baseUrl/api/tags", Map::class.java) != null
-    } catch (e: Exception) {
-        false
-    }
+    fun isHealthy(): Boolean =
+        try {
+            if (!enabled) {
+                false
+            } else {
+                restTemplate.getForObject("$baseUrl/api/tags", Map::class.java) != null
+            }
+        } catch (e: Exception) {
+            false
+        }
 }

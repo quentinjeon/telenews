@@ -33,12 +33,13 @@ class ClusterRankingWeightsProvider(
     }
 
     private fun reload(): ClusterRankingWeights {
-        val settings = try {
-            repo.findAll().associate { it.key to it.value }
-        } catch (e: Exception) {
-            log.warn("cluster_feed_settings 조회 실패, 기본값 사용: {}", e.message)
-            emptyMap()
-        }
+        val settings =
+            try {
+                repo.findAll().associate { it.key to it.value }
+            } catch (e: Exception) {
+                log.warn("cluster_feed_settings 조회 실패, 기본값 사용: {}", e.message)
+                emptyMap()
+            }
         val weights = ClusterRankingWeights.fromMap(settings)
         cache.set(Instant.now() to weights)
         return weights

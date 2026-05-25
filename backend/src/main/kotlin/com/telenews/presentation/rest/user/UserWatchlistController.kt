@@ -31,7 +31,6 @@ class UserWatchlistController(
     private val removeWatchlistUseCase: RemoveWatchlistUseCase,
     private val updateWatchlistUseCase: UpdateWatchlistUseCase,
 ) {
-
     @Operation(summary = "관심종목 목록 조회")
     @GetMapping
     fun list(

@@ -110,14 +110,18 @@ class StockSignalController(
     ): ResponseEntity<ApiResponse<List<AgentSignalResponse>>> {
         // 종목코드 기반 시그널 이력 조회
         val signals = signalRepository.findLatestByStockCode(code, 50)
-        val filtered = if (agentType != null) {
-            signals.filter { it.agentType.name == agentType.uppercase() }
-        } else signals
+        val filtered =
+            if (agentType != null) {
+                signals.filter { it.agentType.name == agentType.uppercase() }
+            } else {
+                signals
+            }
 
-        val responses = filtered.map { signal ->
-            val factors = factorRepository.findBySignalId(signal.id!!)
-            AgentSignalResponse.from(signal, factors)
-        }
+        val responses =
+            filtered.map { signal ->
+                val factors = factorRepository.findBySignalId(signal.id!!)
+                AgentSignalResponse.from(signal, factors)
+            }
         return ResponseEntity.ok(ApiResponse.success(responses))
     }
 
@@ -135,8 +139,9 @@ class StockSignalController(
         date: LocalDate?,
     ): ResponseEntity<ApiResponse<TechnicalIndicatorResponse>> {
         val tradeDate = date ?: LocalDate.now()
-        val indicator = indicatorRepository.findByStockCodeAndDate(code, tradeDate)
-            ?: indicatorService.calculateAndSave(code, tradeDate)
+        val indicator =
+            indicatorRepository.findByStockCodeAndDate(code, tradeDate)
+                ?: indicatorService.calculateAndSave(code, tradeDate)
 
         if (indicator == null) {
             return ResponseEntity.ok(ApiResponse.error("INDICATOR_NOT_FOUND", "기술적 지표 계산 불가 (데이터 부족)"))

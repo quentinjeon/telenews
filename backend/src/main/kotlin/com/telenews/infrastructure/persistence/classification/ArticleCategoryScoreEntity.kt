@@ -18,7 +18,6 @@ import java.time.Instant
 class ArticleCategoryScoreId(
     @Column(name = "article_id", nullable = false)
     var articleId: Long = 0,
-
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false, length = 30)
     var category: ArticleCategory = ArticleCategory.OTHERS,
@@ -37,70 +36,70 @@ class ArticleCategoryScoreId(
 class ArticleCategoryScoreEntity(
     @EmbeddedId
     var pk: ArticleCategoryScoreId = ArticleCategoryScoreId(),
-
     @Column(name = "keyword_score", nullable = false)
     var keywordScore: Double = 0.0,
-
     @Column(name = "embedding_score", nullable = false)
     var embeddingScore: Double = 0.0,
-
     @Column(name = "source_score", nullable = false)
     var sourceScore: Double = 0.0,
-
     @Column(name = "ai_score", nullable = false)
     var aiScore: Double = 0.0,
-
     @Column(name = "total_score", nullable = false)
     var totalScore: Double = 0.0,
-
     @Column(name = "rank_position", nullable = false)
     var rankPosition: Int = 0,
-
     @Column(name = "classified_at", nullable = false)
     var classifiedAt: Instant = Instant.now(),
 ) {
-    fun toDomain(): CategoryScore = CategoryScore(
-        articleId = pk.articleId,
-        category = pk.category,
-        keywordScore = keywordScore,
-        embeddingScore = embeddingScore,
-        sourceScore = sourceScore,
-        aiScore = aiScore,
-        totalScore = totalScore,
-        rankPosition = rankPosition,
-        classifiedAt = classifiedAt,
-    )
+    fun toDomain(): CategoryScore =
+        CategoryScore(
+            articleId = pk.articleId,
+            category = pk.category,
+            keywordScore = keywordScore,
+            embeddingScore = embeddingScore,
+            sourceScore = sourceScore,
+            aiScore = aiScore,
+            totalScore = totalScore,
+            rankPosition = rankPosition,
+            classifiedAt = classifiedAt,
+        )
 
     companion object {
-        fun fromDomain(score: CategoryScore): ArticleCategoryScoreEntity = ArticleCategoryScoreEntity(
-            pk = ArticleCategoryScoreId(articleId = score.articleId, category = score.category),
-            keywordScore = score.keywordScore,
-            embeddingScore = score.embeddingScore,
-            sourceScore = score.sourceScore,
-            aiScore = score.aiScore,
-            totalScore = score.totalScore,
-            rankPosition = score.rankPosition,
-            classifiedAt = score.classifiedAt,
-        )
+        fun fromDomain(score: CategoryScore): ArticleCategoryScoreEntity =
+            ArticleCategoryScoreEntity(
+                pk = ArticleCategoryScoreId(articleId = score.articleId, category = score.category),
+                keywordScore = score.keywordScore,
+                embeddingScore = score.embeddingScore,
+                sourceScore = score.sourceScore,
+                aiScore = score.aiScore,
+                totalScore = score.totalScore,
+                rankPosition = score.rankPosition,
+                classifiedAt = score.classifiedAt,
+            )
     }
 }
 
 @Repository
 interface ArticleCategoryScoreJpaRepository : JpaRepository<ArticleCategoryScoreEntity, ArticleCategoryScoreId> {
-
     @Modifying
     @Transactional
     @Query("DELETE FROM ArticleCategoryScoreEntity s WHERE s.pk.articleId = :articleId")
-    fun deleteByArticleId(@Param("articleId") articleId: Long)
+    fun deleteByArticleId(
+        @Param("articleId") articleId: Long,
+    )
 
     @Query("SELECT s FROM ArticleCategoryScoreEntity s WHERE s.pk.articleId = :articleId ORDER BY s.rankPosition ASC")
-    fun findByArticleId(@Param("articleId") articleId: Long): List<ArticleCategoryScoreEntity>
+    fun findByArticleId(
+        @Param("articleId") articleId: Long,
+    ): List<ArticleCategoryScoreEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT s.pk.articleId FROM ArticleCategoryScoreEntity s
         WHERE s.rankPosition = 1 AND s.totalScore < :threshold
         ORDER BY s.totalScore ASC
-    """)
+    """,
+    )
     fun findLowConfidenceArticleIds(
         @Param("threshold") threshold: Double,
         pageable: org.springframework.data.domain.Pageable,
@@ -111,7 +110,6 @@ interface ArticleCategoryScoreJpaRepository : JpaRepository<ArticleCategoryScore
 class CategoryScoreRepositoryImpl(
     private val jpa: ArticleCategoryScoreJpaRepository,
 ) : CategoryScoreRepository {
-
     override fun saveAll(scores: List<CategoryScore>) {
         if (scores.isEmpty()) return
         jpa.saveAll(scores.map { ArticleCategoryScoreEntity.fromDomain(it) })
@@ -121,9 +119,15 @@ class CategoryScoreRepositoryImpl(
         jpa.deleteByArticleId(articleId)
     }
 
-    override fun findByArticleId(articleId: Long): List<CategoryScore> =
-        jpa.findByArticleId(articleId).map { it.toDomain() }
+    override fun findByArticleId(articleId: Long): List<CategoryScore> = jpa.findByArticleId(articleId).map { it.toDomain() }
 
-    override fun findLowConfidenceArticles(threshold: Double, limit: Int): List<Long> =
-        jpa.findLowConfidenceArticleIds(threshold, org.springframework.data.domain.PageRequest.of(0, limit))
+    override fun findLowConfidenceArticles(
+        threshold: Double,
+        limit: Int,
+    ): List<Long> =
+        jpa.findLowConfidenceArticleIds(
+            threshold,
+            org.springframework.data.domain.PageRequest
+                .of(0, limit),
+        )
 }

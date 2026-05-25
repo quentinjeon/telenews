@@ -13,19 +13,16 @@ data class ContentGenerationJob(
     val title: String,
     val outputFormat: OutputFormat,
     val selectionMode: SelectionMode,
-
     val filterContentType: String? = null,
     val filterCategory: String? = null,
     val filterMinScore: Double? = 0.5,
     val filterHoursAgo: Int? = 24,
     val filterN: Int? = 5,
-
     val status: ContentJobStatus = ContentJobStatus.PENDING,
     val refinedContext: Map<String, Any>? = null,
     val errorMessage: String? = null,
     val retryCount: Int = 0,
     val createdBy: Long,
-
     val deletedAt: Instant? = null,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
@@ -57,12 +54,13 @@ data class ContentGenerationJob(
         return copy(status = ContentJobStatus.COMPLETED, updatedAt = Instant.now())
     }
 
-    fun fail(errorMessage: String): ContentGenerationJob = copy(
-        status = ContentJobStatus.FAILED,
-        errorMessage = errorMessage,
-        retryCount = retryCount + 1,
-        updatedAt = Instant.now(),
-    )
+    fun fail(errorMessage: String): ContentGenerationJob =
+        copy(
+            status = ContentJobStatus.FAILED,
+            errorMessage = errorMessage,
+            retryCount = retryCount + 1,
+            updatedAt = Instant.now(),
+        )
 
     fun retry(): ContentGenerationJob {
         if (retryCount >= MAX_RETRY_COUNT) {
@@ -78,10 +76,11 @@ data class ContentGenerationJob(
         )
     }
 
-    fun softDelete(): ContentGenerationJob = copy(
-        deletedAt = Instant.now(),
-        updatedAt = Instant.now(),
-    )
+    fun softDelete(): ContentGenerationJob =
+        copy(
+            deletedAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
 
     companion object {
         const val MAX_RETRY_COUNT = 2
@@ -92,12 +91,13 @@ data class ContentGenerationJob(
             title: String,
             outputFormat: OutputFormat,
             createdBy: Long,
-        ): ContentGenerationJob = ContentGenerationJob(
-            title = title,
-            outputFormat = outputFormat,
-            selectionMode = SelectionMode.MANUAL,
-            createdBy = createdBy,
-        )
+        ): ContentGenerationJob =
+            ContentGenerationJob(
+                title = title,
+                outputFormat = outputFormat,
+                selectionMode = SelectionMode.MANUAL,
+                createdBy = createdBy,
+            )
 
         fun createLatestN(
             title: String,
@@ -108,16 +108,17 @@ data class ContentGenerationJob(
             filterHoursAgo: Int = 24,
             filterN: Int = 5,
             createdBy: Long,
-        ): ContentGenerationJob = ContentGenerationJob(
-            title = title,
-            outputFormat = outputFormat,
-            selectionMode = SelectionMode.LATEST_N,
-            filterContentType = filterContentType,
-            filterCategory = filterCategory,
-            filterMinScore = filterMinScore,
-            filterHoursAgo = filterHoursAgo,
-            filterN = filterN.coerceIn(MIN_SOURCES, MAX_SOURCES),
-            createdBy = createdBy,
-        )
+        ): ContentGenerationJob =
+            ContentGenerationJob(
+                title = title,
+                outputFormat = outputFormat,
+                selectionMode = SelectionMode.LATEST_N,
+                filterContentType = filterContentType,
+                filterCategory = filterCategory,
+                filterMinScore = filterMinScore,
+                filterHoursAgo = filterHoursAgo,
+                filterN = filterN.coerceIn(MIN_SOURCES, MAX_SOURCES),
+                createdBy = createdBy,
+            )
     }
 }

@@ -19,7 +19,10 @@ class RecomputeClusterTrendingScoreUseCase(
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Transactional
-    fun execute(lookbackHours: Long = 48L, batchSize: Int = 1000): Result {
+    fun execute(
+        lookbackHours: Long = 48L,
+        batchSize: Int = 1000,
+    ): Result {
         val since = Instant.now().minus(lookbackHours, ChronoUnit.HOURS)
         val clusters = clusterRepository.findActiveSince(since, batchSize)
         if (clusters.isEmpty()) {
@@ -40,7 +43,10 @@ class RecomputeClusterTrendingScoreUseCase(
         return Result(clusters.size, updated)
     }
 
-    data class Result(val totalScanned: Int, val totalUpdated: Int)
+    data class Result(
+        val totalScanned: Int,
+        val totalUpdated: Int,
+    )
 
     companion object {
         private const val MIN_DELTA = 0.001
