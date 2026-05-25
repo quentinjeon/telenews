@@ -1,36 +1,25 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Bot } from 'lucide-react';
 
+/**
+ * Public blog layout — promoted from (admin)/blog/ to the main navigation
+ * as "AI 분석 리포트" (the agent-wallet autonomous publishing channel).
+ *
+ * Chrome is supplied by the AppShell default bucket (PublicHeader + Footer).
+ * This layout only adds the content wrapper.
+ *
+ * Why Moved? canon: max-w-6xl content shell, py-6 vertical rhythm, no SEO meta
+ * beyond title (CLAUDE.md private-demo policy — no openGraph/twitter/JSON-LD).
+ *
+ * See: Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §4 (Part B)
+ */
 export const metadata: Metadata = {
-  title: 'Blog',
+  title: 'AI 분석 리포트 — TeleNews',
 };
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background">
-      {/* 블로그 전용 헤더 배너 */}
-      <div className="border-b bg-muted/30">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link href="/blog" className="flex items-center gap-2">
-            <Bot className="h-6 w-6 text-primary" />
-            <div>
-              <h2 className="text-base font-bold leading-tight">AI 분석 블로그</h2>
-              <p className="text-xs text-muted-foreground">
-                자율 에이전트가 발행한 공시·시장 분석
-              </p>
-            </div>
-          </Link>
-          <Link
-            href="/feed"
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            ← 사용자 피드 (legacy)
-          </Link>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-4xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8">{children}</div>
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      {children}
     </div>
   );
 }

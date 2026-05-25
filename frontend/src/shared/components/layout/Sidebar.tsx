@@ -69,6 +69,11 @@ export const Sidebar = () => {
 
       {/* 하단 링크 — Link로 SPA 클라이언트 네비게이션 */}
       <div className="mt-auto flex flex-col gap-1 border-t pt-4">
+        {/*
+          /blog was promoted from (admin)/blog → public main nav as "AI 분석 리포트".
+          The agent-wallet ticks every 10min and publishes here.
+          See: Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §4 (Part B)
+        */}
         <Link
           href="/blog"
           className={cn(
@@ -79,7 +84,15 @@ export const Sidebar = () => {
           )}
         >
           <Newspaper className="h-4 w-4" />
-          AI 블로그
+          <span className="flex-1">AI 분석 리포트</span>
+          {/* 🤖 라이브 배지 — agent가 활동 중임을 알리는 시각 신호 */}
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+            title="에이전트가 자동으로 분석글을 발행합니다"
+          >
+            <span className="inline-block h-1 w-1 animate-pulse rounded-full bg-emerald-500" />
+            라이브
+          </span>
         </Link>
         <Link
           href="/analysis"
