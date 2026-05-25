@@ -14,6 +14,7 @@ import {
   Target,
   BookOpen,
   Settings,
+  Radio,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -32,6 +33,7 @@ const meNavItems = [
   // Live
   { href: '/me', label: '내 Brief', icon: Inbox, exact: true, group: 'live' },
   { href: '/me/watchlist', label: '관심종목', icon: ListChecks, group: 'live' },
+  { href: '/me/connectors', label: '알림 채널 연결', icon: Radio, group: 'live' },
   // Soon
   { href: '/me/daily-digest', label: '일일 다이제스트', icon: Sunrise, group: 'soon' },
   { href: '/me/thesis-report', label: '가설 트래커', icon: Target, group: 'soon' },

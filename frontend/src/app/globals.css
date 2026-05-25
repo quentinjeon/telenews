@@ -80,6 +80,18 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Wow-moments tokens (F1 Silent Move / F2 Morning Signal) — light.
+     See: Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §3.3 */
+  --chip-steel: oklch(0.46 0.04 235);          /* 📡 Silent / 🌅 Morning */
+  --chip-steel-bg: oklch(0.97 0.01 235);
+  --chip-warn: oklch(0.40 0.10 85);            /* 🎯 daution */
+  --chip-warn-bg: oklch(0.97 0.05 85);
+  --chip-obs: oklch(0.40 0 0);                 /* 🔍 관찰 (점선) */
+  --chip-obs-bg: oklch(0.96 0 0);
+  --catalyst-pos: oklch(0.55 0.10 178);        /* 미국시장 동조 */
+  --catalyst-warn: oklch(0.72 0.13 85);        /* 실적/공시 예정 */
+  --catalyst-cold: oklch(0.62 0.07 245);       /* 어제 trigger 잔여 */
 }
 
 .dark {
@@ -114,6 +126,18 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* Wow-moments tokens — dark. Lightness inverted, chroma preserved.
+     See: Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §3.3 */
+  --chip-steel: oklch(0.78 0.04 235);
+  --chip-steel-bg: oklch(0.27 0.04 235);
+  --chip-warn: oklch(0.85 0.10 85);
+  --chip-warn-bg: oklch(0.27 0.05 85);
+  --chip-obs: oklch(0.78 0 0);
+  --chip-obs-bg: oklch(0.20 0 0);
+  --catalyst-pos: oklch(0.72 0.10 178);
+  --catalyst-warn: oklch(0.85 0.13 85);
+  --catalyst-cold: oklch(0.78 0.07 245);
 }
 
 @layer base {
