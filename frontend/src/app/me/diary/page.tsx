@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 import { ComingSoon } from "@/features/why-moved/components/ComingSoon";
 
 export const metadata: Metadata = {
-  title: "포트폴리오 다이어리 — OpenClaw",
+  title: "포트폴리오 다이어리 — TeleNews",
 };
 
 export default function DiaryPage() {

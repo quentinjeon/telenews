@@ -17,9 +17,10 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdminOnly } from "@/shared/components/auth/RoleGate";
 
 export const metadata: Metadata = {
-  title: "Wow Moments — PO Working Doc — OpenClaw",
+  title: "Wow Moments — PO Working Doc — TeleNews",
 };
 
 type Category = "AHA" | "DAILY" | "DEEP" | "VIRAL";
@@ -100,21 +101,26 @@ const CATEGORY_META: Record<
 };
 
 export default function WowMomentsPage() {
+  // PRD: Docs/prd/20260525-roles-and-tenancy-prd.md §5 — strategic doc
+  // (roadmap + open questions) is ADMIN-only. Non-admin lands on /preview
+  // with a toast.
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 md:px-6">
-      <Eyebrow />
-      <Tldr />
-      <CeilingSection />
-      <FrameworkSection />
-      <FeatureGrid />
-      <F1Mockup />
-      <F2Mockup />
-      <F3Mockup />
-      <F4Mockup />
-      <RoadmapSection />
-      <OpenQuestions />
-      <Footer />
-    </div>
+    <AdminOnly>
+      <div className="mx-auto max-w-5xl px-4 py-10 md:px-6">
+        <Eyebrow />
+        <Tldr />
+        <CeilingSection />
+        <FrameworkSection />
+        <FeatureGrid />
+        <F1Mockup />
+        <F2Mockup />
+        <F3Mockup />
+        <F4Mockup />
+        <RoadmapSection />
+        <OpenQuestions />
+        <Footer />
+      </div>
+    </AdminOnly>
   );
 }
 
@@ -124,7 +130,7 @@ function Eyebrow() {
     <header className="mb-8 flex flex-col gap-2">
       <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         <span aria-hidden="true">📡</span>
-        OpenClaw · PO Working Doc · 2026-05-25
+        TeleNews · PO Working Doc · 2026-05-25
       </span>
       <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
         Wow Moments — 4가지 카테고리 × F1~F4
@@ -340,7 +346,7 @@ function F1Mockup() {
         그런데 내 보유 종목 <strong>삼성전자는 +0.2%</strong>. 비동조 감지.
       </p>
       <TelegramMockup
-        botName="OpenClaw Brief"
+        botName="TeleNews Brief"
         timeStr="11:42"
         title="📡 Silent Move · 🔍 관찰"
         headline="[삼성전자] 005930 — 왜 안 움직였지?"
@@ -412,7 +418,7 @@ function F2Mockup() {
         부재가 가장 큰 ceiling이라.
       </p>
       <TelegramMockup
-        botName="OpenClaw Brief"
+        botName="TeleNews Brief"
         timeStr="08:30"
         title="🌅 Morning Signal · 월 · 05.25"
         headline="오늘 09:00 전 봐야 할 3가지"

@@ -80,7 +80,7 @@ export function TelegramBubble({
               whiteSpace: "nowrap",
             }}
           >
-            OpenClaw Brief
+            TeleNews Brief
           </span>
           <span
             style={{

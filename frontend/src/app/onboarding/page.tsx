@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { OnboardingFlow } from "@/features/why-moved/components/OnboardingFlow";
 
 export const metadata: Metadata = {
-  title: "온보딩 — Why Moved? — OpenClaw",
+  title: "온보딩 — Why Moved? — TeleNews",
 };
 
 export default function OnboardingPage() {

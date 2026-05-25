@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LandingHero } from "@/features/why-moved/components/LandingHero";
 
 export const metadata: Metadata = {
-  title: "Why Moved? — OpenClaw",
+  title: "Why Moved? — TeleNews",
 };
 
 export default function WhyMovedLandingPage() {

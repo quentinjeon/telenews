@@ -31,7 +31,7 @@ export function WebCard({ data, width = 520 }: WebCardProps) {
       >
         <span aria-hidden="true">📡</span>
         <strong style={{ fontSize: 13, letterSpacing: "-0.01em" }}>
-          OpenClaw · Why Moved?
+          TeleNews · Why Moved?
         </strong>
         <span
           className="tabular-nums"
@@ -41,7 +41,7 @@ export function WebCard({ data, width = 520 }: WebCardProps) {
             color: "var(--muted-foreground)",
           }}
         >
-          openclaw.app/b/{urlSlug}
+          telenews.app/b/{urlSlug}
         </span>
       </div>
       <div style={{ padding: 20 }}>

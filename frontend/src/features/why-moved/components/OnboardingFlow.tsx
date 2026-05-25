@@ -165,7 +165,7 @@ export function OnboardingFlow() {
             📡
           </span>
           <strong style={{ fontSize: 13, letterSpacing: "-0.01em" }}>
-            OpenClaw
+            TeleNews
           </strong>
           <span
             style={{

@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { ComingSoon } from "@/features/why-moved/components/ComingSoon";
 
 export const metadata: Metadata = {
-  title: "가설 트래커 — OpenClaw",
+  title: "가설 트래커 — TeleNews",
 };
 
 export default function ThesisReportPage() {
