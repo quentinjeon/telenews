@@ -51,14 +51,16 @@ class TrackSignalAccuracyUseCase(
     fun trackOn(evaluatedOn: LocalDate): SignalAccuracyTrackingResult {
         log.info("시그널 적중률 추적 시작: evaluatedOn={}", evaluatedOn)
 
-        val perHorizon = CheckType.entries.map { horizon ->
-            evaluateHorizon(horizon, evaluatedOn)
-        }
+        val perHorizon =
+            CheckType.entries.map { horizon ->
+                evaluateHorizon(horizon, evaluatedOn)
+            }
 
-        val result = SignalAccuracyTrackingResult(
-            evaluatedOn = evaluatedOn,
-            perHorizon = perHorizon,
-        )
+        val result =
+            SignalAccuracyTrackingResult(
+                evaluatedOn = evaluatedOn,
+                perHorizon = perHorizon,
+            )
 
         log.info(
             "시그널 적중률 추적 종료: evaluatedOn={}, totalSignals={}, hits={}, misses={}, neutrals={}, insufficient={}",
@@ -75,7 +77,10 @@ class TrackSignalAccuracyUseCase(
     /**
      * 단일 horizon 평가 — 도메인 행위로 위임하고 결과만 집계
      */
-    private fun evaluateHorizon(horizon: CheckType, evaluatedOn: LocalDate): HorizonEvaluationStat {
+    private fun evaluateHorizon(
+        horizon: CheckType,
+        evaluatedOn: LocalDate,
+    ): HorizonEvaluationStat {
         val generatedDate = evaluatedOn.minusDays(horizon.days.toLong())
         val candidates = agentSignalRepository.findSignalsForAccuracyCheck(generatedDate, horizon)
 
@@ -84,9 +89,10 @@ class TrackSignalAccuracyUseCase(
             return HorizonEvaluationStat.empty(horizon)
         }
 
-        val targets = candidates.filterNot { signal ->
-            signal.id?.let { accuracyCheckRepository.existsBySignalIdAndHorizon(it, horizon) } ?: true
-        }
+        val targets =
+            candidates.filterNot { signal ->
+                signal.id?.let { accuracyCheckRepository.existsBySignalIdAndHorizon(it, horizon) } ?: true
+            }
 
         val stat = HorizonEvaluationStat.empty(horizon).toMutable()
         targets.forEach { signal ->
@@ -98,7 +104,12 @@ class TrackSignalAccuracyUseCase(
 
         log.info(
             "horizon 평가 완료: horizon={}, evaluated={}, hits={}, misses={}, neutrals={}, insufficient={}",
-            horizon, stat.evaluated, stat.hits, stat.misses, stat.neutrals, stat.insufficient,
+            horizon,
+            stat.evaluated,
+            stat.hits,
+            stat.misses,
+            stat.neutrals,
+            stat.insufficient,
         )
         return stat.toImmutable()
     }
@@ -112,15 +123,19 @@ class TrackSignalAccuracyUseCase(
         generatedDate: LocalDate,
         evaluatedOn: LocalDate,
     ): SignalAccuracyCheck {
-        val signalId = signal.id
-            ?: error("AgentSignal.id 가 null 인 시그널은 적중률 평가 대상이 될 수 없습니다")
+        val signalId =
+            signal.id
+                ?: error("AgentSignal.id 가 null 인 시그널은 적중률 평가 대상이 될 수 없습니다")
         val p0 = stockPriceRepository.findByCodeAndDate(signal.stockCode, generatedDate)
         val p1 = stockPriceRepository.findByCodeAndDate(signal.stockCode, evaluatedOn)
 
         if (p0 == null || p1 == null) {
             log.debug(
                 "주가 데이터 누락 — INSUFFICIENT_DATA 기록: signalId={}, code={}, P0={}, P1={}",
-                signalId, signal.stockCode, p0?.closePrice, p1?.closePrice,
+                signalId,
+                signal.stockCode,
+                p0?.closePrice,
+                p1?.closePrice,
             )
             return SignalAccuracyCheck.insufficientData(
                 signalId = signalId,
@@ -143,7 +158,11 @@ class TrackSignalAccuracyUseCase(
     /**
      * 가장 긴 horizon (D30) 평가가 정상 완료되면 시그널을 적중률 검증 완료로 마킹
      */
-    private fun maybeMarkSignalChecked(signal: AgentSignal, horizon: CheckType, outcome: OutcomeType?) {
+    private fun maybeMarkSignalChecked(
+        signal: AgentSignal,
+        horizon: CheckType,
+        outcome: OutcomeType?,
+    ) {
         if (horizon != CheckType.DAY_30 || outcome == null || outcome == OutcomeType.INSUFFICIENT_DATA) return
         if (signal.isAccuracyChecked) return
         agentSignalRepository.save(signal.markAccuracyChecked())
@@ -178,15 +197,16 @@ data class HorizonEvaluationStat(
     fun toMutable(): MutableHorizonStat = MutableHorizonStat(horizon)
 
     companion object {
-        fun empty(horizon: CheckType): HorizonEvaluationStat =
-            HorizonEvaluationStat(horizon, 0, 0, 0, 0, 0)
+        fun empty(horizon: CheckType): HorizonEvaluationStat = HorizonEvaluationStat(horizon, 0, 0, 0, 0, 0)
     }
 }
 
 /**
  * 누적 카운터 — 호출부에서 임시로 사용하는 가변 상태 컨테이너
  */
-class MutableHorizonStat(private val horizon: CheckType) {
+class MutableHorizonStat(
+    private val horizon: CheckType,
+) {
     var evaluated: Int = 0
         private set
     var hits: Int = 0
@@ -208,12 +228,13 @@ class MutableHorizonStat(private val horizon: CheckType) {
         }
     }
 
-    fun toImmutable(): HorizonEvaluationStat = HorizonEvaluationStat(
-        horizon = horizon,
-        evaluated = evaluated,
-        hits = hits,
-        misses = misses,
-        neutrals = neutrals,
-        insufficient = insufficient,
-    )
+    fun toImmutable(): HorizonEvaluationStat =
+        HorizonEvaluationStat(
+            horizon = horizon,
+            evaluated = evaluated,
+            hits = hits,
+            misses = misses,
+            neutrals = neutrals,
+            insufficient = insufficient,
+        )
 }

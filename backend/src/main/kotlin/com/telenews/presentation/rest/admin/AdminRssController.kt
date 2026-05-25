@@ -25,23 +25,26 @@ import org.springframework.web.bind.annotation.RestController
 class AdminRssController(
     private val rssCollectionJobService: RssCollectionJobService,
 ) {
-
     @Operation(
         summary = "비동기 RSS 피드 수집 실행",
-        description = "모든 활성 RSS 소스에서 비동기로 피드를 수집합니다. " +
-            "force=true이면 needsScraping() 필터를 무시하고 모든 활성 소스에서 강제 수집합니다. " +
-            "이미 수집 중이면 409를 반환합니다.",
+        description =
+            "모든 활성 RSS 소스에서 비동기로 피드를 수집합니다. " +
+                "force=true이면 needsScraping() 필터를 무시하고 모든 활성 소스에서 강제 수집합니다. " +
+                "이미 수집 중이면 409를 반환합니다.",
     )
     @PostMapping("/collect")
     fun triggerCollection(
         @RequestParam(defaultValue = "false") force: Boolean,
     ): ResponseEntity<ApiResponse<RssCollectionJob>> {
-        val jobId = rssCollectionJobService.startCollection(forceCollect = force)
-            ?: return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error("COLLECTION_ALREADY_RUNNING", "이미 RSS 수집이 진행 중입니다."))
+        val jobId =
+            rssCollectionJobService.startCollection(forceCollect = force)
+                ?: return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error("COLLECTION_ALREADY_RUNNING", "이미 RSS 수집이 진행 중입니다."))
 
         val job = rssCollectionJobService.getStatus()
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
+        return ResponseEntity
+            .status(HttpStatus.ACCEPTED)
             .body(ApiResponse.success(job))
     }
 

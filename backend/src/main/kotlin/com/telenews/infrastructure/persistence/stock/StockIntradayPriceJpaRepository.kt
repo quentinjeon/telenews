@@ -9,14 +9,15 @@ import java.time.LocalDateTime
 
 @Repository
 interface StockIntradayPriceJpaRepository : JpaRepository<StockIntradayPriceEntity, Long> {
-
-    @Query("""
+    @Query(
+        """
         SELECT p FROM StockIntradayPriceEntity p
         WHERE p.stockCode = :stockCode
           AND p.intervalType = :interval
           AND p.tradeTime BETWEEN :from AND :to
         ORDER BY p.tradeTime ASC
-    """)
+    """,
+    )
     fun findByCodeAndIntervalAndTimeRange(
         @Param("stockCode") stockCode: String,
         @Param("interval") interval: IntradayInterval,

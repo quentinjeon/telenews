@@ -8,8 +8,17 @@ import org.springframework.stereotype.Repository
  */
 @Repository
 interface RawMessageJpaRepository : JpaRepository<RawMessageEntity, Long> {
-    fun findByChannelIdAndTelegramMessageId(channelId: Long, telegramMessageId: Long): RawMessageEntity?
+    fun findByChannelIdAndTelegramMessageId(
+        channelId: Long,
+        telegramMessageId: Long,
+    ): RawMessageEntity?
+
     fun findAllByProcessedFalseOrderBySentAtAsc(): List<RawMessageEntity>
+
     fun findAllByChannelId(channelId: Long): List<RawMessageEntity>
-    fun existsByChannelIdAndTelegramMessageId(channelId: Long, telegramMessageId: Long): Boolean
+
+    fun existsByChannelIdAndTelegramMessageId(
+        channelId: Long,
+        telegramMessageId: Long,
+    ): Boolean
 }

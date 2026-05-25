@@ -12,35 +12,40 @@ import org.jsoup.Jsoup
  *   4. 스마트 트림 (문장 경계 기준, "제목 + 본문 앞 + 마지막 단락" 결합)
  */
 object ArticleInputPreprocessor {
+    private val BOILERPLATE_REGEXES =
+        listOf(
+            Regex("""[가-힣A-Za-z]+\s*기자\s*=\s*"""),
+            Regex("""[가-힣A-Za-z]+\s*기자\s+[\w.+-]+@[\w.-]+\.\w+"""),
+            Regex("""\[[가-힣A-Za-z]+\s*=\s*[가-힣A-Za-z]+\s*기자\]"""),
+            Regex("""Copyright\s*[©Ⓒc].*""", RegexOption.IGNORE_CASE),
+            Regex("""ⓒ\s*[\w가-힣].*"""),
+            Regex("""무단\s*전재.*?금지\.?"""),
+            Regex("""재배포\s*금지\.?"""),
+            Regex("""▶\s*.*?기사\s*더보기"""),
+            Regex("""▶\s*관련\s*기사.*"""),
+            Regex("""공유하기"""),
+            Regex("""구독하기"""),
+            Regex("""\[\s*저작권자.*?\]"""),
+            Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL),
+        )
 
-    private val BOILERPLATE_REGEXES = listOf(
-        Regex("""[가-힣A-Za-z]+\s*기자\s*=\s*"""),
-        Regex("""[가-힣A-Za-z]+\s*기자\s+[\w.+-]+@[\w.-]+\.\w+"""),
-        Regex("""\[[가-힣A-Za-z]+\s*=\s*[가-힣A-Za-z]+\s*기자\]"""),
-        Regex("""Copyright\s*[©Ⓒc].*""", RegexOption.IGNORE_CASE),
-        Regex("""ⓒ\s*[\w가-힣].*"""),
-        Regex("""무단\s*전재.*?금지\.?"""),
-        Regex("""재배포\s*금지\.?"""),
-        Regex("""▶\s*.*?기사\s*더보기"""),
-        Regex("""▶\s*관련\s*기사.*"""),
-        Regex("""공유하기"""),
-        Regex("""구독하기"""),
-        Regex("""\[\s*저작권자.*?\]"""),
-        Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL),
-    )
-
-    private val ZERO_WIDTH_REGEX = Regex("[​‌‍﻿]")
+    private val ZERO_WIDTH_REGEX = Regex("[​‌‍]")
     private val MULTI_NEWLINE_REGEX = Regex("\\n{3,}")
     private val MULTI_SPACE_REGEX = Regex("[ \\t]{2,}")
     private val SENTENCE_END_REGEX = Regex("[.?!。]")
 
-    fun preprocess(title: String, originalContent: String, maxChars: Int = 4_000): String {
+    fun preprocess(
+        title: String,
+        originalContent: String,
+        maxChars: Int = 4_000,
+    ): String {
         val cleanTitle = title.trim().let { stripHtml(it) }.let { normalizeWhitespace(it) }
-        val cleanBody = originalContent
-            .let { stripHtml(it) }
-            .let { removeBoilerplate(it) }
-            .let { normalizeWhitespace(it) }
-            .trim()
+        val cleanBody =
+            originalContent
+                .let { stripHtml(it) }
+                .let { removeBoilerplate(it) }
+                .let { normalizeWhitespace(it) }
+                .trim()
 
         val titleBudget = cleanTitle.length + 2
         val bodyBudget = (maxChars - titleBudget).coerceAtLeast(0)
@@ -68,7 +73,8 @@ object ArticleInputPreprocessor {
     }
 
     internal fun normalizeWhitespace(s: String): String =
-        s.replace(ZERO_WIDTH_REGEX, "")
+        s
+            .replace(ZERO_WIDTH_REGEX, "")
             .replace(MULTI_SPACE_REGEX, " ")
             .replace(MULTI_NEWLINE_REGEX, "\n\n")
             .lines()
@@ -81,7 +87,10 @@ object ArticleInputPreprocessor {
      * - 초과시: 앞부분 70% + "…[중략]…" + 마지막 단락 일부로 압축
      * - 본문 끝의 종합·결론 단락을 보존하여 요약 품질 향상
      */
-    internal fun smartTruncate(s: String, max: Int): String {
+    internal fun smartTruncate(
+        s: String,
+        max: Int,
+    ): String {
         if (s.length <= max) return s
         if (max <= 0) return ""
         if (max < 200) return cutOnSentenceBoundary(s, max)
@@ -99,11 +108,20 @@ object ArticleInputPreprocessor {
         return if (combined.length <= max) combined else s.take(max)
     }
 
-    private fun cutOnSentenceBoundary(s: String, budget: Int, fromStart: Boolean = true): String {
+    private fun cutOnSentenceBoundary(
+        s: String,
+        budget: Int,
+        fromStart: Boolean = true,
+    ): String {
         if (s.length <= budget) return s
         return if (fromStart) {
             val candidate = s.take(budget)
-            val lastBoundary = SENTENCE_END_REGEX.findAll(candidate).lastOrNull()?.range?.last
+            val lastBoundary =
+                SENTENCE_END_REGEX
+                    .findAll(candidate)
+                    .lastOrNull()
+                    ?.range
+                    ?.last
             if (lastBoundary != null && lastBoundary >= budget / 2) {
                 candidate.substring(0, lastBoundary + 1)
             } else {

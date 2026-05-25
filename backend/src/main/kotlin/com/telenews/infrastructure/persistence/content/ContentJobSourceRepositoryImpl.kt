@@ -9,15 +9,14 @@ import org.springframework.transaction.annotation.Transactional
 class ContentJobSourceRepositoryImpl(
     private val jpaRepository: ContentJobSourceJpaRepository,
 ) : ContentJobSourceRepository {
-
     override fun saveAll(sources: List<ContentJobSource>): List<ContentJobSource> =
-        jpaRepository.saveAll(sources.map { ContentJobSourceEntity.fromDomain(it) })
+        jpaRepository
+            .saveAll(sources.map { ContentJobSourceEntity.fromDomain(it) })
             .map { it.toDomain() }
 
     override fun findByJobId(jobId: Long): List<ContentJobSource> =
         jpaRepository.findByJobIdOrderByPriorityRankAsc(jobId).map { it.toDomain() }
 
     @Transactional
-    override fun deleteByJobId(jobId: Long) =
-        jpaRepository.deleteByJobId(jobId)
+    override fun deleteByJobId(jobId: Long) = jpaRepository.deleteByJobId(jobId)
 }

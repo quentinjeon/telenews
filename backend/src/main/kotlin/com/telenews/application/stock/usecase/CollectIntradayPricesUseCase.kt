@@ -55,12 +55,16 @@ class CollectIntradayPricesUseCase(
         }
 
         // 1) Naver 1분봉 시도 — 한국 종목 + 1분봉 인터벌일 때만
-        val fromNaver: List<StockIntradayPrice> = if (
-            interval == IntradayInterval.MIN_1 && NaverFinanceIntradayClient.supports(market)
-        ) {
-            naverClient.fetchMinute(stockCode, market, count = 500)
-                .filter { it.tradeTime in from..to }
-        } else emptyList()
+        val fromNaver: List<StockIntradayPrice> =
+            if (
+                interval == IntradayInterval.MIN_1 && NaverFinanceIntradayClient.supports(market)
+            ) {
+                naverClient
+                    .fetchMinute(stockCode, market, count = 500)
+                    .filter { it.tradeTime in from..to }
+            } else {
+                emptyList()
+            }
 
         if (fromNaver.isNotEmpty()) {
             persistNew(fromNaver, "Naver")
@@ -103,10 +107,14 @@ class CollectIntradayPricesUseCase(
         return rows
     }
 
-    private fun persistNew(rows: List<StockIntradayPrice>, source: String) {
-        val newRows = rows.filter {
-            !intradayRepository.existsByKey(it.stockCode, it.intervalType, it.tradeTime)
-        }
+    private fun persistNew(
+        rows: List<StockIntradayPrice>,
+        source: String,
+    ) {
+        val newRows =
+            rows.filter {
+                !intradayRepository.existsByKey(it.stockCode, it.intervalType, it.tradeTime)
+            }
         if (newRows.isNotEmpty()) {
             intradayRepository.saveAll(newRows)
             log.info(
@@ -126,7 +134,11 @@ class CollectIntradayPricesUseCase(
         from: LocalDateTime,
         to: LocalDateTime,
     ): Int {
-        val totalMinutes = java.time.Duration.between(from, to).toMinutes().coerceAtLeast(0)
+        val totalMinutes =
+            java.time.Duration
+                .between(from, to)
+                .toMinutes()
+                .coerceAtLeast(0)
         return (totalMinutes / interval.minutes / 2).toInt().coerceAtLeast(1)
     }
 }

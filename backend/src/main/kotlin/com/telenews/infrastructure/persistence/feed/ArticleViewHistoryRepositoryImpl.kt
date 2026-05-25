@@ -10,15 +10,15 @@ import org.springframework.stereotype.Component
 class ArticleViewHistoryRepositoryImpl(
     private val jpaRepository: ArticleViewHistoryJpaRepository,
 ) : ArticleViewHistoryRepository {
-
-    override fun findByArticleIdAndViewerId(articleId: Long, viewerId: String): ArticleViewHistory? =
-        jpaRepository.findByArticleIdAndViewerId(articleId, viewerId)?.toDomain()
+    override fun findByArticleIdAndViewerId(
+        articleId: Long,
+        viewerId: String,
+    ): ArticleViewHistory? = jpaRepository.findByArticleIdAndViewerId(articleId, viewerId)?.toDomain()
 
     override fun save(history: ArticleViewHistory): ArticleViewHistory =
         jpaRepository.save(ArticleViewHistoryEntity.fromDomain(history)).toDomain()
 
-    override fun countByArticleId(articleId: Long): Long =
-        jpaRepository.countByArticleId(articleId)
+    override fun countByArticleId(articleId: Long): Long = jpaRepository.countByArticleId(articleId)
 
     override fun findTopByViewCount(limit: Int): List<ArticleViewSummary> =
         jpaRepository.findTopArticlesByViewCount(limit).map {

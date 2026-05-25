@@ -28,7 +28,6 @@ class OpenAiContentGeneratorAdapter(
     private val restTemplate: RestTemplate,
     private val promptTemplateLoader: PromptTemplateLoader,
 ) : ContentGeneratorPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
     private val objectMapper = ObjectMapper()
 
@@ -61,12 +60,13 @@ class OpenAiContentGeneratorAdapter(
         promptOverride: String?,
         sources: List<ContentJobSource>,
     ): ContentGeneratorPort.GeneratedContentResult {
-        val promptKey = when (outputFormat) {
-            OutputFormat.TWITTER -> PromptTemplateKey.GENERATE_TWITTER
-            OutputFormat.BLOG -> PromptTemplateKey.GENERATE_BLOG
-            OutputFormat.NEWSLETTER -> PromptTemplateKey.GENERATE_NEWSLETTER
-            OutputFormat.REPORT -> PromptTemplateKey.GENERATE_REPORT
-        }
+        val promptKey =
+            when (outputFormat) {
+                OutputFormat.TWITTER -> PromptTemplateKey.GENERATE_TWITTER
+                OutputFormat.BLOG -> PromptTemplateKey.GENERATE_BLOG
+                OutputFormat.NEWSLETTER -> PromptTemplateKey.GENERATE_NEWSLETTER
+                OutputFormat.REPORT -> PromptTemplateKey.GENERATE_REPORT
+            }
         val systemPrompt = promptOverride ?: promptTemplateLoader.load(promptKey)
 
         val userContent = buildUserContent(refinedContext, sources)
@@ -79,41 +79,55 @@ class OpenAiContentGeneratorAdapter(
         }
     }
 
-    private fun buildUserContent(ctx: RefinedContext, sources: List<ContentJobSource>): String = buildString {
-        appendLine("핵심 메시지: ${ctx.coreMessage}")
-        appendLine("시장 영향: ${ctx.marketImpact}")
-        appendLine("핵심 포인트:")
-        ctx.keyPoints.take(5).forEach { appendLine("  - ${it.point} (중요도: ${it.importance})") }
-        if (ctx.riskFactors.isNotEmpty()) {
-            appendLine("리스크 요인: ${ctx.riskFactors.joinToString(", ")}")
+    private fun buildUserContent(
+        ctx: RefinedContext,
+        sources: List<ContentJobSource>,
+    ): String =
+        buildString {
+            appendLine("핵심 메시지: ${ctx.coreMessage}")
+            appendLine("시장 영향: ${ctx.marketImpact}")
+            appendLine("핵심 포인트:")
+            ctx.keyPoints.take(5).forEach { appendLine("  - ${it.point} (중요도: ${it.importance})") }
+            if (ctx.riskFactors.isNotEmpty()) {
+                appendLine("리스크 요인: ${ctx.riskFactors.joinToString(", ")}")
+            }
+            appendLine("전체 감성: ${ctx.overallSentiment}")
+            appendLine("전체 중요도: ${ctx.overallImportance}")
+            if (ctx.suggestedTags.isNotEmpty()) {
+                appendLine("추천 태그: ${ctx.suggestedTags.joinToString(" ")}")
+            }
+            ArticleSourceExcerptSupport.appendExcerptsBlock(this, sources)
         }
-        appendLine("전체 감성: ${ctx.overallSentiment}")
-        appendLine("전체 중요도: ${ctx.overallImportance}")
-        if (ctx.suggestedTags.isNotEmpty()) {
-            appendLine("추천 태그: ${ctx.suggestedTags.joinToString(" ")}")
-        }
-        ArticleSourceExcerptSupport.appendExcerptsBlock(this, sources)
-    }
 
-    private fun callOpenAi(systemPrompt: String, userContent: String, outputFormat: OutputFormat): String {
+    private fun callOpenAi(
+        systemPrompt: String,
+        userContent: String,
+        outputFormat: OutputFormat,
+    ): String {
         if (apiKey.isBlank()) {
-            log.error("[OPENAI_FALLBACK_ATTEMPTED] OpenAiContentGeneratorAdapter — Layer2 생성 레이어가 OpenAI를 호출하려 함 (format={}). 키가 없어서 목업 응답을 반환함. (Ollama 생성 경로가 왜 안 탔는지 확인 필요)", outputFormat)
+            log.error(
+                "[OPENAI_FALLBACK_ATTEMPTED] OpenAiContentGeneratorAdapter — Layer2 생성 레이어가 OpenAI를 호출하려 함 (format={}). 키가 없어서 목업 응답을 반환함. (Ollama 생성 경로가 왜 안 탔는지 확인 필요)",
+                outputFormat,
+            )
             return buildMockResponse(outputFormat)
         }
 
-        val headers = HttpHeaders().apply {
-            set("Authorization", "Bearer $apiKey")
-            contentType = MediaType.APPLICATION_JSON
-        }
+        val headers =
+            HttpHeaders().apply {
+                set("Authorization", "Bearer $apiKey")
+                contentType = MediaType.APPLICATION_JSON
+            }
 
-        val body = mapOf(
-            "model" to model,
-            "max_tokens" to MAX_TOKENS,
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to systemPrompt),
-                mapOf("role" to "user", "content" to userContent),
-            ),
-        )
+        val body =
+            mapOf(
+                "model" to model,
+                "max_tokens" to MAX_TOKENS,
+                "messages" to
+                    listOf(
+                        mapOf("role" to "system", "content" to systemPrompt),
+                        mapOf("role" to "user", "content" to userContent),
+                    ),
+            )
 
         val entity = HttpEntity(objectMapper.writeValueAsString(body), headers)
         val response = restTemplate.exchange(API_URL, HttpMethod.POST, entity, Map::class.java)
@@ -124,9 +138,10 @@ class OpenAiContentGeneratorAdapter(
         return message?.get("content")?.toString() ?: throw RuntimeException("OpenAI 응답 파싱 실패")
     }
 
-    private fun parseTwitterResponse(rawResponse: String): ContentGeneratorPort.GeneratedContentResult {
-        return try {
+    private fun parseTwitterResponse(rawResponse: String): ContentGeneratorPort.GeneratedContentResult =
+        try {
             val json = extractJson(rawResponse)
+
             @Suppress("UNCHECKED_CAST")
             val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any>
 
@@ -158,11 +173,11 @@ class OpenAiContentGeneratorAdapter(
                 warnings = listOf("JSON 파싱 실패 — 원시 텍스트 저장됨"),
             )
         }
-    }
 
-    private fun parseBlogResponse(rawResponse: String): ContentGeneratorPort.GeneratedContentResult {
-        return try {
+    private fun parseBlogResponse(rawResponse: String): ContentGeneratorPort.GeneratedContentResult =
+        try {
             val json = extractJson(rawResponse)
+
             @Suppress("UNCHECKED_CAST")
             val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any>
 
@@ -192,7 +207,6 @@ class OpenAiContentGeneratorAdapter(
                 warnings = listOf("JSON 파싱 실패 — 원시 텍스트 저장됨"),
             )
         }
-    }
 
     private fun extractJson(text: String): String {
         val start = text.indexOf('{')
@@ -210,36 +224,40 @@ class OpenAiContentGeneratorAdapter(
         }
     }
 
-    private fun calculateBlogQuality(wordCount: Int): Double = when {
-        wordCount >= 700 -> 0.9
-        wordCount >= 400 -> 0.75
-        wordCount >= 300 -> 0.6
-        else -> 0.4
-    }
+    private fun calculateBlogQuality(wordCount: Int): Double =
+        when {
+            wordCount >= 700 -> 0.9
+            wordCount >= 400 -> 0.75
+            wordCount >= 300 -> 0.6
+            else -> 0.4
+        }
 
-    private fun buildMockResponse(outputFormat: OutputFormat): String = when (outputFormat) {
-        OutputFormat.TWITTER -> """
-            {
-              "tweet_count": 4,
-              "tweets": [
-                {"index": 1, "text": "[1/4] 🔥 주요 경제 지표 호조, 시장 투자 심리 개선 기대!", "char_count": 35},
-                {"index": 2, "text": "[2/4] 📊 핵심 데이터: 수출 증가세 + 금리 안정화 신호", "char_count": 30},
-                {"index": 3, "text": "[3/4] 🏦 주요 수혜 종목 탐색 기회로 판단", "char_count": 25},
-                {"index": 4, "text": "[4/4] #TeleNews #투자 #경제 — 출처: TeleNews AI 분석", "char_count": 30}
-              ],
-              "hashtags": ["#TeleNews", "#투자", "#경제"],
-              "estimated_engagement": "MEDIUM"
-            }
-        """.trimIndent()
-        else -> """
-            {
-              "title": "오늘의 투자 인사이트: 주요 경제 지표 분석",
-              "meta_description": "TeleNews AI가 분석한 오늘의 핵심 투자 인사이트입니다.",
-              "seo_keywords": ["투자", "경제", "주식"],
-              "body_markdown": "## 핵심 요약\n오늘의 주요 경제 지표와 기업 실적 발표를 분석했습니다.\n\n## 주요 내용\n### 1. 경제 지표 분석\n긍정적인 경제 신호가 감지되었습니다.\n\n## 투자 인사이트\n단기적으로 긍정적인 투자 환경이 예상됩니다.\n\n## 출처\n- TeleNews 수집 기사",
-              "word_count": 150,
-              "reading_time_min": 1
-            }
-        """.trimIndent()
-    }
+    private fun buildMockResponse(outputFormat: OutputFormat): String =
+        when (outputFormat) {
+            OutputFormat.TWITTER ->
+                """
+                {
+                  "tweet_count": 4,
+                  "tweets": [
+                    {"index": 1, "text": "[1/4] 🔥 주요 경제 지표 호조, 시장 투자 심리 개선 기대!", "char_count": 35},
+                    {"index": 2, "text": "[2/4] 📊 핵심 데이터: 수출 증가세 + 금리 안정화 신호", "char_count": 30},
+                    {"index": 3, "text": "[3/4] 🏦 주요 수혜 종목 탐색 기회로 판단", "char_count": 25},
+                    {"index": 4, "text": "[4/4] #TeleNews #투자 #경제 — 출처: TeleNews AI 분석", "char_count": 30}
+                  ],
+                  "hashtags": ["#TeleNews", "#투자", "#경제"],
+                  "estimated_engagement": "MEDIUM"
+                }
+                """.trimIndent()
+            else ->
+                """
+                {
+                  "title": "오늘의 투자 인사이트: 주요 경제 지표 분석",
+                  "meta_description": "TeleNews AI가 분석한 오늘의 핵심 투자 인사이트입니다.",
+                  "seo_keywords": ["투자", "경제", "주식"],
+                  "body_markdown": "## 핵심 요약\n오늘의 주요 경제 지표와 기업 실적 발표를 분석했습니다.\n\n## 주요 내용\n### 1. 경제 지표 분석\n긍정적인 경제 신호가 감지되었습니다.\n\n## 투자 인사이트\n단기적으로 긍정적인 투자 환경이 예상됩니다.\n\n## 출처\n- TeleNews 수집 기사",
+                  "word_count": 150,
+                  "reading_time_min": 1
+                }
+                """.trimIndent()
+        }
 }

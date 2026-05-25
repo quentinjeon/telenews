@@ -23,9 +23,13 @@ class InstrumentValidator(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun validate(rawCode: String, aiName: String?): ValidationResult {
-        val normalized = normalize(rawCode)
-            ?: return ValidationResult.Skipped("invalid code format: '$rawCode'")
+    fun validate(
+        rawCode: String,
+        aiName: String?,
+    ): ValidationResult {
+        val normalized =
+            normalize(rawCode)
+                ?: return ValidationResult.Skipped("invalid code format: '$rawCode'")
 
         val existing = stockRepository.findByCode(normalized.value)
         if (existing != null) {
@@ -45,7 +49,9 @@ class InstrumentValidator(
         val created = autoCreate(normalized, name)
         log.info(
             "auto-created stock [code={}, name={}, market={}]",
-            created.code, created.name, created.market,
+            created.code,
+            created.name,
+            created.market,
         )
         return ValidationResult.Resolved(
             stock = created,
@@ -68,18 +74,25 @@ class InstrumentValidator(
         return null
     }
 
-    private fun nameMatchMultiplier(masterName: String, aiName: String?): Double {
+    private fun nameMatchMultiplier(
+        masterName: String,
+        aiName: String?,
+    ): Double {
         if (aiName.isNullOrBlank()) return 1.0
         val sim = levenshteinSimilarity(masterName.trim(), aiName.trim())
         return if (sim >= NAME_MATCH_THRESHOLD) 1.0 else NAME_MISMATCH_MULTIPLIER
     }
 
-    private fun autoCreate(code: NormalizedCode, name: String): Stock {
-        val candidate = Stock.create(
-            code = code.value,
-            name = name,
-            market = code.assumedMarket,
-        )
+    private fun autoCreate(
+        code: NormalizedCode,
+        name: String,
+    ): Stock {
+        val candidate =
+            Stock.create(
+                code = code.value,
+                name = name,
+                market = code.assumedMarket,
+            )
         return stockRepository.save(candidate)
     }
 
@@ -87,7 +100,10 @@ class InstrumentValidator(
      * Levenshtein 거리를 0~1 유사도로 변환.
      * sim = 1 - (distance / maxLen). 동일 문자열이면 1.0.
      */
-    internal fun levenshteinSimilarity(a: String, b: String): Double {
+    internal fun levenshteinSimilarity(
+        a: String,
+        b: String,
+    ): Double {
         if (a.isEmpty() && b.isEmpty()) return 1.0
         val maxLen = max(a.length, b.length)
         if (maxLen == 0) return 1.0
@@ -95,7 +111,10 @@ class InstrumentValidator(
         return 1.0 - dist.toDouble() / maxLen.toDouble()
     }
 
-    private fun levenshteinDistance(a: String, b: String): Int {
+    private fun levenshteinDistance(
+        a: String,
+        b: String,
+    ): Int {
         if (a == b) return 0
         if (a.isEmpty()) return b.length
         if (b.isEmpty()) return a.length
@@ -106,11 +125,12 @@ class InstrumentValidator(
             curr[0] = i
             for (j in 1..b.length) {
                 val cost = if (a[i - 1] == b[j - 1]) 0 else 1
-                curr[j] = minOf(
-                    curr[j - 1] + 1,
-                    prev[j] + 1,
-                    prev[j - 1] + cost,
-                )
+                curr[j] =
+                    minOf(
+                        curr[j - 1] + 1,
+                        prev[j] + 1,
+                        prev[j - 1] + cost,
+                    )
             }
             val tmp = prev
             prev = curr
@@ -135,7 +155,9 @@ sealed class ValidationResult {
         val autoCreated: Boolean,
     ) : ValidationResult()
 
-    data class Skipped(val reason: String) : ValidationResult()
+    data class Skipped(
+        val reason: String,
+    ) : ValidationResult()
 }
 
 internal data class NormalizedCode(

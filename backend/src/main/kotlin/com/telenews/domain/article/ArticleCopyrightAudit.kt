@@ -32,23 +32,29 @@ data class ArticleCopyrightAudit(
             hadFullContent: Boolean,
             hadThumbnail: Boolean,
         ): ArticleCopyrightAudit {
-            val storageDecision = when {
-                hadFullContent && effectivePolicy.storesFullContent() -> ContentStorageDecision.FULL
-                effectivePolicy.tier == LicenseTier.HEADLINE_ONLY -> ContentStorageDecision.HEADLINE
-                effectivePolicy.storesQuote() -> ContentStorageDecision.QUOTE
-                else -> ContentStorageDecision.NONE
-            }
-            val imageDecision = when {
-                !hadThumbnail -> ImageStorageDecision.SKIPPED
-                effectivePolicy.allowImageStorage -> ImageStorageDecision.STORED
-                else -> ImageStorageDecision.BLOCKED_BY_MARKER
-            }
-            val downgraded = if (originalPolicy.tier != effectivePolicy.tier) {
-                originalPolicy.tier
-            } else null
-            val expires = effectivePolicy.retentionDays?.let {
-                Instant.now().plusSeconds(it.toLong() * 86_400)
-            }
+            val storageDecision =
+                when {
+                    hadFullContent && effectivePolicy.storesFullContent() -> ContentStorageDecision.FULL
+                    effectivePolicy.tier == LicenseTier.HEADLINE_ONLY -> ContentStorageDecision.HEADLINE
+                    effectivePolicy.storesQuote() -> ContentStorageDecision.QUOTE
+                    else -> ContentStorageDecision.NONE
+                }
+            val imageDecision =
+                when {
+                    !hadThumbnail -> ImageStorageDecision.SKIPPED
+                    effectivePolicy.allowImageStorage -> ImageStorageDecision.STORED
+                    else -> ImageStorageDecision.BLOCKED_BY_MARKER
+                }
+            val downgraded =
+                if (originalPolicy.tier != effectivePolicy.tier) {
+                    originalPolicy.tier
+                } else {
+                    null
+                }
+            val expires =
+                effectivePolicy.retentionDays?.let {
+                    Instant.now().plusSeconds(it.toLong() * 86_400)
+                }
             return ArticleCopyrightAudit(
                 articleId = articleId,
                 channelId = channelId,

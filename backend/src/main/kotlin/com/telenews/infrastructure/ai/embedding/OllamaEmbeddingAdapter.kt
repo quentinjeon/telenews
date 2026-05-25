@@ -21,7 +21,6 @@ class OllamaEmbeddingAdapter(
     private val properties: OllamaEmbeddingProperties,
     private val restTemplate: RestTemplate,
 ) : EmbeddingPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
     private val mapper = ObjectMapper()
 
@@ -40,49 +39,59 @@ class OllamaEmbeddingAdapter(
         return embedInternal(nonEmpty)
     }
 
-    override suspend fun isAvailable(): Boolean = try {
-        val headers = HttpHeaders().apply { contentType = MediaType.APPLICATION_JSON }
-        val resp = restTemplate.exchange(
-            "${properties.baseUrl}/api/tags",
-            HttpMethod.GET,
-            HttpEntity<Any>(headers),
-            Map::class.java,
-        )
-        resp.statusCode.is2xxSuccessful
-    } catch (e: Exception) {
-        log.warn("Ollama 가용성 체크 실패: {}", e.message)
-        false
-    }
+    override suspend fun isAvailable(): Boolean =
+        try {
+            val headers = HttpHeaders().apply { contentType = MediaType.APPLICATION_JSON }
+            val resp =
+                restTemplate.exchange(
+                    "${properties.baseUrl}/api/tags",
+                    HttpMethod.GET,
+                    HttpEntity<Any>(headers),
+                    Map::class.java,
+                )
+            resp.statusCode.is2xxSuccessful
+        } catch (e: Exception) {
+            log.warn("Ollama 가용성 체크 실패: {}", e.message)
+            false
+        }
 
     private fun embedInternal(inputs: List<String>): List<FloatArray> {
-        val body = mapOf(
-            "model" to properties.model,
-            "input" to inputs,
-        )
+        val body =
+            mapOf(
+                "model" to properties.model,
+                "input" to inputs,
+            )
         val headers = HttpHeaders().apply { contentType = MediaType.APPLICATION_JSON }
         val url = "${properties.baseUrl}/api/embed"
 
         var lastError: Exception? = null
         repeat(properties.maxRetries + 1) { attempt ->
             try {
-                val resp = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    HttpEntity(body, headers),
-                    Map::class.java,
-                )
+                val resp =
+                    restTemplate.exchange(
+                        url,
+                        HttpMethod.POST,
+                        HttpEntity(body, headers),
+                        Map::class.java,
+                    )
                 val responseBody = resp.body ?: error("Empty Ollama response")
+
                 @Suppress("UNCHECKED_CAST")
-                val embeddings = responseBody["embeddings"] as? List<List<Number>>
-                    ?: error("Missing 'embeddings' in Ollama response: $responseBody")
+                val embeddings =
+                    responseBody["embeddings"] as? List<List<Number>>
+                        ?: error("Missing 'embeddings' in Ollama response: $responseBody")
 
                 return embeddings.map { vec ->
                     FloatArray(vec.size) { i -> vec[i].toFloat() }
                 }
             } catch (e: Exception) {
                 lastError = e
-                log.warn("Ollama 임베딩 호출 실패 (attempt={}, model={}): {}",
-                    attempt + 1, properties.model, e.message)
+                log.warn(
+                    "Ollama 임베딩 호출 실패 (attempt={}, model={}): {}",
+                    attempt + 1,
+                    properties.model,
+                    e.message,
+                )
                 if (attempt < properties.maxRetries) Thread.sleep(500L * (attempt + 1))
             }
         }

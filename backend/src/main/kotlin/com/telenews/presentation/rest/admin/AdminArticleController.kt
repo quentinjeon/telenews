@@ -22,7 +22,6 @@ import java.time.Instant
 class AdminArticleController(
     private val curateArticleUseCase: CurateArticleUseCase,
 ) {
-
     @Operation(summary = "큐레이션 대기 아티클 목록", description = "contentType 파라미터로 뉴스/공시 구분 큐레이션 가능")
     @GetMapping("/curation")
     fun getCurationQueue(
@@ -73,14 +72,18 @@ class AdminArticleController(
 
     @Operation(summary = "아티클 발행")
     @PatchMapping("/{id}/publish")
-    fun publish(@PathVariable id: Long): ResponseEntity<ApiResponse<AdminArticleResponse>> {
+    fun publish(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<AdminArticleResponse>> {
         val article = curateArticleUseCase.publish(id)
         return ResponseEntity.ok(ApiResponse.success(AdminArticleResponse.from(article)))
     }
 
     @Operation(summary = "일괄 발행")
     @PostMapping("/batch-publish")
-    fun batchPublish(@RequestBody request: BatchPublishRequest): ResponseEntity<ApiResponse<List<AdminArticleResponse>>> {
+    fun batchPublish(
+        @RequestBody request: BatchPublishRequest,
+    ): ResponseEntity<ApiResponse<List<AdminArticleResponse>>> {
         val articles = curateArticleUseCase.batchPublish(request.articleIds)
         return ResponseEntity.ok(ApiResponse.success(articles.map { AdminArticleResponse.from(it) }))
     }
@@ -94,10 +97,14 @@ class AdminArticleController(
         @RequestParam(required = false) status: String?,
         @RequestParam(required = false) contentType: String?,
     ): ResponseEntity<ApiResponse<PublishAllResult>> {
-        val statusEnum = status?.takeIf { it.isNotBlank() && it.lowercase() != "all" }
-            ?.let { ArticleStatus.valueOf(it.uppercase()) }
-        val contentTypeEnum = contentType?.takeIf { it.isNotBlank() && it.lowercase() != "all" }
-            ?.let { ContentType.valueOf(it.uppercase()) }
+        val statusEnum =
+            status
+                ?.takeIf { it.isNotBlank() && it.lowercase() != "all" }
+                ?.let { ArticleStatus.valueOf(it.uppercase()) }
+        val contentTypeEnum =
+            contentType
+                ?.takeIf { it.isNotBlank() && it.lowercase() != "all" }
+                ?.let { ContentType.valueOf(it.uppercase()) }
         val result = curateArticleUseCase.publishAllByFilter(statusEnum, contentTypeEnum)
         return ResponseEntity.ok(ApiResponse.success(result))
     }
@@ -145,12 +152,32 @@ class AdminArticleController(
 
 // ─── Request/Response DTOs ────────────────────────────────
 
-data class ReviewRequest(val reviewer: String)
-data class RejectRequest(val reason: String, val reviewer: String)
-data class HoldRequest(val note: String? = null)
-data class BatchPublishRequest(val articleIds: List<Long>)
-data class EditArticleRequest(val title: String? = null, val summary: String? = null, val category: String? = null)
-data class EditorNoteRequest(val note: String)
+data class ReviewRequest(
+    val reviewer: String,
+)
+
+data class RejectRequest(
+    val reason: String,
+    val reviewer: String,
+)
+
+data class HoldRequest(
+    val note: String? = null,
+)
+
+data class BatchPublishRequest(
+    val articleIds: List<Long>,
+)
+
+data class EditArticleRequest(
+    val title: String? = null,
+    val summary: String? = null,
+    val category: String? = null,
+)
+
+data class EditorNoteRequest(
+    val note: String,
+)
 
 data class AdminArticleResponse(
     val id: Long,
@@ -177,30 +204,31 @@ data class AdminArticleResponse(
     val updatedAt: Instant,
 ) {
     companion object {
-        fun from(article: Article): AdminArticleResponse = AdminArticleResponse(
-            id = article.id ?: 0,
-            title = article.title,
-            summary = article.summary,
-            originalContent = article.originalContent,
-            originalUrl = article.originalUrl,
-            author = article.author,
-            thumbnailUrl = article.thumbnailUrl,
-            keywords = article.keywords,
-            category = article.category.name,
-            contentType = article.contentType.name,
-            importanceScore = article.importanceScore,
-            sentiment = article.sentiment.name,
-            sourceType = article.sourceType.name,
-            status = article.status.name,
-            reviewedBy = article.reviewedBy,
-            reviewedAt = article.reviewedAt,
-            rejectReason = article.rejectReason,
-            editorNote = article.editorNote,
-            publishedAt = article.publishedAt,
-            channelId = article.channelId,
-            createdAt = article.createdAt,
-            updatedAt = article.updatedAt,
-        )
+        fun from(article: Article): AdminArticleResponse =
+            AdminArticleResponse(
+                id = article.id ?: 0,
+                title = article.title,
+                summary = article.summary,
+                originalContent = article.originalContent,
+                originalUrl = article.originalUrl,
+                author = article.author,
+                thumbnailUrl = article.thumbnailUrl,
+                keywords = article.keywords,
+                category = article.category.name,
+                contentType = article.contentType.name,
+                importanceScore = article.importanceScore,
+                sentiment = article.sentiment.name,
+                sourceType = article.sourceType.name,
+                status = article.status.name,
+                reviewedBy = article.reviewedBy,
+                reviewedAt = article.reviewedAt,
+                rejectReason = article.rejectReason,
+                editorNote = article.editorNote,
+                publishedAt = article.publishedAt,
+                channelId = article.channelId,
+                createdAt = article.createdAt,
+                updatedAt = article.updatedAt,
+            )
     }
 }
 
@@ -212,12 +240,16 @@ data class CurationQueueResponse(
     val size: Int,
 ) {
     companion object {
-        fun from(page: Page<Article>, currentPage: Int): CurationQueueResponse = CurationQueueResponse(
-            articles = page.content.map { AdminArticleResponse.from(it) },
-            totalElements = page.totalElements,
-            totalPages = page.totalPages,
-            currentPage = currentPage,
-            size = page.size,
-        )
+        fun from(
+            page: Page<Article>,
+            currentPage: Int,
+        ): CurationQueueResponse =
+            CurationQueueResponse(
+                articles = page.content.map { AdminArticleResponse.from(it) },
+                totalElements = page.totalElements,
+                totalPages = page.totalPages,
+                currentPage = currentPage,
+                size = page.size,
+            )
     }
 }

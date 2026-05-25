@@ -21,9 +21,14 @@ interface ArticleClusterRepository {
     ): List<ArticleCluster>
 
     fun save(cluster: ArticleCluster): ArticleCluster
+
     fun saveAll(clusters: List<ArticleCluster>): List<ArticleCluster>
 
-    fun findByStatus(status: ClusterStatus, pageable: Pageable): Page<ArticleCluster>
+    fun findByStatus(
+        status: ClusterStatus,
+        pageable: Pageable,
+    ): Page<ArticleCluster>
+
     fun findByContentTypeAndStatus(
         contentType: ContentType,
         status: ClusterStatus,
@@ -31,7 +36,11 @@ interface ArticleClusterRepository {
     ): Page<ArticleCluster>
 
     fun countByStatus(status: ClusterStatus): Long
-    fun countByStatusAndContentType(status: ClusterStatus, contentType: ContentType): Long
+
+    fun countByStatusAndContentType(
+        status: ClusterStatus,
+        contentType: ContentType,
+    ): Long
 
     /**
      * 12시간 이상 신규 멤버 없는 클러스터 (자동 ARCHIVED 대상)

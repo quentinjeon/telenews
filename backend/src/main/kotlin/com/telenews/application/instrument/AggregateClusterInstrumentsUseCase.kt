@@ -50,34 +50,39 @@ class AggregateClusterInstrumentsUseCase(
 
         val groupedByStock = tags.groupBy { it.stockId }
         val now = Instant.now()
-        val rawScored = groupedByStock.map { (stockId, ts) ->
-            val rawScore = ts.sumOf { it.confidence * it.relevance }
-            val articleCount = ts.map { it.articleId }.distinct().size
-            Triple(stockId, rawScore, articleCount)
-        }
+        val rawScored =
+            groupedByStock.map { (stockId, ts) ->
+                val rawScore = ts.sumOf { it.confidence * it.relevance }
+                val articleCount = ts.map { it.articleId }.distinct().size
+                Triple(stockId, rawScore, articleCount)
+            }
         val maxRaw = rawScored.maxOf { it.second }.coerceAtLeast(MIN_NORMALIZER)
 
-        val links = rawScored
-            .sortedByDescending { it.second }
-            .take(MAX_LINKS_PER_CLUSTER)
-            .map { (stockId, rawScore, articleCount) ->
-                ClusterInstrumentLink(
-                    clusterId = clusterId,
-                    stockId = stockId,
-                    relevanceScore = (rawScore / maxRaw).coerceIn(0.0, 1.0),
-                    rawScore = rawScore,
-                    articleCount = articleCount,
-                    topSimilarity = null,
-                    matchMethod = MatchMethod.CLUSTER_AGGREGATE,
-                    computedAt = now,
-                    updatedAt = now,
-                )
-            }
+        val links =
+            rawScored
+                .sortedByDescending { it.second }
+                .take(MAX_LINKS_PER_CLUSTER)
+                .map { (stockId, rawScore, articleCount) ->
+                    ClusterInstrumentLink(
+                        clusterId = clusterId,
+                        stockId = stockId,
+                        relevanceScore = (rawScore / maxRaw).coerceIn(0.0, 1.0),
+                        rawScore = rawScore,
+                        articleCount = articleCount,
+                        topSimilarity = null,
+                        matchMethod = MatchMethod.CLUSTER_AGGREGATE,
+                        computedAt = now,
+                        updatedAt = now,
+                    )
+                }
 
         clusterInstrumentLinkRepository.replaceAll(clusterId, links)
         log.debug(
             "Lane D 집계 완료 [clusterId={}]: members={}, tags={}, links={}",
-            clusterId, members.size, tags.size, links.size,
+            clusterId,
+            members.size,
+            tags.size,
+            links.size,
         )
         return AggregateResult(clusterId = clusterId, linksWritten = links.size, memberCount = members.size)
     }

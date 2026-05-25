@@ -18,34 +18,42 @@ class PersistArticleInstrumentsService(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun saveAll(articleId: Long, validated: List<ValidatedStockTag>): List<StockTag> {
+    fun saveAll(
+        articleId: Long,
+        validated: List<ValidatedStockTag>,
+    ): List<StockTag> {
         if (validated.isEmpty()) return emptyList()
 
-        val deduped = validated
-            .groupBy { it.stockId }
-            .map { (_, group) -> group.maxBy { it.relevance } }
+        val deduped =
+            validated
+                .groupBy { it.stockId }
+                .map { (_, group) -> group.maxBy { it.relevance } }
 
-        val topN = deduped
-            .sortedByDescending { it.relevance }
-            .take(MAX_TAGS_PER_ARTICLE)
+        val topN =
+            deduped
+                .sortedByDescending { it.relevance }
+                .take(MAX_TAGS_PER_ARTICLE)
 
-        val tags = topN.map { v ->
-            if (stockTagRepository.existsByArticleIdAndStockId(articleId, v.stockId)) {
-                stockTagRepository.deleteByArticleIdAndStockId(articleId, v.stockId)
+        val tags =
+            topN.map { v ->
+                if (stockTagRepository.existsByArticleIdAndStockId(articleId, v.stockId)) {
+                    stockTagRepository.deleteByArticleIdAndStockId(articleId, v.stockId)
+                }
+                StockTag.create(
+                    articleId = articleId,
+                    stockId = v.stockId,
+                    relevance = v.relevance,
+                    confidence = v.confidence,
+                    matchMethod = v.matchMethod,
+                )
             }
-            StockTag.create(
-                articleId = articleId,
-                stockId = v.stockId,
-                relevance = v.relevance,
-                confidence = v.confidence,
-                matchMethod = v.matchMethod,
-            )
-        }
 
         val saved = stockTagRepository.saveAll(tags)
         log.debug(
             "article_stock_tags 저장 완료 [articleId={}]: 입력={}, 저장={}",
-            articleId, validated.size, saved.size,
+            articleId,
+            validated.size,
+            saved.size,
         )
         return saved
     }

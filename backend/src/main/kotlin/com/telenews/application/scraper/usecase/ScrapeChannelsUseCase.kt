@@ -46,18 +46,20 @@ class ScrapeChannelsUseCase(
         log.info("스크래핑 시작: ${channel.name} (@$username)")
 
         // 텔레그램에서 메시지 수집
-        val messages = telegramScraper.scrapeChannel(
-            channelUsername = username,
-            channelId = channel.id!!,
-        )
+        val messages =
+            telegramScraper.scrapeChannel(
+                channelUsername = username,
+                channelId = channel.id!!,
+            )
 
         // 중복 제거 후 저장
         var savedCount = 0
         messages.forEach { msg ->
-            val exists = rawMessageRepository.existsByChannelIdAndTelegramMessageId(
-                channelId = msg.channelId,
-                telegramMessageId = msg.telegramMessageId,
-            )
+            val exists =
+                rawMessageRepository.existsByChannelIdAndTelegramMessageId(
+                    channelId = msg.channelId,
+                    telegramMessageId = msg.telegramMessageId,
+                )
             if (!exists) {
                 rawMessageRepository.save(msg)
                 savedCount++

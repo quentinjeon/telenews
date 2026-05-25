@@ -19,17 +19,18 @@ data class StockResponse(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(stock: Stock): StockResponse = StockResponse(
-            id = stock.id ?: 0,
-            code = stock.code,
-            name = stock.name,
-            market = stock.market.name,
-            marketDisplayName = stock.market.displayName,
-            sector = stock.sector,
-            dartCorpCode = stock.dartCorpCode,
-            isActive = stock.isActive,
-            createdAt = stock.createdAt,
-        )
+        fun from(stock: Stock): StockResponse =
+            StockResponse(
+                id = stock.id ?: 0,
+                code = stock.code,
+                name = stock.name,
+                market = stock.market.name,
+                marketDisplayName = stock.market.displayName,
+                sector = stock.sector,
+                dartCorpCode = stock.dartCorpCode,
+                isActive = stock.isActive,
+                createdAt = stock.createdAt,
+            )
     }
 }
 
@@ -47,15 +48,18 @@ data class StockDetailResponse(
             stock: Stock,
             articlesWithRelevance: List<Pair<ArticleResponse, Double>>,
         ): StockDetailResponse {
-            val articles = articlesWithRelevance.map { (article, relevance) ->
-                StockArticleResponse(
-                    article = article,
-                    relevanceScore = relevance,
-                )
-            }
+            val articles =
+                articlesWithRelevance.map { (article, relevance) ->
+                    StockArticleResponse(
+                        article = article,
+                        relevanceScore = relevance,
+                    )
+                }
 
-            val contentTypeCounts = articles.groupBy { it.article.contentType }
-                .mapValues { it.value.size }
+            val contentTypeCounts =
+                articles
+                    .groupBy { it.article.contentType }
+                    .mapValues { it.value.size }
 
             return StockDetailResponse(
                 stock = StockResponse.from(stock),

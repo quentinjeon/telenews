@@ -15,7 +15,9 @@ interface ArticleCopyrightAuditJpaRepository : JpaRepository<ArticleCopyrightAud
             "WHERE a.retentionExpiresAt IS NOT NULL AND a.retentionExpiresAt < :cutoff " +
             "ORDER BY a.retentionExpiresAt ASC",
     )
-    fun findExpiredBefore(@Param("cutoff") cutoff: Instant): List<ArticleCopyrightAuditEntity>
+    fun findExpiredBefore(
+        @Param("cutoff") cutoff: Instant,
+    ): List<ArticleCopyrightAuditEntity>
 
     @Query("SELECT a.policyTier AS tier, COUNT(a) AS cnt FROM ArticleCopyrightAuditEntity a GROUP BY a.policyTier")
     fun countByTier(): List<Array<Any>>

@@ -10,6 +10,5 @@ import org.springframework.transaction.annotation.Transactional
 class GetWatchlistUseCase(
     private val watchlistRepository: UserWatchlistRepository,
 ) {
-    fun getByUserId(userId: Long): List<WatchlistItemDto> =
-        watchlistRepository.findByUserId(userId).map { WatchlistItemDto.from(it) }
+    fun getByUserId(userId: Long): List<WatchlistItemDto> = watchlistRepository.findByUserId(userId).map { WatchlistItemDto.from(it) }
 }

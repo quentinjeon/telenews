@@ -41,7 +41,6 @@ data class ArticleCluster(
     val signalsUpdatedAt: Instant? = null,
     val intradayImpact: ClusterIntradayImpact? = null,
 ) {
-
     /**
      * 시그널 컬럼 일괄 갱신 (RecomputeClusterSignalsUseCase 전용)
      */
@@ -51,31 +50,35 @@ data class ArticleCluster(
         avgMemberView24h: Double,
         stockImpactScore: Double,
         advancedScore: Double,
-    ): ArticleCluster = copy(
-        velocity1h = velocity1h,
-        velocity30m = velocity30m,
-        avgMemberView24h = avgMemberView24h,
-        stockImpactScore = stockImpactScore,
-        advancedScore = advancedScore,
-        signalsUpdatedAt = Instant.now(),
-    )
+    ): ArticleCluster =
+        copy(
+            velocity1h = velocity1h,
+            velocity30m = velocity30m,
+            avgMemberView24h = avgMemberView24h,
+            stockImpactScore = stockImpactScore,
+            advancedScore = advancedScore,
+            signalsUpdatedAt = Instant.now(),
+        )
 
     /**
      * 분봉 임팩트 시그널 적용 (RecomputeClusterIntradayImpactUseCase 전용).
      * - null 적용 가능 (분봉 데이터 미적재 케이스)
      */
-    fun withIntradayImpact(impact: ClusterIntradayImpact?): ArticleCluster =
-        copy(intradayImpact = impact)
+    fun withIntradayImpact(impact: ClusterIntradayImpact?): ArticleCluster = copy(intradayImpact = impact)
 
     /**
      * AI 헤드라인 훅 적용
      * - hook이 null이면 실패 케이스 — generatedAt만 기록해 1시간 백오프
      */
-    fun withHook(hook: String?, model: String?): ArticleCluster = copy(
-        aiHook = hook,
-        aiHookGeneratedAt = Instant.now(),
-        aiHookModel = model,
-    )
+    fun withHook(
+        hook: String?,
+        model: String?,
+    ): ArticleCluster =
+        copy(
+            aiHook = hook,
+            aiHookGeneratedAt = Instant.now(),
+            aiHookModel = model,
+        )
 
     /**
      * 트렌딩 점수 계산
@@ -83,15 +86,18 @@ data class ArticleCluster(
      * - 멤버 많고 최근일수록 점수 ↑
      */
     fun computeTrendingScore(now: Instant = Instant.now()): Double {
-        val hoursSinceUpdate = java.time.Duration.between(lastUpdatedAt, now).toMinutes().toDouble() / 60.0
+        val hoursSinceUpdate =
+            java.time.Duration
+                .between(lastUpdatedAt, now)
+                .toMinutes()
+                .toDouble() / 60.0
         val decay = kotlin.math.exp(-TRENDING_DECAY_PER_HOUR * hoursSinceUpdate.coerceAtLeast(0.0))
         val sourceBonus = if (sourceCount >= 3) 1.2 else 1.0
         val trustBonus = if (hasTrustedSource) 1.15 else 1.0
         return kotlin.math.ln((memberCount + 1).toDouble()) * decay * sourceBonus * trustBonus
     }
 
-    fun withRecomputedTrendingScore(now: Instant = Instant.now()): ArticleCluster =
-        copy(trendingScore = computeTrendingScore(now))
+    fun withRecomputedTrendingScore(now: Instant = Instant.now()): ArticleCluster = copy(trendingScore = computeTrendingScore(now))
 
     /**
      * 새 멤버 추가 후 centroid 갱신 (가중 평균)
@@ -108,22 +114,24 @@ data class ArticleCluster(
             "Embedding dimensions mismatch: expected $dimensions, got ${newEmbedding.size}"
         }
 
-        val updatedCentroid = FloatArray(centroid.size) { i ->
-            (centroid[i] * memberCount + newEmbedding[i]) / (memberCount + 1)
-        }
+        val updatedCentroid =
+            FloatArray(centroid.size) { i ->
+                (centroid[i] * memberCount + newEmbedding[i]) / (memberCount + 1)
+            }
 
         val newSourceCount = if (newSourceId in existingSourceIds) sourceCount else sourceCount + 1
         val updatedAvgImportance = (avgImportance * memberCount + newImportance) / (memberCount + 1)
 
         val now = Instant.now()
-        val updated = copy(
-            centroid = updatedCentroid,
-            memberCount = memberCount + 1,
-            sourceCount = newSourceCount,
-            avgImportance = updatedAvgImportance,
-            hasTrustedSource = hasTrustedSource || isTrustedSource,
-            lastUpdatedAt = now,
-        )
+        val updated =
+            copy(
+                centroid = updatedCentroid,
+                memberCount = memberCount + 1,
+                sourceCount = newSourceCount,
+                avgImportance = updatedAvgImportance,
+                hasTrustedSource = hasTrustedSource || isTrustedSource,
+                lastUpdatedAt = now,
+            )
         return updated.withRecomputedTrendingScore(now)
     }
 
@@ -154,16 +162,20 @@ data class ArticleCluster(
     /**
      * 자동 발행 처리
      */
-    fun autoPublish(): ArticleCluster = copy(
-        status = ClusterStatus.AUTO_PUBLISHED,
-        publishedAt = Instant.now(),
-        lastUpdatedAt = Instant.now(),
-    )
+    fun autoPublish(): ArticleCluster =
+        copy(
+            status = ClusterStatus.AUTO_PUBLISHED,
+            publishedAt = Instant.now(),
+            lastUpdatedAt = Instant.now(),
+        )
 
     /**
      * 수동 발행 처리
      */
-    fun publish(reviewer: String, note: String? = null): ArticleCluster {
+    fun publish(
+        reviewer: String,
+        note: String? = null,
+    ): ArticleCluster {
         check(status.canPublish()) { "Cluster $id cannot be published from status $status" }
         return copy(
             status = ClusterStatus.PUBLISHED,
@@ -178,7 +190,10 @@ data class ArticleCluster(
     /**
      * 반려
      */
-    fun reject(reviewer: String, reason: String): ArticleCluster {
+    fun reject(
+        reviewer: String,
+        reason: String,
+    ): ArticleCluster {
         check(status.canReject()) { "Cluster $id cannot be rejected from status $status" }
         return copy(
             status = ClusterStatus.REJECTED,
@@ -192,10 +207,11 @@ data class ArticleCluster(
     /**
      * 보관 (12시간 신규 멤버 없을 때)
      */
-    fun archive(): ArticleCluster = copy(
-        status = ClusterStatus.ARCHIVED,
-        lastUpdatedAt = Instant.now(),
-    )
+    fun archive(): ArticleCluster =
+        copy(
+            status = ClusterStatus.ARCHIVED,
+            lastUpdatedAt = Instant.now(),
+        )
 
     /**
      * 라벨/카테고리 갱신
@@ -203,11 +219,12 @@ data class ArticleCluster(
     fun updateMetadata(
         label: String? = null,
         category: ArticleCategory? = null,
-    ): ArticleCluster = copy(
-        label = label ?: this.label,
-        category = category ?: this.category,
-        lastUpdatedAt = Instant.now(),
-    )
+    ): ArticleCluster =
+        copy(
+            label = label ?: this.label,
+            category = category ?: this.category,
+            lastUpdatedAt = Instant.now(),
+        )
 
     // equals/hashCode/toString 커스텀 — FloatArray 비교를 contentEquals로
     override fun equals(other: Any?): Boolean {
@@ -225,6 +242,7 @@ data class ArticleCluster(
         const val SIMILARITY_THRESHOLD = 0.70
         const val CLUSTER_WINDOW_HOURS = 12L
         const val ARCHIVE_AFTER_INACTIVE_HOURS = 12L
+
         // 시간 감쇠 계수: 12시간 후 점수 약 35% (exp(-0.087 * 12) ≈ 0.35)
         const val TRENDING_DECAY_PER_HOUR = 0.087
 
@@ -239,19 +257,20 @@ data class ArticleCluster(
             centroid: FloatArray,
             avgImportance: Double,
             hasTrustedSource: Boolean,
-        ): ArticleCluster = ArticleCluster(
-            representativeArticleId = representativeArticleId,
-            contentType = contentType,
-            category = category,
-            label = label.take(500),
-            centroid = centroid,
-            dimensions = centroid.size,
-            memberCount = 1,
-            sourceCount = 1,
-            avgImportance = avgImportance,
-            hasTrustedSource = hasTrustedSource,
-            status = ClusterStatus.PENDING_REVIEW,
-            trendingScore = kotlin.math.ln(2.0), // log(1+1) 초기값
-        )
+        ): ArticleCluster =
+            ArticleCluster(
+                representativeArticleId = representativeArticleId,
+                contentType = contentType,
+                category = category,
+                label = label.take(500),
+                centroid = centroid,
+                dimensions = centroid.size,
+                memberCount = 1,
+                sourceCount = 1,
+                avgImportance = avgImportance,
+                hasTrustedSource = hasTrustedSource,
+                status = ClusterStatus.PENDING_REVIEW,
+                trendingScore = kotlin.math.ln(2.0), // log(1+1) 초기값
+            )
     }
 }

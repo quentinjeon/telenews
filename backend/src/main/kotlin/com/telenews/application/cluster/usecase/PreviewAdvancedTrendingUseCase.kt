@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional
 class PreviewAdvancedTrendingUseCase(
     private val advancedUseCase: GetAdvancedTrendingClustersUseCase,
 ) {
-
     @Transactional(readOnly = true)
     fun preview(
         weightsOverrideMap: Map<String, String>?,
@@ -22,8 +21,12 @@ class PreviewAdvancedTrendingUseCase(
         minMembers: Int = 1,
         limit: Int = 12,
     ): List<TrendingClusterResponse> {
-        val weights = if (weightsOverrideMap.isNullOrEmpty()) null
-        else ClusterRankingWeights.fromMap(weightsOverrideMap).copy(enabled = true)
+        val weights =
+            if (weightsOverrideMap.isNullOrEmpty()) {
+                null
+            } else {
+                ClusterRankingWeights.fromMap(weightsOverrideMap).copy(enabled = true)
+            }
         return advancedUseCase.getTrending(
             category = category,
             windowHours = windowHours,

@@ -27,9 +27,10 @@ data class StockNewsDailySummary(
     /**
      * 해당 날짜의 다수 감성(dominant sentiment) 반환
      */
-    fun dominantSentiment(): String = when {
-        positiveCount > negativeCount && positiveCount > neutralCount -> "POSITIVE"
-        negativeCount > positiveCount && negativeCount > neutralCount -> "NEGATIVE"
-        else -> "NEUTRAL"
-    }
+    fun dominantSentiment(): String =
+        when {
+            positiveCount > negativeCount && positiveCount > neutralCount -> "POSITIVE"
+            negativeCount > positiveCount && negativeCount > neutralCount -> "NEGATIVE"
+            else -> "NEUTRAL"
+        }
 }

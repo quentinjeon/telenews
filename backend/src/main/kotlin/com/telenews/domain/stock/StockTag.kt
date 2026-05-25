@@ -32,14 +32,15 @@ data class StockTag(
             confidence: Double = 0.5,
             matchMethod: MatchMethod = MatchMethod.AI_EXTRACT,
             taggedBy: TagSource = TagSource.AI,
-        ): StockTag = StockTag(
-            articleId = articleId,
-            stockId = stockId,
-            relevance = relevance.coerceIn(0.0, 1.0),
-            confidence = confidence.coerceIn(0.0, matchMethod.maxConfidence),
-            matchMethod = matchMethod,
-            taggedBy = taggedBy,
-        )
+        ): StockTag =
+            StockTag(
+                articleId = articleId,
+                stockId = stockId,
+                relevance = relevance.coerceIn(0.0, 1.0),
+                confidence = confidence.coerceIn(0.0, matchMethod.maxConfidence),
+                matchMethod = matchMethod,
+                taggedBy = taggedBy,
+            )
     }
 }
 

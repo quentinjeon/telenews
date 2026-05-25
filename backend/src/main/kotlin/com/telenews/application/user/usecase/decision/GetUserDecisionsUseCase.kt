@@ -10,9 +10,13 @@ import org.springframework.transaction.annotation.Transactional
 class GetUserDecisionsUseCase(
     private val decisionRepository: UserDecisionRepository,
 ) {
-    fun getByUserId(userId: Long, limit: Int = 50): List<DecisionDto> =
-        decisionRepository.findByUserId(userId, limit).map { DecisionDto.from(it) }
+    fun getByUserId(
+        userId: Long,
+        limit: Int = 50,
+    ): List<DecisionDto> = decisionRepository.findByUserId(userId, limit).map { DecisionDto.from(it) }
 
-    fun getByUserAndStock(userId: Long, stockCode: String): List<DecisionDto> =
-        decisionRepository.findByUserIdAndStockCode(userId, stockCode.uppercase()).map { DecisionDto.from(it) }
+    fun getByUserAndStock(
+        userId: Long,
+        stockCode: String,
+    ): List<DecisionDto> = decisionRepository.findByUserIdAndStockCode(userId, stockCode.uppercase()).map { DecisionDto.from(it) }
 }

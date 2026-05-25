@@ -5,10 +5,22 @@ package com.telenews.domain.message
  */
 interface RawMessageRepository {
     fun findById(id: Long): RawMessage?
-    fun findByChannelIdAndTelegramMessageId(channelId: Long, telegramMessageId: Long): RawMessage?
+
+    fun findByChannelIdAndTelegramMessageId(
+        channelId: Long,
+        telegramMessageId: Long,
+    ): RawMessage?
+
     fun findUnprocessed(limit: Int = 100): List<RawMessage>
+
     fun findByChannelId(channelId: Long): List<RawMessage>
+
     fun save(message: RawMessage): RawMessage
+
     fun saveAll(messages: List<RawMessage>): List<RawMessage>
-    fun existsByChannelIdAndTelegramMessageId(channelId: Long, telegramMessageId: Long): Boolean
+
+    fun existsByChannelIdAndTelegramMessageId(
+        channelId: Long,
+        telegramMessageId: Long,
+    ): Boolean
 }

@@ -20,13 +20,10 @@ class OllamaClusterHookAdapter(
     private val ollama: OllamaChatClient,
     private val promptTemplateLoader: PromptTemplateLoader,
 ) : ClusterHookGeneratorPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
     private val objectMapper = ObjectMapper()
 
-    override suspend fun generate(
-        members: List<ClusterHookGeneratorPort.HookInput>,
-    ): ClusterHookGeneratorPort.GenerationResult {
+    override suspend fun generate(members: List<ClusterHookGeneratorPort.HookInput>): ClusterHookGeneratorPort.GenerationResult {
         if (members.isEmpty()) {
             return ClusterHookGeneratorPort.GenerationResult(hook = null, model = ollama.model)
         }
@@ -38,18 +35,19 @@ class OllamaClusterHookAdapter(
         val systemPrompt = promptTemplateLoader.load(PromptTemplateKey.GENERATE_CLUSTER_HOOK)
         val userContent = buildUserContent(members)
 
-        val raw = try {
-            ollama.chat(
-                systemPrompt = systemPrompt,
-                userContent = userContent,
-                jsonMode = true,
-                maxTokens = 120,
-                temperature = 0.5,
-            )
-        } catch (e: Exception) {
-            log.warn("Ollama 훅 호출 실패: {}", e.message)
-            null
-        }
+        val raw =
+            try {
+                ollama.chat(
+                    systemPrompt = systemPrompt,
+                    userContent = userContent,
+                    jsonMode = true,
+                    maxTokens = 120,
+                    temperature = 0.5,
+                )
+            } catch (e: Exception) {
+                log.warn("Ollama 훅 호출 실패: {}", e.message)
+                null
+            }
 
         if (raw.isNullOrBlank()) {
             return ClusterHookGeneratorPort.GenerationResult(hook = null, model = ollama.model)
@@ -59,28 +57,31 @@ class OllamaClusterHookAdapter(
         return ClusterHookGeneratorPort.GenerationResult(hook = hook, model = ollama.model)
     }
 
-    private fun buildUserContent(members: List<ClusterHookGeneratorPort.HookInput>): String = buildString {
-        appendLine("[클러스터 멤버 기사 ${members.size}건 — 중요도 내림차순]")
-        members.forEachIndexed { i, m ->
-            appendLine("${i + 1}. (importance ${"%.2f".format(m.importance)}) 제목: ${m.title}")
-            val summarySnippet = m.summary.take(200).trim()
-            if (summarySnippet.isNotBlank()) {
-                appendLine("   요약: $summarySnippet")
+    private fun buildUserContent(members: List<ClusterHookGeneratorPort.HookInput>): String =
+        buildString {
+            appendLine("[클러스터 멤버 기사 ${members.size}건 — 중요도 내림차순]")
+            members.forEachIndexed { i, m ->
+                appendLine("${i + 1}. (importance ${"%.2f".format(m.importance)}) 제목: ${m.title}")
+                val summarySnippet = m.summary.take(200).trim()
+                if (summarySnippet.isNotBlank()) {
+                    appendLine("   요약: $summarySnippet")
+                }
             }
+            appendLine()
+            appendLine("위 묶음을 관통하는 1줄 임팩트 헤드라인을 시스템 프롬프트 규칙대로 생성하세요.")
         }
-        appendLine()
-        appendLine("위 묶음을 관통하는 1줄 임팩트 헤드라인을 시스템 프롬프트 규칙대로 생성하세요.")
-    }
 
-    private fun parseHook(raw: String): String? = try {
-        val json = extractJson(raw)
-        @Suppress("UNCHECKED_CAST")
-        val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any?>
-        (map["hook"] as? String)?.trim()?.takeIf { it.isNotBlank() }
-    } catch (e: Exception) {
-        log.warn("Ollama 훅 응답 파싱 실패: {} (raw={})", e.message, raw.take(120))
-        null
-    }
+    private fun parseHook(raw: String): String? =
+        try {
+            val json = extractJson(raw)
+
+            @Suppress("UNCHECKED_CAST")
+            val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any?>
+            (map["hook"] as? String)?.trim()?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            log.warn("Ollama 훅 응답 파싱 실패: {} (raw={})", e.message, raw.take(120))
+            null
+        }
 
     private fun extractJson(text: String): String {
         val start = text.indexOf('{')

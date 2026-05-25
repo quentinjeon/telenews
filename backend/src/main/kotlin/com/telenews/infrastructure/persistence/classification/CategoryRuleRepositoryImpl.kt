@@ -12,18 +12,13 @@ import org.springframework.stereotype.Component
 class CategoryRuleRepositoryImpl(
     private val jpaRepository: CategoryRuleJpaRepository,
 ) : CategoryRuleRepository {
+    override fun findById(id: Long): CategoryRule? = jpaRepository.findByIdOrNull(id)?.toDomain()
 
-    override fun findById(id: Long): CategoryRule? =
-        jpaRepository.findByIdOrNull(id)?.toDomain()
+    override fun findAll(): List<CategoryRule> = jpaRepository.findAll().map { it.toDomain() }
 
-    override fun findAll(): List<CategoryRule> =
-        jpaRepository.findAll().map { it.toDomain() }
+    override fun findAllActive(): List<CategoryRule> = jpaRepository.findAllByIsActiveTrue().map { it.toDomain() }
 
-    override fun findAllActive(): List<CategoryRule> =
-        jpaRepository.findAllByIsActiveTrue().map { it.toDomain() }
-
-    override fun findByThemeId(themeId: Long): List<CategoryRule> =
-        jpaRepository.findAllByThemeId(themeId).map { it.toDomain() }
+    override fun findByThemeId(themeId: Long): List<CategoryRule> = jpaRepository.findAllByThemeId(themeId).map { it.toDomain() }
 
     override fun findAllActiveOrderByPriority(): List<CategoryRule> =
         jpaRepository.findAllByIsActiveTrueOrderByPriorityAsc().map { it.toDomain() }
@@ -33,9 +28,7 @@ class CategoryRuleRepositoryImpl(
         return jpaRepository.save(entity).toDomain()
     }
 
-    override fun deleteById(id: Long) =
-        jpaRepository.deleteById(id)
+    override fun deleteById(id: Long) = jpaRepository.deleteById(id)
 
-    override fun existsByName(name: String): Boolean =
-        jpaRepository.existsByName(name)
+    override fun existsByName(name: String): Boolean = jpaRepository.existsByName(name)
 }

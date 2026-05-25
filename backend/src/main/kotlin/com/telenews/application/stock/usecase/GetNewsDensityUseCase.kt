@@ -41,8 +41,9 @@ class GetNewsDensityUseCase(
         dateTo: LocalDate? = null,
     ): NewsDensityResponse {
         val normalizedCode = stockCode.trim().uppercase()
-        val stock = stockRepository.findByCode(normalizedCode)
-            ?: throw DomainException.StockNotFound(normalizedCode)
+        val stock =
+            stockRepository.findByCode(normalizedCode)
+                ?: throw DomainException.StockNotFound(normalizedCode)
 
         val stockPeriod = StockPeriod.fromString(period)
         val endDate = dateTo ?: LocalDate.now()
@@ -50,17 +51,19 @@ class GetNewsDensityUseCase(
 
         log.debug("뉴스 밀도 조회: code={}, period={}, range=[{}~{}]", normalizedCode, stockPeriod.label, startDate, endDate)
 
-        val summaries = stockNewsSummaryRepository.findByCodeAndDateRange(
-            normalizedCode,
-            startDate,
-            endDate,
-        )
+        val summaries =
+            stockNewsSummaryRepository.findByCodeAndDateRange(
+                normalizedCode,
+                startDate,
+                endDate,
+            )
 
         return NewsDensityResponse(
             stock = StockSummary.from(stock),
-            dailySummaries = summaries.map {
-                DailySummaryDto.from(it, Sentiment.fromString(it.dominantSentiment()))
-            },
+            dailySummaries =
+                summaries.map {
+                    DailySummaryDto.from(it, Sentiment.fromString(it.dominantSentiment()))
+                },
         )
     }
 }

@@ -9,12 +9,14 @@ import org.springframework.stereotype.Component
 class SignalAccuracyCheckRepositoryImpl(
     private val jpaRepository: SignalAccuracyCheckJpaRepository,
 ) : SignalAccuracyCheckRepository {
+    override fun findBySignalId(signalId: Long): List<SignalAccuracyCheck> = jpaRepository.findBySignalId(signalId).map { it.toDomain() }
 
-    override fun findBySignalId(signalId: Long): List<SignalAccuracyCheck> =
-        jpaRepository.findBySignalId(signalId).map { it.toDomain() }
-
-    override fun findPendingChecks(checkType: CheckType, limit: Int): List<SignalAccuracyCheck> =
-        jpaRepository.findByIsAccurateIsNullAndCheckType(checkType.name)
+    override fun findPendingChecks(
+        checkType: CheckType,
+        limit: Int,
+    ): List<SignalAccuracyCheck> =
+        jpaRepository
+            .findByIsAccurateIsNullAndCheckType(checkType.name)
             .take(limit)
             .map { it.toDomain() }
 
@@ -24,6 +26,8 @@ class SignalAccuracyCheckRepositoryImpl(
     override fun saveAll(checks: List<SignalAccuracyCheck>): List<SignalAccuracyCheck> =
         jpaRepository.saveAll(checks.map { SignalAccuracyCheckEntity.fromDomain(it) }).map { it.toDomain() }
 
-    override fun existsBySignalIdAndCheckType(signalId: Long, checkType: CheckType): Boolean =
-        jpaRepository.existsBySignalIdAndCheckType(signalId, checkType.name)
+    override fun existsBySignalIdAndCheckType(
+        signalId: Long,
+        checkType: CheckType,
+    ): Boolean = jpaRepository.existsBySignalIdAndCheckType(signalId, checkType.name)
 }

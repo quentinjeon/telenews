@@ -12,9 +12,15 @@ interface StockPriceJpaRepository : JpaRepository<StockPriceEntity, Long> {
         dateTo: LocalDate,
     ): List<StockPriceEntity>
 
-    fun findByStockCodeAndTradeDate(stockCode: String, tradeDate: LocalDate): StockPriceEntity?
+    fun findByStockCodeAndTradeDate(
+        stockCode: String,
+        tradeDate: LocalDate,
+    ): StockPriceEntity?
 
     fun findFirstByStockCodeOrderByTradeDateDesc(stockCode: String): StockPriceEntity?
 
-    fun existsByStockCodeAndTradeDate(stockCode: String, tradeDate: LocalDate): Boolean
+    fun existsByStockCodeAndTradeDate(
+        stockCode: String,
+        tradeDate: LocalDate,
+    ): Boolean
 }

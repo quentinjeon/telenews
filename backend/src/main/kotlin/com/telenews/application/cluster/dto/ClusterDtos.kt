@@ -4,7 +4,6 @@ import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.cluster.ArticleCluster
 import com.telenews.domain.cluster.ClusterIntradayImpact
-import com.telenews.domain.cluster.ClusterMember
 import com.telenews.domain.cluster.ClusterStatus
 import com.telenews.domain.cluster.ImpactDirection
 import java.time.Instant
@@ -24,18 +23,19 @@ data class ClusterIntradayImpactResponse(
     val updatedAt: Instant,
 ) {
     companion object {
-        fun from(impact: ClusterIntradayImpact?): ClusterIntradayImpactResponse? = impact?.let {
-            ClusterIntradayImpactResponse(
-                priceChangePct = it.priceChangePct,
-                volumeAmplification = it.volumeAmplification,
-                peakVolumeMinute = it.peakVolumeMinute,
-                impactDirection = it.impactDirection,
-                impactScore = it.impactScore,
-                memberSampleSize = it.memberSampleSize,
-                windowMinutes = it.windowMinutes,
-                updatedAt = it.updatedAt,
-            )
-        }
+        fun from(impact: ClusterIntradayImpact?): ClusterIntradayImpactResponse? =
+            impact?.let {
+                ClusterIntradayImpactResponse(
+                    priceChangePct = it.priceChangePct,
+                    volumeAmplification = it.volumeAmplification,
+                    peakVolumeMinute = it.peakVolumeMinute,
+                    impactDirection = it.impactDirection,
+                    impactScore = it.impactScore,
+                    memberSampleSize = it.memberSampleSize,
+                    windowMinutes = it.windowMinutes,
+                    updatedAt = it.updatedAt,
+                )
+            }
     }
 }
 
@@ -63,26 +63,27 @@ data class ClusterSummaryResponse(
     val intradayImpact: ClusterIntradayImpactResponse? = null,
 ) {
     companion object {
-        fun from(cluster: ArticleCluster): ClusterSummaryResponse = ClusterSummaryResponse(
-            id = cluster.id ?: 0,
-            representativeArticleId = cluster.representativeArticleId,
-            label = cluster.label,
-            contentType = cluster.contentType,
-            category = cluster.category,
-            categoryDisplayName = cluster.category.displayName,
-            memberCount = cluster.memberCount,
-            sourceCount = cluster.sourceCount,
-            avgImportance = cluster.avgImportance,
-            hasTrustedSource = cluster.hasTrustedSource,
-            status = cluster.status,
-            statusDisplayName = cluster.status.displayName,
-            firstSeenAt = cluster.firstSeenAt,
-            lastUpdatedAt = cluster.lastUpdatedAt,
-            publishedAt = cluster.publishedAt,
-            isAutoPublishEligible = cluster.isEligibleForAutoPublish(),
-            trendingScore = cluster.trendingScore,
-            intradayImpact = ClusterIntradayImpactResponse.from(cluster.intradayImpact),
-        )
+        fun from(cluster: ArticleCluster): ClusterSummaryResponse =
+            ClusterSummaryResponse(
+                id = cluster.id ?: 0,
+                representativeArticleId = cluster.representativeArticleId,
+                label = cluster.label,
+                contentType = cluster.contentType,
+                category = cluster.category,
+                categoryDisplayName = cluster.category.displayName,
+                memberCount = cluster.memberCount,
+                sourceCount = cluster.sourceCount,
+                avgImportance = cluster.avgImportance,
+                hasTrustedSource = cluster.hasTrustedSource,
+                status = cluster.status,
+                statusDisplayName = cluster.status.displayName,
+                firstSeenAt = cluster.firstSeenAt,
+                lastUpdatedAt = cluster.lastUpdatedAt,
+                publishedAt = cluster.publishedAt,
+                isAutoPublishEligible = cluster.isEligibleForAutoPublish(),
+                trendingScore = cluster.trendingScore,
+                intradayImpact = ClusterIntradayImpactResponse.from(cluster.intradayImpact),
+            )
     }
 }
 
@@ -189,6 +190,13 @@ data class ClusterMemberResponse(
     val similarity: Double,
     val isRepresentative: Boolean,
     val articleStatus: String,
+    /**
+     * 원문 URL. agent-wallet이 글을 작성할 때 URL을 fetch해 본문을 *신호*로 사용.
+     * 저작권 safe-by-design 원칙(P2): 본문 직접 노출 ❌, AI paraphrase 결과만 노출.
+     * See: Docs/prd/20260525-disclosure-briefing-wedge-prd.md §3
+     *      Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §5 Loop 1
+     */
+    val url: String? = null,
 )
 
 /**

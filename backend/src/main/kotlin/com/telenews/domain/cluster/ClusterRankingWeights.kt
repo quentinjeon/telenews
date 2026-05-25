@@ -37,40 +37,42 @@ data class ClusterRankingWeights(
 
         val DEFAULT = ClusterRankingWeights()
 
-        fun fromMap(settings: Map<String, String>): ClusterRankingWeights = ClusterRankingWeights(
-            memberWeight = settings[KEY_MEMBER_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.memberWeight,
-            velocityWeight = settings[KEY_VELOCITY_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.velocityWeight,
-            ctrWeight = settings[KEY_CTR_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.ctrWeight,
-            stockImpactWeight = settings[KEY_STOCK_IMPACT_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.stockImpactWeight,
-            trustWeight = settings[KEY_TRUST_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.trustWeight,
-            recencyDecay = settings[KEY_RECENCY_DECAY]?.toDoubleOrNull() ?: DEFAULT.recencyDecay,
-            mmrLambda = settings[KEY_MMR_LAMBDA]?.toDoubleOrNull() ?: DEFAULT.mmrLambda,
-            explorationSlotCount = settings[KEY_EXPLORATION_SLOT_COUNT]?.toIntOrNull() ?: DEFAULT.explorationSlotCount,
-            topNBeforeMmr = settings[KEY_TOPN_BEFORE_MMR]?.toIntOrNull() ?: DEFAULT.topNBeforeMmr,
-            enabled = settings[KEY_ENABLED]?.toBooleanStrictOrNull() ?: DEFAULT.enabled,
-            intradayImpactWeight = settings[KEY_INTRADAY_IMPACT_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.intradayImpactWeight,
-            intradayPriceWeight = settings[KEY_INTRADAY_PRICE_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.intradayPriceWeight,
-            intradayVolumeWeight = settings[KEY_INTRADAY_VOLUME_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.intradayVolumeWeight,
-            intradayEnabled = settings[KEY_INTRADAY_ENABLED]?.toBooleanStrictOrNull() ?: DEFAULT.intradayEnabled,
-        )
+        fun fromMap(settings: Map<String, String>): ClusterRankingWeights =
+            ClusterRankingWeights(
+                memberWeight = settings[KEY_MEMBER_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.memberWeight,
+                velocityWeight = settings[KEY_VELOCITY_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.velocityWeight,
+                ctrWeight = settings[KEY_CTR_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.ctrWeight,
+                stockImpactWeight = settings[KEY_STOCK_IMPACT_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.stockImpactWeight,
+                trustWeight = settings[KEY_TRUST_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.trustWeight,
+                recencyDecay = settings[KEY_RECENCY_DECAY]?.toDoubleOrNull() ?: DEFAULT.recencyDecay,
+                mmrLambda = settings[KEY_MMR_LAMBDA]?.toDoubleOrNull() ?: DEFAULT.mmrLambda,
+                explorationSlotCount = settings[KEY_EXPLORATION_SLOT_COUNT]?.toIntOrNull() ?: DEFAULT.explorationSlotCount,
+                topNBeforeMmr = settings[KEY_TOPN_BEFORE_MMR]?.toIntOrNull() ?: DEFAULT.topNBeforeMmr,
+                enabled = settings[KEY_ENABLED]?.toBooleanStrictOrNull() ?: DEFAULT.enabled,
+                intradayImpactWeight = settings[KEY_INTRADAY_IMPACT_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.intradayImpactWeight,
+                intradayPriceWeight = settings[KEY_INTRADAY_PRICE_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.intradayPriceWeight,
+                intradayVolumeWeight = settings[KEY_INTRADAY_VOLUME_WEIGHT]?.toDoubleOrNull() ?: DEFAULT.intradayVolumeWeight,
+                intradayEnabled = settings[KEY_INTRADAY_ENABLED]?.toBooleanStrictOrNull() ?: DEFAULT.intradayEnabled,
+            )
     }
 
-    fun toMap(): Map<String, String> = mapOf(
-        KEY_MEMBER_WEIGHT to memberWeight.toString(),
-        KEY_VELOCITY_WEIGHT to velocityWeight.toString(),
-        KEY_CTR_WEIGHT to ctrWeight.toString(),
-        KEY_STOCK_IMPACT_WEIGHT to stockImpactWeight.toString(),
-        KEY_TRUST_WEIGHT to trustWeight.toString(),
-        KEY_RECENCY_DECAY to recencyDecay.toString(),
-        KEY_MMR_LAMBDA to mmrLambda.toString(),
-        KEY_EXPLORATION_SLOT_COUNT to explorationSlotCount.toString(),
-        KEY_TOPN_BEFORE_MMR to topNBeforeMmr.toString(),
-        KEY_ENABLED to enabled.toString(),
-        KEY_INTRADAY_IMPACT_WEIGHT to intradayImpactWeight.toString(),
-        KEY_INTRADAY_PRICE_WEIGHT to intradayPriceWeight.toString(),
-        KEY_INTRADAY_VOLUME_WEIGHT to intradayVolumeWeight.toString(),
-        KEY_INTRADAY_ENABLED to intradayEnabled.toString(),
-    )
+    fun toMap(): Map<String, String> =
+        mapOf(
+            KEY_MEMBER_WEIGHT to memberWeight.toString(),
+            KEY_VELOCITY_WEIGHT to velocityWeight.toString(),
+            KEY_CTR_WEIGHT to ctrWeight.toString(),
+            KEY_STOCK_IMPACT_WEIGHT to stockImpactWeight.toString(),
+            KEY_TRUST_WEIGHT to trustWeight.toString(),
+            KEY_RECENCY_DECAY to recencyDecay.toString(),
+            KEY_MMR_LAMBDA to mmrLambda.toString(),
+            KEY_EXPLORATION_SLOT_COUNT to explorationSlotCount.toString(),
+            KEY_TOPN_BEFORE_MMR to topNBeforeMmr.toString(),
+            KEY_ENABLED to enabled.toString(),
+            KEY_INTRADAY_IMPACT_WEIGHT to intradayImpactWeight.toString(),
+            KEY_INTRADAY_PRICE_WEIGHT to intradayPriceWeight.toString(),
+            KEY_INTRADAY_VOLUME_WEIGHT to intradayVolumeWeight.toString(),
+            KEY_INTRADAY_ENABLED to intradayEnabled.toString(),
+        )
 }
 
 /**
@@ -100,7 +102,10 @@ data class ClusterFeedSetting(
 
 interface ClusterFeedSettingRepository {
     fun findAll(): List<ClusterFeedSetting>
+
     fun findByKey(key: String): ClusterFeedSetting?
+
     fun upsert(setting: ClusterFeedSetting): ClusterFeedSetting
+
     fun upsertAll(settings: List<ClusterFeedSetting>): List<ClusterFeedSetting>
 }

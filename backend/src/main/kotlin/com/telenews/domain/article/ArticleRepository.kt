@@ -10,40 +10,98 @@ import org.springframework.data.domain.Pageable
  */
 interface ArticleRepository {
     fun findById(id: Long): Article?
+
     fun findAllPublished(pageable: Pageable): Page<Article>
-    fun findByCategory(category: ArticleCategory, pageable: Pageable): Page<Article>
-    fun findByKeyword(keyword: String, pageable: Pageable): Page<Article>
-    fun findByChannelId(channelId: Long, pageable: Pageable): Page<Article>
-    fun findBySourceType(sourceType: SourceType, pageable: Pageable): Page<Article>
-    fun findByStatus(status: ArticleStatus, pageable: Pageable): Page<Article>
-    fun findByStatusIn(statuses: List<ArticleStatus>, pageable: Pageable): Page<Article>
-    fun findByStatusInAndContentType(statuses: List<ArticleStatus>, contentType: ContentType, pageable: Pageable): Page<Article>
-    fun findByStatusAndContentType(status: ArticleStatus, contentType: ContentType, pageable: Pageable): Page<Article>
+
+    fun findByCategory(
+        category: ArticleCategory,
+        pageable: Pageable,
+    ): Page<Article>
+
+    fun findByKeyword(
+        keyword: String,
+        pageable: Pageable,
+    ): Page<Article>
+
+    fun findByChannelId(
+        channelId: Long,
+        pageable: Pageable,
+    ): Page<Article>
+
+    fun findBySourceType(
+        sourceType: SourceType,
+        pageable: Pageable,
+    ): Page<Article>
+
+    fun findByStatus(
+        status: ArticleStatus,
+        pageable: Pageable,
+    ): Page<Article>
+
+    fun findByStatusIn(
+        statuses: List<ArticleStatus>,
+        pageable: Pageable,
+    ): Page<Article>
+
+    fun findByStatusInAndContentType(
+        statuses: List<ArticleStatus>,
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<Article>
+
+    fun findByStatusAndContentType(
+        status: ArticleStatus,
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<Article>
+
     fun findDrafts(): List<Article>
-    fun findDraftsBySourceType(sourceType: SourceType, limit: Int): List<Article>
+
+    fun findDraftsBySourceType(
+        sourceType: SourceType,
+        limit: Int,
+    ): List<Article>
+
     fun findAllByStatusIn(statuses: List<ArticleStatus>): List<Article>
+
     fun save(article: Article): Article
+
     fun saveAll(articles: List<Article>): List<Article>
+
     fun deleteById(id: Long)
+
     fun existsByRawMessageId(rawMessageId: Long): Boolean
+
     fun existsByOriginalUrl(originalUrl: String): Boolean
+
     fun existsByContentHash(contentHash: String): Boolean
+
     fun countByStatus(status: ArticleStatus): Long
 
     // 통합 콘텐츠 모델: contentType 기반 조회
-    fun findAllPublishedByContentType(contentType: ContentType, pageable: Pageable): Page<Article>
+    fun findAllPublishedByContentType(
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<Article>
+
     fun findByCategoryAndContentType(
         category: ArticleCategory,
         contentType: ContentType,
         pageable: Pageable,
     ): Page<Article>
+
     fun findByKeywordAndContentType(
         keyword: String,
         contentType: ContentType?,
         pageable: Pageable,
     ): Page<Article>
+
     fun countByContentType(contentType: ContentType): Long
-    fun countByStatusAndContentType(status: ArticleStatus, contentType: ContentType): Long
+
+    fun countByStatusAndContentType(
+        status: ArticleStatus,
+        contentType: ContentType,
+    ): Long
 
     // 종목 차트 × 뉴스 분석: 종목코드 + 날짜 기반 조회
     fun findByStockCodeAndDate(
@@ -64,12 +122,13 @@ interface ArticleRepository {
         minImportanceScore: Double = 0.5,
         hoursAgo: Int = 24,
         limit: Int = 5,
-        statuses: List<ArticleStatus> = listOf(
-            ArticleStatus.SUMMARIZED,
-            ArticleStatus.REVIEW_PENDING,
-            ArticleStatus.AUTO_PUBLISHED,
-            ArticleStatus.PUBLISHED,
-        ),
+        statuses: List<ArticleStatus> =
+            listOf(
+                ArticleStatus.SUMMARIZED,
+                ArticleStatus.REVIEW_PENDING,
+                ArticleStatus.AUTO_PUBLISHED,
+                ArticleStatus.PUBLISHED,
+            ),
     ): List<Article>
 
     fun findByIds(ids: List<Long>): List<Article>
@@ -79,7 +138,11 @@ interface ArticleRepository {
 
     // 랭킹 정렬 (feed_score 내림차순)
     fun findAllPublishedRanked(pageable: Pageable): Page<Article>
-    fun findByCategoryRanked(category: ArticleCategory, pageable: Pageable): Page<Article>
+
+    fun findByCategoryRanked(
+        category: ArticleCategory,
+        pageable: Pageable,
+    ): Page<Article>
 
     // 조회수 최댓값 조회 (랭킹 점수 정규화용)
     fun findMaxViewCount(): Int
@@ -89,5 +152,6 @@ interface ArticleRepository {
 
     // 하이브리드 분류 (Phase 4.9)
     fun findPendingHybridClassificationIds(limit: Int): List<Long>
+
     fun findAllReclassifyTargetIds(): List<Long>
 }

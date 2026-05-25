@@ -32,19 +32,21 @@ class AuthController(
     private val passwordEncoder: PasswordEncoder,
     private val registerUserUseCase: RegisterUserUseCase,
 ) {
-
     @Operation(summary = "로그인 (사용자 + 관리자 통합)")
     @PostMapping("/login")
-    fun login(@RequestBody request: LoginRequest): ResponseEntity<ApiResponse<LoginResponse>> {
+    fun login(
+        @RequestBody request: LoginRequest,
+    ): ResponseEntity<ApiResponse<LoginResponse>> {
         // 1) DB 사용자 우선
         val dbUser = userRepository.findByUsername(request.username)
         if (dbUser != null && dbUser.isActive && passwordEncoder.matches(request.password, dbUser.passwordHash)) {
             userRepository.save(dbUser.updateLastLogin())
-            val accessToken = jwtTokenProvider.generateAccessToken(
-                username = dbUser.username,
-                role = dbUser.role.name,
-                userId = dbUser.id,
-            )
+            val accessToken =
+                jwtTokenProvider.generateAccessToken(
+                    username = dbUser.username,
+                    role = dbUser.role.name,
+                    userId = dbUser.id,
+                )
             val refreshToken = jwtTokenProvider.generateRefreshToken(dbUser.username)
             return ResponseEntity.ok(
                 ApiResponse.success(
@@ -87,19 +89,23 @@ class AuthController(
 
     @Operation(summary = "회원가입 (일반 사용자)")
     @PostMapping("/register")
-    fun register(@RequestBody request: RegisterRequest): ResponseEntity<ApiResponse<LoginResponse>> {
+    fun register(
+        @RequestBody request: RegisterRequest,
+    ): ResponseEntity<ApiResponse<LoginResponse>> {
         try {
-            val user = registerUserUseCase.register(
-                username = request.username,
-                password = request.password,
-                email = request.email,
-                displayName = request.displayName,
-            )
-            val accessToken = jwtTokenProvider.generateAccessToken(
-                username = user.username,
-                role = user.role.name,
-                userId = user.id,
-            )
+            val user =
+                registerUserUseCase.register(
+                    username = request.username,
+                    password = request.password,
+                    email = request.email,
+                    displayName = request.displayName,
+                )
+            val accessToken =
+                jwtTokenProvider.generateAccessToken(
+                    username = user.username,
+                    role = user.role.name,
+                    userId = user.id,
+                )
             val refreshToken = jwtTokenProvider.generateRefreshToken(user.username)
             return ResponseEntity.ok(
                 ApiResponse.success(
@@ -122,7 +128,9 @@ class AuthController(
 
     @Operation(summary = "현재 로그인 사용자 정보")
     @GetMapping("/me")
-    fun me(@AuthenticationPrincipal principal: UserPrincipal?): ResponseEntity<ApiResponse<MeResponse>> {
+    fun me(
+        @AuthenticationPrincipal principal: UserPrincipal?,
+    ): ResponseEntity<ApiResponse<MeResponse>> {
         if (principal == null) {
             return ResponseEntity.status(401).body(
                 ApiResponse.error("UNAUTHORIZED", "인증이 필요합니다."),
@@ -141,7 +149,9 @@ class AuthController(
 
     @Operation(summary = "토큰 갱신")
     @PostMapping("/refresh")
-    fun refresh(@RequestBody request: RefreshRequest): ResponseEntity<ApiResponse<LoginResponse>> {
+    fun refresh(
+        @RequestBody request: RefreshRequest,
+    ): ResponseEntity<ApiResponse<LoginResponse>> {
         if (!jwtTokenProvider.isValid(request.refreshToken)) {
             return ResponseEntity.status(401).body(
                 ApiResponse.error("INVALID_TOKEN", "유효하지 않은 리프레시 토큰입니다."),
@@ -155,9 +165,10 @@ class AuthController(
             )
         }
 
-        val username = jwtTokenProvider.getUsername(request.refreshToken) ?: return ResponseEntity
-            .status(401)
-            .body(ApiResponse.error("INVALID_TOKEN", "토큰에서 사용자 정보를 추출할 수 없습니다."))
+        val username =
+            jwtTokenProvider.getUsername(request.refreshToken) ?: return ResponseEntity
+                .status(401)
+                .body(ApiResponse.error("INVALID_TOKEN", "토큰에서 사용자 정보를 추출할 수 없습니다."))
 
         // DB 사용자가 있으면 정확한 role + userId 로 재발급
         val dbUser = userRepository.findByUsername(username)

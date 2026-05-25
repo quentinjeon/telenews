@@ -14,13 +14,13 @@ import com.telenews.application.cluster.usecase.ClusterPublishAllResult
 import com.telenews.application.cluster.usecase.GenerateClusterHookUseCase
 import com.telenews.application.cluster.usecase.GetClusterAnalyticsUseCase
 import com.telenews.application.cluster.usecase.ManageClusterUseCase
-import kotlinx.coroutines.runBlocking
 import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.cluster.ClusterStatus
 import com.telenews.presentation.common.ApiResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
+import kotlinx.coroutines.runBlocking
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -39,7 +39,6 @@ class AdminClusterController(
     private val getClusterAnalyticsUseCase: GetClusterAnalyticsUseCase,
     private val generateClusterHookUseCase: GenerateClusterHookUseCase,
 ) {
-
     @Operation(summary = "클러스터 목록 (상태/카테고리 필터)")
     @GetMapping
     fun getClusters(
@@ -62,17 +61,19 @@ class AdminClusterController(
 
     @Operation(summary = "클러스터 상세 (멤버 포함)")
     @GetMapping("/{id}")
-    fun getClusterDetail(@PathVariable id: Long): ResponseEntity<ApiResponse<ClusterDetailResponse?>> {
-        val detail = manageClusterUseCase.getClusterDetail(id)
-            ?: return ResponseEntity.status(404).body(ApiResponse.error("Cluster not found", "CLUSTER_NOT_FOUND"))
+    fun getClusterDetail(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<ClusterDetailResponse?>> {
+        val detail =
+            manageClusterUseCase.getClusterDetail(id)
+                ?: return ResponseEntity.status(404).body(ApiResponse.error("Cluster not found", "CLUSTER_NOT_FOUND"))
         return ResponseEntity.ok(ApiResponse.success(detail))
     }
 
     @Operation(summary = "클러스터 통계")
     @GetMapping("/stats")
-    fun getStats(): ResponseEntity<ApiResponse<ClusterStatsResponse>> {
-        return ResponseEntity.ok(ApiResponse.success(manageClusterUseCase.getStats()))
-    }
+    fun getStats(): ResponseEntity<ApiResponse<ClusterStatsResponse>> =
+        ResponseEntity.ok(ApiResponse.success(manageClusterUseCase.getStats()))
 
     @Operation(
         summary = "분석 요약 (KPI + 상태/멤버 분포)",
@@ -81,15 +82,13 @@ class AdminClusterController(
     @GetMapping("/analytics/summary")
     fun getAnalyticsSummary(
         @RequestParam(defaultValue = "24") windowHours: Long,
-    ): ResponseEntity<ApiResponse<ClusterAnalyticsSummary>> {
-        return ResponseEntity.ok(ApiResponse.success(getClusterAnalyticsUseCase.getSummary(windowHours)))
-    }
+    ): ResponseEntity<ApiResponse<ClusterAnalyticsSummary>> =
+        ResponseEntity.ok(ApiResponse.success(getClusterAnalyticsUseCase.getSummary(windowHours)))
 
     @Operation(summary = "카테고리별 분포 + 발행율")
     @GetMapping("/analytics/by-category")
-    fun getAnalyticsByCategory(): ResponseEntity<ApiResponse<List<CategoryBreakdown>>> {
-        return ResponseEntity.ok(ApiResponse.success(getClusterAnalyticsUseCase.getCategoryBreakdown()))
-    }
+    fun getAnalyticsByCategory(): ResponseEntity<ApiResponse<List<CategoryBreakdown>>> =
+        ResponseEntity.ok(ApiResponse.success(getClusterAnalyticsUseCase.getCategoryBreakdown()))
 
     @Operation(
         summary = "시계열 (신규 클러스터 + 발행 클러스터)",
@@ -99,11 +98,10 @@ class AdminClusterController(
     fun getAnalyticsTimeline(
         @RequestParam(defaultValue = "168") windowHours: Long,
         @RequestParam(defaultValue = "DAY") interval: String,
-    ): ResponseEntity<ApiResponse<ClusterTimelineResponse>> {
-        return ResponseEntity.ok(
+    ): ResponseEntity<ApiResponse<ClusterTimelineResponse>> =
+        ResponseEntity.ok(
             ApiResponse.success(getClusterAnalyticsUseCase.getTimeline(windowHours, interval)),
         )
-    }
 
     @Operation(summary = "클러스터 발행 (관리자 수동 발행)")
     @PostMapping("/{id}/publish")
@@ -148,7 +146,9 @@ class AdminClusterController(
         description = "기존 ai_hook 유무와 무관하게 강제 재생성 (어드민 수동)",
     )
     @PostMapping("/{id}/regenerate-hook")
-    fun regenerateClusterHook(@PathVariable id: Long): ResponseEntity<ApiResponse<Map<String, Any?>>> {
+    fun regenerateClusterHook(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<Map<String, Any?>>> {
         val hook = runBlocking { generateClusterHookUseCase.regenerate(id) }
         return if (hook != null) {
             ResponseEntity.ok(ApiResponse.success(mapOf("clusterId" to id, "aiHook" to hook)))
@@ -169,25 +169,29 @@ class AdminClusterController(
         val clusterResult = assignArticleToClusterUseCase.assignBatch(clusteringBatch)
         val publishResult = applyClusterPublishRulesUseCase.applyRules(100)
 
-        val response = mapOf(
-            "embedding" to mapOf(
-                "total" to embedResult.total,
-                "succeeded" to embedResult.succeeded,
-                "failed" to embedResult.failed,
-            ),
-            "clustering" to mapOf(
-                "total" to clusterResult.total,
-                "absorbed" to clusterResult.absorbed,
-                "createdNew" to clusterResult.createdNew,
-                "skipped" to clusterResult.skipped,
-            ),
-            "publishing" to mapOf(
-                "evaluated" to publishResult.evaluated,
-                "autoPublished" to publishResult.autoPublished,
-                "skipped" to publishResult.skipped,
-                "articlesPublished" to publishResult.articlesPublished,
-            ),
-        )
+        val response =
+            mapOf(
+                "embedding" to
+                    mapOf(
+                        "total" to embedResult.total,
+                        "succeeded" to embedResult.succeeded,
+                        "failed" to embedResult.failed,
+                    ),
+                "clustering" to
+                    mapOf(
+                        "total" to clusterResult.total,
+                        "absorbed" to clusterResult.absorbed,
+                        "createdNew" to clusterResult.createdNew,
+                        "skipped" to clusterResult.skipped,
+                    ),
+                "publishing" to
+                    mapOf(
+                        "evaluated" to publishResult.evaluated,
+                        "autoPublished" to publishResult.autoPublished,
+                        "skipped" to publishResult.skipped,
+                        "articlesPublished" to publishResult.articlesPublished,
+                    ),
+            )
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 }

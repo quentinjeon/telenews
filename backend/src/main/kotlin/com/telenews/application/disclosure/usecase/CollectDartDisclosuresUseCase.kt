@@ -52,12 +52,11 @@ class CollectDartDisclosuresUseCase(
      * 오늘 날짜의 공시 수집
      */
     @Transactional
-    fun collectTodayDisclosures(): DartCollectionResult {
-        return collectDisclosures(
+    fun collectTodayDisclosures(): DartCollectionResult =
+        collectDisclosures(
             beginDate = LocalDate.now(),
             endDate = LocalDate.now(),
         )
-    }
 
     /**
      * 지정 기간의 공시 수집
@@ -93,12 +92,13 @@ class CollectDartDisclosuresUseCase(
         val maxPages = settings.pageCount
         for (pageNo in 1..maxPages) {
             try {
-                val response = dartCollectorPort.getDisclosureList(
-                    beginDate = beginDate,
-                    endDate = endDate,
-                    pageNo = pageNo,
-                    pageCount = 100,
-                )
+                val response =
+                    dartCollectorPort.getDisclosureList(
+                        beginDate = beginDate,
+                        endDate = endDate,
+                        pageNo = pageNo,
+                        pageCount = 100,
+                    )
 
                 if (response.status != "000" || response.items.isEmpty()) {
                     if (pageNo == 1) {
@@ -190,12 +190,13 @@ class CollectDartDisclosuresUseCase(
             )
 
             try {
-                val response = dartCollectorPort.getDisclosureList(
-                    beginDate = beginDate,
-                    endDate = endDate,
-                    pageNo = pageNo,
-                    pageCount = 100,
-                )
+                val response =
+                    dartCollectorPort.getDisclosureList(
+                        beginDate = beginDate,
+                        endDate = endDate,
+                        pageNo = pageNo,
+                        pageCount = 100,
+                    )
 
                 if (response.status != "000" || response.items.isEmpty()) {
                     break
@@ -284,34 +285,37 @@ class CollectDartDisclosuresUseCase(
 
         // 2. Article 생성
         val importanceScore = item.estimateImportanceScore()
-        val article = Article.createFromDisclosure(
-            channelId = dartChannel.id!!,
-            title = "[${item.corpName}] ${item.reportNm}",
-            content = buildDisclosureContent(item),
-            originalUrl = item.documentUrl(),
-            contentHash = contentHash,
-        ).copy(
-            importanceScore = importanceScore,
-            // 공시는 별도 카테고리로 분리 — 일반 뉴스 카테고리(경제/주식)에 섞이지 않도록 명시적 할당
-            category = ArticleCategory.DISCLOSURE,
-        )
+        val article =
+            Article
+                .createFromDisclosure(
+                    channelId = dartChannel.id!!,
+                    title = "[${item.corpName}] ${item.reportNm}",
+                    content = buildDisclosureContent(item),
+                    originalUrl = item.documentUrl(),
+                    contentHash = contentHash,
+                ).copy(
+                    importanceScore = importanceScore,
+                    // 공시는 별도 카테고리로 분리 — 일반 뉴스 카테고리(경제/주식)에 섞이지 않도록 명시적 할당
+                    category = ArticleCategory.DISCLOSURE,
+                )
 
         val savedArticle = articleRepository.save(article)
 
         // 3. DisclosureDetail 생성 — 유형별 가중치 사전으로 impactLevel/impactDirection 자동 채움
         val classifiedType = item.classifyDisclosureType()
-        val disclosureDetail = DisclosureDetail.create(
-            articleId = savedArticle.id!!,
-            dartRceptNo = item.rceptNo,
-            dartCorpCode = item.corpCode,
-            disclosureType = classifiedType,
-            filingDate = item.filingDate(),
-            reporterName = item.flrNm.ifBlank { null },
-            stockCode = item.stockCode.trim().ifBlank { null },
-            stockName = item.corpName.ifBlank { null },
-            impactLevel = DisclosureTypeWeights.impactLevelFor(classifiedType),
-            impactDirection = DisclosureTypeWeights.directionHintFor(classifiedType),
-        )
+        val disclosureDetail =
+            DisclosureDetail.create(
+                articleId = savedArticle.id!!,
+                dartRceptNo = item.rceptNo,
+                dartCorpCode = item.corpCode,
+                disclosureType = classifiedType,
+                filingDate = item.filingDate(),
+                reporterName = item.flrNm.ifBlank { null },
+                stockCode = item.stockCode.trim().ifBlank { null },
+                stockName = item.corpName.ifBlank { null },
+                impactLevel = DisclosureTypeWeights.impactLevelFor(classifiedType),
+                impactDirection = DisclosureTypeWeights.directionHintFor(classifiedType),
+            )
         disclosureDetailRepository.save(disclosureDetail)
 
         // 4. 종목 자동 태깅
@@ -345,15 +349,19 @@ class CollectDartDisclosuresUseCase(
      * - 한국 종목(KOSPI/KOSDAQ)만 Naver Finance 호출 (미국 종목은 일단 스킵)
      * - 적재 실패는 swallow (호출자에서 try-catch)
      */
-    private fun fetchIntradayHook(item: DartDisclosureItemDto, savedArticle: Article) {
+    private fun fetchIntradayHook(
+        item: DartDisclosureItemDto,
+        savedArticle: Article,
+    ) {
         val stockCode = item.stockCode.trim()
         if (stockCode.isBlank()) return
         val stock = stockRepository.findByCode(stockCode) ?: return
-        if (!NaverFinanceIntradayClient.supports(stock.market)) return  // 미국/코넥스는 일단 스킵
+        if (!NaverFinanceIntradayClient.supports(stock.market)) return // 미국/코넥스는 일단 스킵
 
-        val publishedAt = (savedArticle.publishedAt ?: savedArticle.createdAt)
-            .atZone(SEOUL_ZONE)
-            .toLocalDateTime()
+        val publishedAt =
+            (savedArticle.publishedAt ?: savedArticle.createdAt)
+                .atZone(SEOUL_ZONE)
+                .toLocalDateTime()
         val from = publishedAt.minusMinutes(30)
         val to = publishedAt.plusMinutes(30)
         collectIntradayPricesUseCase.ensureRange(
@@ -371,20 +379,24 @@ class CollectDartDisclosuresUseCase(
      * - 없으면 신규 종목 등록
      * - article_stock_tags에 태그 생성
      */
-    private fun tagStock(article: Article, item: DartDisclosureItemDto) {
+    private fun tagStock(
+        article: Article,
+        item: DartDisclosureItemDto,
+    ) {
         val stockCode = item.stockCode.trim()
         if (stockCode.isBlank()) return
 
         try {
             // 종목 조회 또는 신규 등록
-            val stock = stockRepository.findByCode(stockCode)
-                ?: stockRepository.save(
-                    Stock.create(
-                        code = stockCode,
-                        name = item.corpName,
-                        dartCorpCode = item.corpCode,
-                    ),
-                )
+            val stock =
+                stockRepository.findByCode(stockCode)
+                    ?: stockRepository.save(
+                        Stock.create(
+                            code = stockCode,
+                            name = item.corpName,
+                            dartCorpCode = item.corpCode,
+                        ),
+                    )
 
             // 이미 태깅되어 있으면 스킵
             if (stockTagRepository.existsByArticleIdAndStockId(article.id!!, stock.id!!)) {
@@ -426,8 +438,8 @@ class CollectDartDisclosuresUseCase(
     /**
      * 공시 내용 텍스트 빌드
      */
-    private fun buildDisclosureContent(item: DartDisclosureItemDto): String {
-        return buildString {
+    private fun buildDisclosureContent(item: DartDisclosureItemDto): String =
+        buildString {
             appendLine("공시 제목: ${item.reportNm}")
             appendLine("회사명: ${item.corpName}")
             if (item.stockCode.isNotBlank()) {
@@ -442,7 +454,6 @@ class CollectDartDisclosuresUseCase(
             appendLine("공시 유형: ${item.classifyDisclosureType()}")
             appendLine("원문 URL: ${item.documentUrl()}")
         }
-    }
 
     /**
      * 콘텐츠 해시 생성 (SHA-256)
@@ -478,17 +489,18 @@ data class DartCollectionResult(
     val message: String? = null,
 ) {
     companion object {
-        fun empty(message: String? = null): DartCollectionResult = DartCollectionResult(
-            totalCollected = 0,
-            totalSkipped = 0,
-            totalAutoPublished = 0,
-            totalErrors = 0,
-            errors = emptyList(),
-            dailyApiCallCount = 0,
-            beginDate = LocalDate.now().toString(),
-            endDate = LocalDate.now().toString(),
-            message = message,
-        )
+        fun empty(message: String? = null): DartCollectionResult =
+            DartCollectionResult(
+                totalCollected = 0,
+                totalSkipped = 0,
+                totalAutoPublished = 0,
+                totalErrors = 0,
+                errors = emptyList(),
+                dailyApiCallCount = 0,
+                beginDate = LocalDate.now().toString(),
+                endDate = LocalDate.now().toString(),
+                message = message,
+            )
     }
 }
 

@@ -7,7 +7,6 @@ package com.telenews.application.cluster.port
  * - 출력: 한국어 12~30자 임팩트 헤드라인 (실패 시 null)
  */
 interface ClusterHookGeneratorPort {
-
     /**
      * 헤드라인 훅 생성
      *

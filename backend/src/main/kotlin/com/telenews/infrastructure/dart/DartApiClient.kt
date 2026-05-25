@@ -34,10 +34,12 @@ class DartApiClient(
 ) : DartCollectorPort {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val httpClient: HttpClient = HttpClient.newBuilder()
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .connectTimeout(Duration.ofSeconds(30))
-        .build()
+    private val httpClient: HttpClient =
+        HttpClient
+            .newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(30))
+            .build()
 
     /** 오늘의 API 호출 수 (자정에 리셋) */
     private val dailyApiCallCount = AtomicInteger(0)
@@ -89,12 +91,13 @@ class DartApiClient(
 
     override fun isConfigured(): Boolean = properties.isConfigured()
 
-    override fun getCollectionSettings(): DartCollectionSettings = DartCollectionSettings(
-        intervalMs = properties.collection.intervalMs,
-        maxDailyApiCalls = properties.collection.maxDailyApiCalls,
-        autoPublishHighImpact = properties.collection.autoPublishHighImpact,
-        pageCount = properties.collection.pageCount,
-    )
+    override fun getCollectionSettings(): DartCollectionSettings =
+        DartCollectionSettings(
+            intervalMs = properties.collection.intervalMs,
+            maxDailyApiCalls = properties.collection.maxDailyApiCalls,
+            autoPublishHighImpact = properties.collection.autoPublishHighImpact,
+            pageCount = properties.collection.pageCount,
+        )
 
     // ============================
     // Private 메서드
@@ -124,12 +127,14 @@ class DartApiClient(
 
         for (attempt in 1..MAX_RETRIES + 1) {
             try {
-                val request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .header("User-Agent", "TeleNews DART Collector/1.0")
-                    .timeout(Duration.ofSeconds(30))
-                    .GET()
-                    .build()
+                val request =
+                    HttpRequest
+                        .newBuilder()
+                        .uri(URI.create(url))
+                        .header("User-Agent", "TeleNews DART Collector/1.0")
+                        .timeout(Duration.ofSeconds(30))
+                        .GET()
+                        .build()
 
                 val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
                 dailyApiCallCount.incrementAndGet()
@@ -202,19 +207,14 @@ class DartApiClient(
 data class DartListResponse(
     val status: String = "",
     val message: String = "",
-
     @JsonProperty("page_no")
     val pageNo: Int = 0,
-
     @JsonProperty("page_count")
     val pageCount: Int = 0,
-
     @JsonProperty("total_count")
     val totalCount: Int = 0,
-
     @JsonProperty("total_page")
     val totalPage: Int = 0,
-
     val list: List<DartDisclosureItem>? = null,
 ) {
     companion object {
@@ -224,14 +224,15 @@ data class DartListResponse(
     /**
      * Infrastructure DTO → Port DTO 변환
      */
-    fun toPortResult(): DartDisclosureListResult = DartDisclosureListResult(
-        status = status,
-        message = message,
-        pageNo = pageNo,
-        totalPage = totalPage,
-        totalCount = totalCount,
-        items = list?.map { it.toPortDto() } ?: emptyList(),
-    )
+    fun toPortResult(): DartDisclosureListResult =
+        DartDisclosureListResult(
+            status = status,
+            message = message,
+            pageNo = pageNo,
+            totalPage = totalPage,
+            totalCount = totalCount,
+            items = list?.map { it.toPortDto() } ?: emptyList(),
+        )
 }
 
 /**
@@ -241,35 +242,27 @@ data class DartDisclosureItem(
     /** DART 고유번호 (8자리) */
     @JsonProperty("corp_code")
     val corpCode: String = "",
-
     /** 종목코드 (상장사인 경우 6자리, 비상장사는 공백) */
     @JsonProperty("stock_code")
     val stockCode: String = "",
-
     /** 정식 회사명 */
     @JsonProperty("corp_name")
     val corpName: String = "",
-
     /** 종목명 (거래소에서 사용하는 이름) */
     @JsonProperty("corp_cls")
     val corpCls: String = "",
-
     /** 보고서명 */
     @JsonProperty("report_nm")
     val reportNm: String = "",
-
     /** 접수번호 (14자리, 중복 방지 키) */
     @JsonProperty("rcept_no")
     val rceptNo: String = "",
-
     /** 공시 제출인명 */
     @JsonProperty("flr_nm")
     val flrNm: String = "",
-
     /** 접수일자 (YYYYMMDD) */
     @JsonProperty("rcept_dt")
     val rceptDt: String = "",
-
     /** 비고 (정정공시 등) */
     @JsonProperty("rm")
     val rm: String = "",
@@ -277,14 +270,15 @@ data class DartDisclosureItem(
     /**
      * Infrastructure DTO → Port DTO 변환
      */
-    fun toPortDto(): DartDisclosureItemDto = DartDisclosureItemDto(
-        corpCode = corpCode,
-        stockCode = stockCode,
-        corpName = corpName,
-        reportNm = reportNm,
-        rceptNo = rceptNo,
-        flrNm = flrNm,
-        rceptDt = rceptDt,
-        rm = rm,
-    )
+    fun toPortDto(): DartDisclosureItemDto =
+        DartDisclosureItemDto(
+            corpCode = corpCode,
+            stockCode = stockCode,
+            corpName = corpName,
+            reportNm = reportNm,
+            rceptNo = rceptNo,
+            flrNm = flrNm,
+            rceptDt = rceptDt,
+            rm = rm,
+        )
 }

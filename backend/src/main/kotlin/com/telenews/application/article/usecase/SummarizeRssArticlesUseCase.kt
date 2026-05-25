@@ -6,7 +6,6 @@ import com.telenews.application.policy.AiUsageGuard
 import com.telenews.application.scraper.port.AiSummarizerPort
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleRepository
-import com.telenews.domain.article.ArticleStatus
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.channel.ChannelLicensePolicy
 import com.telenews.domain.channel.ChannelRepository
@@ -43,10 +42,11 @@ class SummarizeRssArticlesUseCase(
      */
     @Transactional
     suspend fun processDraftRssArticles(batchSize: Int = 20): BatchResult {
-        val drafts = articleRepository.findDraftsBySourceType(
-            sourceType = SourceType.NEWS_OUTLET,
-            limit = batchSize,
-        )
+        val drafts =
+            articleRepository.findDraftsBySourceType(
+                sourceType = SourceType.NEWS_OUTLET,
+                limit = batchSize,
+            )
 
         if (drafts.isEmpty()) {
             log.debug("RSS DRAFT 기사 없음, 요약 스킵")
@@ -85,11 +85,12 @@ class SummarizeRssArticlesUseCase(
             return
         }
 
-        val inputText = ArticleInputPreprocessor.preprocess(
-            title = "",
-            originalContent = guard.inputText,
-            maxChars = MAX_INPUT_CHARS,
-        )
+        val inputText =
+            ArticleInputPreprocessor.preprocess(
+                title = "",
+                originalContent = guard.inputText,
+                maxChars = MAX_INPUT_CHARS,
+            )
         if (inputText.isBlank()) {
             log.warn("AI 입력 텍스트 없음, 기사 스킵 [id={}]", articleId)
             return
@@ -97,14 +98,16 @@ class SummarizeRssArticlesUseCase(
 
         val result = aiSummarizer.summarize(inputText, ContentType.NEWS)
 
-        val summarized = article.applySummary(
-            title = result.title.takeIf { it.isNotBlank() } ?: article.title,
-            summary = result.summary,
-            keywords = result.keywords,
-            category = result.category,
-            importanceScore = result.importanceScore,
-            sentiment = result.sentiment,
-        ).submitForReview()
+        val summarized =
+            article
+                .applySummary(
+                    title = result.title.takeIf { it.isNotBlank() } ?: article.title,
+                    summary = result.summary,
+                    keywords = result.keywords,
+                    category = result.category,
+                    importanceScore = result.importanceScore,
+                    sentiment = result.sentiment,
+                ).submitForReview()
 
         articleRepository.save(summarized)
 

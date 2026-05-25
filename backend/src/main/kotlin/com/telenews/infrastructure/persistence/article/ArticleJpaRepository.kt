@@ -3,8 +3,8 @@ package com.telenews.infrastructure.persistence.article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleStatus
 import com.telenews.domain.article.ContentType
-import com.telenews.domain.embedding.EmbeddingStatus
 import com.telenews.domain.channel.SourceType
+import com.telenews.domain.embedding.EmbeddingStatus
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -20,10 +20,15 @@ import java.time.Instant
  */
 @Repository
 interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
+    fun findAllByStatus(
+        status: ArticleStatus,
+        pageable: Pageable,
+    ): Page<ArticleEntity>
 
-    fun findAllByStatus(status: ArticleStatus, pageable: Pageable): Page<ArticleEntity>
-
-    fun findAllByStatusIn(statuses: List<ArticleStatus>, pageable: Pageable): Page<ArticleEntity>
+    fun findAllByStatusIn(
+        statuses: List<ArticleStatus>,
+        pageable: Pageable,
+    ): Page<ArticleEntity>
 
     fun findAllByCategoryAndStatus(
         category: ArticleCategory,
@@ -37,18 +42,23 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
         pageable: Pageable,
     ): Page<ArticleEntity>
 
-    fun findAllBySourceType(sourceType: SourceType, pageable: Pageable): Page<ArticleEntity>
+    fun findAllBySourceType(
+        sourceType: SourceType,
+        pageable: Pageable,
+    ): Page<ArticleEntity>
 
     fun findAllByStatus(status: ArticleStatus): List<ArticleEntity>
 
     fun findAllByStatusIn(statuses: List<ArticleStatus>): List<ArticleEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         WHERE a.status = :status AND a.sourceType = :sourceType
         ORDER BY a.createdAt ASC
         LIMIT :limit
-    """)
+    """,
+    )
     fun findByStatusAndSourceType(
         @Param("status") status: ArticleStatus,
         @Param("sourceType") sourceType: SourceType,
@@ -63,12 +73,17 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
 
     fun countByStatus(status: ArticleStatus): Long
 
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a 
         WHERE a.status = 'PUBLISHED' 
         AND (a.title LIKE %:keyword% OR a.summary LIKE %:keyword% OR a.keywords LIKE %:keyword%)
-    """)
-    fun searchByKeyword(@Param("keyword") keyword: String, pageable: Pageable): Page<ArticleEntity>
+    """,
+    )
+    fun searchByKeyword(
+        @Param("keyword") keyword: String,
+        pageable: Pageable,
+    ): Page<ArticleEntity>
 
     // 통합 콘텐츠 모델: contentType 기반 조회
     fun findAllByStatusInAndContentType(
@@ -90,12 +105,14 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
         pageable: Pageable,
     ): Page<ArticleEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a 
         WHERE a.status IN :statuses 
         AND a.contentType = :contentType
         AND (a.title LIKE %:keyword% OR a.summary LIKE %:keyword% OR a.keywords LIKE %:keyword%)
-    """)
+    """,
+    )
     fun searchByKeywordAndContentType(
         @Param("keyword") keyword: String,
         @Param("contentType") contentType: ContentType,
@@ -103,25 +120,35 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
         pageable: Pageable,
     ): Page<ArticleEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a 
         WHERE a.status IN :statuses 
         AND (a.title LIKE %:keyword% OR a.summary LIKE %:keyword% OR a.keywords LIKE %:keyword%)
-    """)
+    """,
+    )
     fun searchByKeywordAndStatuses(
         @Param("keyword") keyword: String,
         @Param("statuses") statuses: List<ArticleStatus>,
         pageable: Pageable,
     ): Page<ArticleEntity>
 
-    fun findAllByStatusAndContentType(status: ArticleStatus, contentType: ContentType, pageable: Pageable): Page<ArticleEntity>
+    fun findAllByStatusAndContentType(
+        status: ArticleStatus,
+        contentType: ContentType,
+        pageable: Pageable,
+    ): Page<ArticleEntity>
 
     fun countByContentType(contentType: ContentType): Long
 
-    fun countByStatusAndContentType(status: ArticleStatus, contentType: ContentType): Long
+    fun countByStatusAndContentType(
+        status: ArticleStatus,
+        contentType: ContentType,
+    ): Long
 
     // 종목 차트 × 뉴스 분석: 종목코드 + 날짜 기반 기사 조회
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         JOIN com.telenews.infrastructure.persistence.stock.StockTagEntity ast ON a.id = ast.articleId
         JOIN com.telenews.infrastructure.persistence.stock.StockEntity s ON ast.stockId = s.id
@@ -130,7 +157,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
         AND FUNCTION('DATE', a.publishedAt) = :date
         AND ast.relevance >= :minRelevance
         ORDER BY a.importanceScore DESC, a.publishedAt DESC
-    """)
+    """,
+    )
     fun findByStockCodeAndDate(
         @Param("stockCode") stockCode: String,
         @Param("date") date: java.time.LocalDate,
@@ -138,7 +166,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
         @Param("minRelevance") minRelevance: Double,
     ): List<ArticleEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         JOIN com.telenews.infrastructure.persistence.stock.StockTagEntity ast ON a.id = ast.articleId
         JOIN com.telenews.infrastructure.persistence.stock.StockEntity s ON ast.stockId = s.id
@@ -148,7 +177,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
         AND FUNCTION('DATE', a.publishedAt) = :date
         AND ast.relevance >= :minRelevance
         ORDER BY a.importanceScore DESC, a.publishedAt DESC
-    """)
+    """,
+    )
     fun findByStockCodeAndDateAndContentType(
         @Param("stockCode") stockCode: String,
         @Param("date") date: java.time.LocalDate,
@@ -158,27 +188,35 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
     ): List<ArticleEntity>
 
     // 자동 발행 대상 조회: SUMMARIZED 상태의 NEWS_OUTLET 기사
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         WHERE a.status = 'SUMMARIZED'
         AND a.sourceType = 'NEWS_OUTLET'
         AND a.contentType = 'NEWS'
         ORDER BY a.importanceScore DESC, a.createdAt ASC
         LIMIT :limit
-    """)
-    fun findSummarizedNewsOutletArticles(@Param("limit") limit: Int): List<ArticleEntity>
+    """,
+    )
+    fun findSummarizedNewsOutletArticles(
+        @Param("limit") limit: Int,
+    ): List<ArticleEntity>
 
     // 조회수 최댓값
     @Query("SELECT COALESCE(MAX(a.viewCount), 0) FROM ArticleEntity a WHERE a.status IN :statuses")
-    fun findMaxViewCount(@Param("statuses") statuses: List<ArticleStatus>): Int
+    fun findMaxViewCount(
+        @Param("statuses") statuses: List<ArticleStatus>,
+    ): Int
 
     // 인기 기사 Top N (조회수 기준)
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         WHERE a.status IN :statuses
         ORDER BY a.viewCount DESC, a.publishedAt DESC
         LIMIT :limit
-    """)
+    """,
+    )
     fun findTopByViewCount(
         @Param("statuses") statuses: List<ArticleStatus>,
         @Param("limit") limit: Int,
@@ -188,7 +226,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
     // PRD 20260518-content-make-stabilization-prd.md F2:
     //   - publishedAt 이 null(SUMMARIZED 직후) 인 기사를 createdAt 으로 fallback 매칭
     //   - 정렬도 동일한 표현으로 일관성 유지
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         WHERE a.status IN :statuses
         AND (:contentType IS NULL OR a.contentType = :contentType)
@@ -196,7 +235,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
         AND a.importanceScore >= :minImportanceScore
         AND COALESCE(a.publishedAt, a.createdAt) >= :cutoffAt
         ORDER BY a.importanceScore DESC, COALESCE(a.publishedAt, a.createdAt) DESC
-    """)
+    """,
+    )
     fun findForContentGeneration(
         @Param("contentType") contentType: ContentType?,
         @Param("category") category: ArticleCategory?,
@@ -212,14 +252,18 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
      * - embedding_status = PENDING
      * - status IN (SUMMARIZED, AUTO_PUBLISHED, REVIEW_PENDING) — 발행 후에도 임베딩 가능
      */
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         WHERE a.embeddingStatus = 'PENDING'
           AND a.status IN ('SUMMARIZED', 'AUTO_PUBLISHED', 'REVIEW_PENDING', 'PUBLISHED')
         ORDER BY a.createdAt ASC
         LIMIT :limit
-    """)
-    fun findPendingEmbeddingArticles(@Param("limit") limit: Int): List<ArticleEntity>
+    """,
+    )
+    fun findPendingEmbeddingArticles(
+        @Param("limit") limit: Int,
+    ): List<ArticleEntity>
 
     /**
      * 임베딩 완료/실패 상태 직접 업데이트
@@ -238,7 +282,10 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
     @Modifying
     @Transactional
     @Query("UPDATE ArticleEntity a SET a.clusterId = :clusterId WHERE a.id = :articleId")
-    fun updateClusterId(@Param("articleId") articleId: Long, @Param("clusterId") clusterId: Long?): Int
+    fun updateClusterId(
+        @Param("articleId") articleId: Long,
+        @Param("clusterId") clusterId: Long?,
+    ): Int
 
     /**
      * 클러스터링 대기 중인 기사 조회 (NEWS 전용)
@@ -257,7 +304,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
      * - **오래된 기사(7일 이상) 제외**: 클러스터링 윈도우(12h)보다 훨씬 오래된 기사는 묶을 같은 시점 이슈가
      *   없어 새 클러스터로 양산만 됨 → 클러스터링 대상에서 제외하고 cluster_id=NULL 그대로 둔다.
      */
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         WHERE a.embeddingStatus = 'COMPLETED'
           AND a.clusterId IS NULL
@@ -269,7 +317,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
           )
         ORDER BY a.createdAt DESC
         LIMIT :limit
-    """)
+    """,
+    )
     fun findUnclusteredArticles(
         @Param("limit") limit: Int,
         @Param("since") since: Instant,
@@ -278,7 +327,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
     /**
      * 공시 클러스터링 대상 (Area 3): NEWS 와 동일 조건이지만 contentType=DISCLOSURE.
      */
-    @Query("""
+    @Query(
+        """
         SELECT a FROM ArticleEntity a
         WHERE a.embeddingStatus = 'COMPLETED'
           AND a.clusterId IS NULL
@@ -290,7 +340,8 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
           )
         ORDER BY a.createdAt DESC
         LIMIT :limit
-    """)
+    """,
+    )
     fun findUnclusteredDisclosures(
         @Param("limit") limit: Int,
         @Param("since") since: Instant,
@@ -332,24 +383,30 @@ interface ArticleJpaRepository : JpaRepository<ArticleEntity, Long> {
     /**
      * 분류 대기 기사 — 임베딩 완료 + 분류 미수행 또는 OTHERS
      */
-    @Query("""
+    @Query(
+        """
         SELECT a.id FROM ArticleEntity a
         WHERE a.embeddingStatus = 'COMPLETED'
           AND (a.classifiedBy = 'NONE' OR a.category = com.telenews.domain.article.ArticleCategory.OTHERS)
           AND a.status IN ('SUMMARIZED', 'AUTO_PUBLISHED', 'REVIEW_PENDING', 'PUBLISHED')
         ORDER BY a.createdAt DESC
         LIMIT :limit
-    """)
-    fun findPendingHybridClassificationIds(@Param("limit") limit: Int): List<Long>
+    """,
+    )
+    fun findPendingHybridClassificationIds(
+        @Param("limit") limit: Int,
+    ): List<Long>
 
     /**
      * 전체 재분류 대상 — 임베딩 완료된 모든 기사 (시간 역순)
      */
-    @Query("""
+    @Query(
+        """
         SELECT a.id FROM ArticleEntity a
         WHERE a.embeddingStatus = 'COMPLETED'
           AND a.status IN ('SUMMARIZED', 'AUTO_PUBLISHED', 'REVIEW_PENDING', 'PUBLISHED', 'ON_HOLD')
         ORDER BY a.createdAt DESC
-    """)
+    """,
+    )
     fun findAllReclassifyTargetIds(): List<Long>
 }

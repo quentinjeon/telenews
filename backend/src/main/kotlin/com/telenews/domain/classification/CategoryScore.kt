@@ -28,10 +28,11 @@ data class CategoryScore(
             weights: AnchorWeights,
             rankPosition: Int,
         ): CategoryScore {
-            val total = keyword * weights.keyword +
-                embedding * weights.embedding +
-                source * weights.source +
-                ai * weights.ai
+            val total =
+                keyword * weights.keyword +
+                    embedding * weights.embedding +
+                    source * weights.source +
+                    ai * weights.ai
             return CategoryScore(
                 articleId = articleId,
                 category = category,
@@ -53,12 +54,13 @@ data class AnchorWeights(
     val ai: Double,
 ) {
     companion object {
-        fun fromAnchor(anchor: CategoryAnchor): AnchorWeights = AnchorWeights(
-            keyword = anchor.keywordWeight,
-            embedding = anchor.embeddingWeight,
-            source = anchor.sourceWeight,
-            ai = anchor.aiWeight,
-        )
+        fun fromAnchor(anchor: CategoryAnchor): AnchorWeights =
+            AnchorWeights(
+                keyword = anchor.keywordWeight,
+                embedding = anchor.embeddingWeight,
+                source = anchor.sourceWeight,
+                ai = anchor.aiWeight,
+            )
 
         val DEFAULT = AnchorWeights(0.45, 0.40, 0.10, 0.05)
     }
@@ -66,7 +68,13 @@ data class AnchorWeights(
 
 interface CategoryScoreRepository {
     fun saveAll(scores: List<CategoryScore>)
+
     fun deleteByArticleId(articleId: Long)
+
     fun findByArticleId(articleId: Long): List<CategoryScore>
-    fun findLowConfidenceArticles(threshold: Double, limit: Int): List<Long>
+
+    fun findLowConfidenceArticles(
+        threshold: Double,
+        limit: Int,
+    ): List<Long>
 }

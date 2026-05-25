@@ -9,7 +9,6 @@ import com.telenews.domain.content.OutputFormat
  * - refined_context를 받아 목적별 포맷의 최종 콘텐츠 생성
  */
 interface ContentGeneratorPort {
-
     /**
      * 정제된 인사이트를 목적 포맷으로 변환
      * @param refinedContext Layer 1 출력 (정제된 인사이트)

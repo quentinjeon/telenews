@@ -24,7 +24,6 @@ class AdminClassificationController(
     private val manageCategoryRuleUseCase: ManageCategoryRuleUseCase,
     private val classifyArticleUseCase: ClassifyArticleUseCase,
 ) {
-
     // ===== 규칙 CRUD =====
 
     @Operation(summary = "분류 규칙 목록 조회")
@@ -36,14 +35,18 @@ class AdminClassificationController(
 
     @Operation(summary = "분류 규칙 상세 조회")
     @GetMapping("/rules/{id}")
-    fun getRuleById(@PathVariable id: Long): ResponseEntity<ApiResponse<CategoryRuleResponse>> {
+    fun getRuleById(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<CategoryRuleResponse>> {
         val rule = manageCategoryRuleUseCase.getRuleById(id)
         return ResponseEntity.ok(ApiResponse.success(CategoryRuleResponse.from(rule)))
     }
 
     @Operation(summary = "테마별 분류 규칙 조회")
     @GetMapping("/rules/theme/{themeId}")
-    fun getRulesByTheme(@PathVariable themeId: Long): ResponseEntity<ApiResponse<List<CategoryRuleResponse>>> {
+    fun getRulesByTheme(
+        @PathVariable themeId: Long,
+    ): ResponseEntity<ApiResponse<List<CategoryRuleResponse>>> {
         val rules = manageCategoryRuleUseCase.getRulesByTheme(themeId)
         return ResponseEntity.ok(ApiResponse.success(rules.map { CategoryRuleResponse.from(it) }))
     }
@@ -55,7 +58,8 @@ class AdminClassificationController(
     ): ResponseEntity<ApiResponse<CategoryRuleResponse>> {
         val command = request.toCommand()
         val rule = manageCategoryRuleUseCase.createRule(command)
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
             .body(ApiResponse.success(CategoryRuleResponse.from(rule)))
     }
 
@@ -72,14 +76,18 @@ class AdminClassificationController(
 
     @Operation(summary = "분류 규칙 삭제")
     @DeleteMapping("/rules/{id}")
-    fun deleteRule(@PathVariable id: Long): ResponseEntity<Void> {
+    fun deleteRule(
+        @PathVariable id: Long,
+    ): ResponseEntity<Void> {
         manageCategoryRuleUseCase.deleteRule(id)
         return ResponseEntity.noContent().build()
     }
 
     @Operation(summary = "분류 규칙 활성/비활성 토글")
     @PatchMapping("/rules/{id}/toggle")
-    fun toggleRule(@PathVariable id: Long): ResponseEntity<ApiResponse<CategoryRuleResponse>> {
+    fun toggleRule(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<CategoryRuleResponse>> {
         val rule = manageCategoryRuleUseCase.toggleRule(id)
         return ResponseEntity.ok(ApiResponse.success(CategoryRuleResponse.from(rule)))
     }
@@ -102,7 +110,9 @@ class AdminClassificationController(
 
     @Operation(summary = "단일 기사 분류")
     @PostMapping("/classify/{articleId}")
-    fun classifyArticle(@PathVariable articleId: Long): ResponseEntity<ApiResponse<List<ArticleThemeResponse>>> {
+    fun classifyArticle(
+        @PathVariable articleId: Long,
+    ): ResponseEntity<ApiResponse<List<ArticleThemeResponse>>> {
         val themes = classifyArticleUseCase.classifyArticle(articleId)
         return ResponseEntity.ok(ApiResponse.success(themes.map { ArticleThemeResponse.from(it) }))
     }
@@ -133,22 +143,23 @@ data class CreateRuleRequest(
     val aiModel: String? = null,
     val aiThreshold: Double? = null,
 ) {
-    fun toCommand(): CreateRuleCommand = CreateRuleCommand(
-        name = name,
-        description = description,
-        ruleType = RuleType.fromString(ruleType),
-        themeId = themeId,
-        priority = priority,
-        isActive = isActive,
-        keywords = keywords,
-        matchField = matchField?.let { MatchField.valueOf(it) },
-        matchMode = matchMode?.let { MatchMode.valueOf(it) },
-        caseSensitive = caseSensitive,
-        sourceIds = sourceIds,
-        aiPrompt = aiPrompt,
-        aiModel = aiModel,
-        aiThreshold = aiThreshold,
-    )
+    fun toCommand(): CreateRuleCommand =
+        CreateRuleCommand(
+            name = name,
+            description = description,
+            ruleType = RuleType.fromString(ruleType),
+            themeId = themeId,
+            priority = priority,
+            isActive = isActive,
+            keywords = keywords,
+            matchField = matchField?.let { MatchField.valueOf(it) },
+            matchMode = matchMode?.let { MatchMode.valueOf(it) },
+            caseSensitive = caseSensitive,
+            sourceIds = sourceIds,
+            aiPrompt = aiPrompt,
+            aiModel = aiModel,
+            aiThreshold = aiThreshold,
+        )
 }
 
 data class UpdateRuleRequest(
@@ -165,20 +176,21 @@ data class UpdateRuleRequest(
     val aiModel: String? = null,
     val aiThreshold: Double? = null,
 ) {
-    fun toCommand(): UpdateRuleCommand = UpdateRuleCommand(
-        name = name,
-        description = description,
-        themeId = themeId,
-        priority = priority,
-        keywords = keywords,
-        matchField = matchField?.let { MatchField.valueOf(it) },
-        matchMode = matchMode?.let { MatchMode.valueOf(it) },
-        caseSensitive = caseSensitive,
-        sourceIds = sourceIds,
-        aiPrompt = aiPrompt,
-        aiModel = aiModel,
-        aiThreshold = aiThreshold,
-    )
+    fun toCommand(): UpdateRuleCommand =
+        UpdateRuleCommand(
+            name = name,
+            description = description,
+            themeId = themeId,
+            priority = priority,
+            keywords = keywords,
+            matchField = matchField?.let { MatchField.valueOf(it) },
+            matchMode = matchMode?.let { MatchMode.valueOf(it) },
+            caseSensitive = caseSensitive,
+            sourceIds = sourceIds,
+            aiPrompt = aiPrompt,
+            aiModel = aiModel,
+            aiThreshold = aiThreshold,
+        )
 }
 
 data class CategoryRuleResponse(
@@ -195,19 +207,20 @@ data class CategoryRuleResponse(
     val updatedAt: String,
 ) {
     companion object {
-        fun from(rule: CategoryRule): CategoryRuleResponse = CategoryRuleResponse(
-            id = rule.id!!,
-            name = rule.name,
-            description = rule.description,
-            ruleType = rule.ruleType.name,
-            themeId = rule.themeId,
-            priority = rule.priority,
-            isActive = rule.isActive,
-            config = RuleConfigResponse.from(rule.config),
-            matchCount = rule.matchCount,
-            createdAt = rule.createdAt.toString(),
-            updatedAt = rule.updatedAt.toString(),
-        )
+        fun from(rule: CategoryRule): CategoryRuleResponse =
+            CategoryRuleResponse(
+                id = rule.id!!,
+                name = rule.name,
+                description = rule.description,
+                ruleType = rule.ruleType.name,
+                themeId = rule.themeId,
+                priority = rule.priority,
+                isActive = rule.isActive,
+                config = RuleConfigResponse.from(rule.config),
+                matchCount = rule.matchCount,
+                createdAt = rule.createdAt.toString(),
+                updatedAt = rule.updatedAt.toString(),
+            )
     }
 }
 
@@ -225,22 +238,26 @@ data class RuleConfigResponse(
     val aiThreshold: Double? = null,
 ) {
     companion object {
-        fun from(config: RuleConfig): RuleConfigResponse = when (config) {
-            is RuleConfig.KeywordConfig -> RuleConfigResponse(
-                keywords = config.keywords,
-                matchField = config.matchField.name,
-                matchMode = config.matchMode.name,
-                caseSensitive = config.caseSensitive,
-            )
-            is RuleConfig.SourceBasedConfig -> RuleConfigResponse(
-                sourceIds = config.sourceIds,
-            )
-            is RuleConfig.AiPromptConfig -> RuleConfigResponse(
-                aiPrompt = config.prompt,
-                aiModel = config.model,
-                aiThreshold = config.threshold,
-            )
-        }
+        fun from(config: RuleConfig): RuleConfigResponse =
+            when (config) {
+                is RuleConfig.KeywordConfig ->
+                    RuleConfigResponse(
+                        keywords = config.keywords,
+                        matchField = config.matchField.name,
+                        matchMode = config.matchMode.name,
+                        caseSensitive = config.caseSensitive,
+                    )
+                is RuleConfig.SourceBasedConfig ->
+                    RuleConfigResponse(
+                        sourceIds = config.sourceIds,
+                    )
+                is RuleConfig.AiPromptConfig ->
+                    RuleConfigResponse(
+                        aiPrompt = config.prompt,
+                        aiModel = config.model,
+                        aiThreshold = config.threshold,
+                    )
+            }
     }
 }
 
@@ -254,14 +271,15 @@ data class ArticleThemeResponse(
     val createdAt: String,
 ) {
     companion object {
-        fun from(at: ArticleTheme): ArticleThemeResponse = ArticleThemeResponse(
-            id = at.id!!,
-            articleId = at.articleId,
-            themeId = at.themeId,
-            taggedBy = at.taggedBy.name,
-            confidence = at.confidence,
-            ruleId = at.ruleId,
-            createdAt = at.createdAt.toString(),
-        )
+        fun from(at: ArticleTheme): ArticleThemeResponse =
+            ArticleThemeResponse(
+                id = at.id!!,
+                articleId = at.articleId,
+                themeId = at.themeId,
+                taggedBy = at.taggedBy.name,
+                confidence = at.confidence,
+                ruleId = at.ruleId,
+                createdAt = at.createdAt.toString(),
+            )
     }
 }

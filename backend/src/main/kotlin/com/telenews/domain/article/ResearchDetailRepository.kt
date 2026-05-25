@@ -7,6 +7,8 @@ package com.telenews.domain.article
  */
 interface ResearchDetailRepository {
     fun findByArticleId(articleId: Long): ResearchDetail?
+
     fun save(detail: ResearchDetail): ResearchDetail
+
     fun deleteByArticleId(articleId: Long)
 }

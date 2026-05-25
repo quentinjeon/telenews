@@ -20,27 +20,31 @@ data class User(
 ) {
     fun isAdmin(): Boolean = role == UserRole.ADMIN
 
-    fun updateLastLogin(): User = copy(
-        lastLoginAt = Instant.now(),
-        updatedAt = Instant.now(),
-    )
+    fun updateLastLogin(): User =
+        copy(
+            lastLoginAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
 
-    fun deactivate(): User = copy(
-        isActive = false,
-        updatedAt = Instant.now(),
-    )
+    fun deactivate(): User =
+        copy(
+            isActive = false,
+            updatedAt = Instant.now(),
+        )
 
-    fun activate(): User = copy(
-        isActive = true,
-        updatedAt = Instant.now(),
-    )
+    fun activate(): User =
+        copy(
+            isActive = true,
+            updatedAt = Instant.now(),
+        )
 }
 
 enum class UserRole {
-    USER, ADMIN;
+    USER,
+    ADMIN,
+    ;
 
     companion object {
-        fun fromString(value: String): UserRole =
-            entries.find { it.name == value.uppercase() } ?: USER
+        fun fromString(value: String): UserRole = entries.find { it.name == value.uppercase() } ?: USER
     }
 }

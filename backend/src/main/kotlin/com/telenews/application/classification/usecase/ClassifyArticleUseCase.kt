@@ -36,8 +36,9 @@ class ClassifyArticleUseCase(
      */
     @Transactional
     fun classifyArticle(articleId: Long): List<ArticleTheme> {
-        val article = articleRepository.findById(articleId)
-            ?: throw DomainException.ArticleNotFound(articleId)
+        val article =
+            articleRepository.findById(articleId)
+                ?: throw DomainException.ArticleNotFound(articleId)
 
         val rules = categoryRuleRepository.findAllActiveOrderByPriority()
         if (rules.isEmpty()) {
@@ -58,11 +59,12 @@ class ClassifyArticleUseCase(
                 if (rule.themeId in matchedThemes) continue
                 if (articleThemeRepository.existsByArticleIdAndThemeId(articleId, rule.themeId)) continue
 
-                val articleTheme = ArticleTheme.createFromRule(
-                    articleId = articleId,
-                    themeId = rule.themeId,
-                    ruleId = rule.id!!,
-                )
+                val articleTheme =
+                    ArticleTheme.createFromRule(
+                        articleId = articleId,
+                        themeId = rule.themeId,
+                        ruleId = rule.id!!,
+                    )
                 results.add(articleThemeRepository.save(articleTheme))
                 matchedThemes.add(rule.themeId)
 
@@ -114,7 +116,7 @@ class ClassifyArticleUseCase(
         val byTheme = mutableMapOf<String, Int>()
 
         // 테마 캐시 (이름 + slug)
-        val themeCache = mutableMapOf<Long, Pair<String, String>>()  // themeId → (name, slug)
+        val themeCache = mutableMapOf<Long, Pair<String, String>>() // themeId → (name, slug)
 
         for (article in drafts) {
             val articleId = article.id ?: continue
@@ -131,11 +133,12 @@ class ClassifyArticleUseCase(
                     if (rule.themeId in matchedThemes) continue
                     if (articleThemeRepository.existsByArticleIdAndThemeId(articleId, rule.themeId)) continue
 
-                    val articleTheme = ArticleTheme.createFromRule(
-                        articleId = articleId,
-                        themeId = rule.themeId,
-                        ruleId = rule.id!!,
-                    )
+                    val articleTheme =
+                        ArticleTheme.createFromRule(
+                            articleId = articleId,
+                            themeId = rule.themeId,
+                            ruleId = rule.id!!,
+                        )
                     articleThemeRepository.save(articleTheme)
                     matchedThemes.add(rule.themeId)
 
@@ -148,10 +151,11 @@ class ClassifyArticleUseCase(
                     categoryRuleRepository.save(rule.incrementMatchCount())
 
                     // 테마 이름 조회 (캐시)
-                    val (themeName, _) = themeCache.getOrPut(rule.themeId) {
-                        val theme = themeRepository.findById(rule.themeId)
-                        (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
-                    }
+                    val (themeName, _) =
+                        themeCache.getOrPut(rule.themeId) {
+                            val theme = themeRepository.findById(rule.themeId)
+                            (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
+                        }
                     byTheme[themeName] = (byTheme[themeName] ?: 0) + 1
                     matched = true
                 }
@@ -159,10 +163,11 @@ class ClassifyArticleUseCase(
 
             // 최고 우선순위 매칭 테마 → Article.category 업데이트
             if (primaryThemeId != null) {
-                val (_, themeSlug) = themeCache.getOrPut(primaryThemeId) {
-                    val theme = themeRepository.findById(primaryThemeId)
-                    (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
-                }
+                val (_, themeSlug) =
+                    themeCache.getOrPut(primaryThemeId) {
+                        val theme = themeRepository.findById(primaryThemeId)
+                        (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
+                    }
                 val newCategory = ArticleCategory.fromThemeSlug(themeSlug)
                 if (newCategory != article.category) {
                     articleRepository.save(article.updateCategory(newCategory))
@@ -196,11 +201,15 @@ class ClassifyArticleUseCase(
             return ClassificationResult(0, 0, 0, emptyMap())
         }
 
-        val targetStatuses = listOf(
-            ArticleStatus.DRAFT, ArticleStatus.SUMMARIZED,
-            ArticleStatus.REVIEW_PENDING, ArticleStatus.IN_REVIEW,
-            ArticleStatus.PUBLISHED, ArticleStatus.ON_HOLD,
-        )
+        val targetStatuses =
+            listOf(
+                ArticleStatus.DRAFT,
+                ArticleStatus.SUMMARIZED,
+                ArticleStatus.REVIEW_PENDING,
+                ArticleStatus.IN_REVIEW,
+                ArticleStatus.PUBLISHED,
+                ArticleStatus.ON_HOLD,
+            )
         val allArticles = articleRepository.findAllByStatusIn(targetStatuses)
         log.info("===== 전체 재분류 시작: ${allArticles.size}개 기사, ${rules.size}개 규칙 =====")
 
@@ -222,11 +231,12 @@ class ClassifyArticleUseCase(
                     if (rule.themeId in matchedThemes) continue
                     if (articleThemeRepository.existsByArticleIdAndThemeId(articleId, rule.themeId)) continue
 
-                    val articleTheme = ArticleTheme.createFromRule(
-                        articleId = articleId,
-                        themeId = rule.themeId,
-                        ruleId = rule.id!!,
-                    )
+                    val articleTheme =
+                        ArticleTheme.createFromRule(
+                            articleId = articleId,
+                            themeId = rule.themeId,
+                            ruleId = rule.id!!,
+                        )
                     articleThemeRepository.save(articleTheme)
                     matchedThemes.add(rule.themeId)
 
@@ -236,10 +246,11 @@ class ClassifyArticleUseCase(
 
                     categoryRuleRepository.save(rule.incrementMatchCount())
 
-                    val (themeName, _) = themeCache.getOrPut(rule.themeId) {
-                        val theme = themeRepository.findById(rule.themeId)
-                        (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
-                    }
+                    val (themeName, _) =
+                        themeCache.getOrPut(rule.themeId) {
+                            val theme = themeRepository.findById(rule.themeId)
+                            (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
+                        }
                     byTheme[themeName] = (byTheme[themeName] ?: 0) + 1
                     matched = true
                 }
@@ -247,10 +258,11 @@ class ClassifyArticleUseCase(
 
             // 최고 우선순위 매칭 테마 → Article.category 업데이트
             if (primaryThemeId != null) {
-                val (_, themeSlug) = themeCache.getOrPut(primaryThemeId) {
-                    val theme = themeRepository.findById(primaryThemeId)
-                    (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
-                }
+                val (_, themeSlug) =
+                    themeCache.getOrPut(primaryThemeId) {
+                        val theme = themeRepository.findById(primaryThemeId)
+                        (theme?.name ?: "알 수 없음") to (theme?.slug ?: "")
+                    }
                 val newCategory = ArticleCategory.fromThemeSlug(themeSlug)
                 if (newCategory != article.category) {
                     articleRepository.save(article.updateCategory(newCategory))
@@ -282,25 +294,27 @@ class ClassifyArticleUseCase(
         val activeRules = allRules.filter { it.isActive }
         val themes = themeRepository.findAllActive()
 
-        val byTheme = themes.map { theme ->
-            val ruleCount = allRules.count { it.themeId == theme.id }
-            val classifiedCount = articleThemeRepository.countByThemeId(theme.id!!)
-            ThemeClassificationStat(
-                themeId = theme.id,
-                themeName = theme.name,
-                ruleCount = ruleCount,
-                classifiedCount = classifiedCount,
-            )
-        }
+        val byTheme =
+            themes.map { theme ->
+                val ruleCount = allRules.count { it.themeId == theme.id }
+                val classifiedCount = articleThemeRepository.countByThemeId(theme.id!!)
+                ThemeClassificationStat(
+                    themeId = theme.id,
+                    themeName = theme.name,
+                    ruleCount = ruleCount,
+                    classifiedCount = classifiedCount,
+                )
+            }
 
         // 유니크 분류 기사 수 (COUNT DISTINCT article_id)
         val totalClassified = articleThemeRepository.countDistinctArticleIds()
         // 전체 매핑 수 (1:N 중복 포함 — byTheme 합산)
         val totalMappings = byTheme.sumOf { it.classifiedCount }
 
-        val totalArticles = articleRepository.countByStatus(ArticleStatus.DRAFT) +
-            articleRepository.countByStatus(ArticleStatus.SUMMARIZED) +
-            articleRepository.countByStatus(ArticleStatus.PUBLISHED)
+        val totalArticles =
+            articleRepository.countByStatus(ArticleStatus.DRAFT) +
+                articleRepository.countByStatus(ArticleStatus.SUMMARIZED) +
+                articleRepository.countByStatus(ArticleStatus.PUBLISHED)
 
         return ClassificationStats(
             totalRules = allRules.size,

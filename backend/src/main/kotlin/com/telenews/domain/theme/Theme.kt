@@ -30,15 +30,16 @@ data class Theme(
         color: String? = null,
         icon: String? = null,
         displayOrder: Int? = null,
-    ): Theme = copy(
-        name = name ?: this.name,
-        slug = slug ?: this.slug,
-        description = description ?: this.description,
-        color = color ?: this.color,
-        icon = icon ?: this.icon,
-        displayOrder = displayOrder ?: this.displayOrder,
-        updatedAt = Instant.now(),
-    )
+    ): Theme =
+        copy(
+            name = name ?: this.name,
+            slug = slug ?: this.slug,
+            description = description ?: this.description,
+            color = color ?: this.color,
+            icon = icon ?: this.icon,
+            displayOrder = displayOrder ?: this.displayOrder,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 테마 활성화
@@ -61,13 +62,14 @@ data class Theme(
             color: String = "#6B7280",
             icon: String? = null,
             displayOrder: Int = 0,
-        ): Theme = Theme(
-            name = name,
-            slug = slug.lowercase().replace(Regex("[^a-z0-9-]"), "-"),
-            description = description,
-            color = color,
-            icon = icon,
-            displayOrder = displayOrder,
-        )
+        ): Theme =
+            Theme(
+                name = name,
+                slug = slug.lowercase().replace(Regex("[^a-z0-9-]"), "-"),
+                description = description,
+                color = color,
+                icon = icon,
+                displayOrder = displayOrder,
+            )
     }
 }

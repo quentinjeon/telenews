@@ -5,10 +5,16 @@ package com.telenews.domain.cluster
  */
 interface ClusterMemberRepository {
     fun findByClusterId(clusterId: Long): List<ClusterMember>
+
     fun findByArticleId(articleId: Long): ClusterMember?
+
     fun save(member: ClusterMember): ClusterMember
+
     fun saveAll(members: List<ClusterMember>): List<ClusterMember>
+
     fun deleteByClusterId(clusterId: Long)
+
     fun deleteByArticleId(articleId: Long)
+
     fun countByClusterId(clusterId: Long): Long
 }

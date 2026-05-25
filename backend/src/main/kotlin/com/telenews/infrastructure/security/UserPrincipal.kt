@@ -15,9 +15,7 @@ data class UserPrincipal(
     private val _username: String,
     val role: String,
 ) : UserDetails {
-
-    override fun getAuthorities(): Collection<GrantedAuthority> =
-        listOf(SimpleGrantedAuthority("ROLE_$role"))
+    override fun getAuthorities(): Collection<GrantedAuthority> = listOf(SimpleGrantedAuthority("ROLE_$role"))
 
     override fun getPassword(): String = ""
 

@@ -28,23 +28,28 @@ class ExcludeStaleUnclusteredArticlesUseCase(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    data class Result(val excluded: Int)
+    data class Result(
+        val excluded: Int,
+    )
 
     @Transactional
     fun execute(): Result {
         val cutoff = Instant.now().minusSeconds(candidateWindowHours * 3600)
         var totalExcluded = 0
         repeat(maxBatchesPerRun) { batch ->
-            val updated = articleJpaRepository.markStaleUnclusteredAsSkipped(
-                cutoff = cutoff,
-                status = EmbeddingStatus.SKIPPED.name,
-                limit = batchSize,
-            )
+            val updated =
+                articleJpaRepository.markStaleUnclusteredAsSkipped(
+                    cutoff = cutoff,
+                    status = EmbeddingStatus.SKIPPED.name,
+                    limit = batchSize,
+                )
             if (updated == 0) return@repeat
             totalExcluded += updated
             log.info(
                 "오래된 미클러스터 기사 SKIPPED 처리: batch={}, updated={}, cutoff={}",
-                batch + 1, updated, cutoff,
+                batch + 1,
+                updated,
+                cutoff,
             )
         }
         if (totalExcluded > 0) {

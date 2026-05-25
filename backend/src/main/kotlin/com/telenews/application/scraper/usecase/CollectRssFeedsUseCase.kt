@@ -1,17 +1,16 @@
 package com.telenews.application.scraper.usecase
 
+import com.telenews.application.scraper.service.CopyrightMarkerDetector
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
+import com.telenews.domain.article.ArticleCopyrightAudit
+import com.telenews.domain.article.ArticleCopyrightAuditRepository
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ContentSource
 import com.telenews.domain.channel.Channel
 import com.telenews.domain.channel.ChannelLicensePolicy
 import com.telenews.domain.channel.ChannelRepository
-import com.telenews.domain.channel.LicenseTier
 import com.telenews.domain.channel.SourceType
-import com.telenews.application.scraper.service.CopyrightMarkerDetector
-import com.telenews.domain.article.ArticleCopyrightAudit
-import com.telenews.domain.article.ArticleCopyrightAuditRepository
 import com.telenews.domain.classification.ArticleTheme
 import com.telenews.domain.classification.ArticleThemeRepository
 import com.telenews.domain.classification.CategoryRuleRepository
@@ -45,17 +44,17 @@ class CollectRssFeedsUseCase(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val httpClient: HttpClient = HttpClient.newBuilder()
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .connectTimeout(Duration.ofSeconds(30))
-        .build()
+    private val httpClient: HttpClient =
+        HttpClient
+            .newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(30))
+            .build()
 
     /**
      * 활성 RSS 소스 중 수집 주기가 지난 것들에서 기사 수집
      */
-    fun collectFromAllActiveSources(): CollectionResult {
-        return collectFromAllActiveSourcesWithProgress(null, forceCollect = false)
-    }
+    fun collectFromAllActiveSources(): CollectionResult = collectFromAllActiveSourcesWithProgress(null, forceCollect = false)
 
     /**
      * 활성 RSS 소스 중 수집 주기가 지난 것들에서 기사 수집 (진행 상황 콜백 포함)
@@ -70,13 +69,16 @@ class CollectRssFeedsUseCase(
         onProgress: ((RssCollectionProgress) -> Unit)?,
         forceCollect: Boolean = false,
     ): CollectionResult {
-        val allActiveSources = channelRepository.findActiveBySourceType(SourceType.NEWS_OUTLET)
-            .filter { it.licensePolicy.allowsCollection() }
-        val rssSources = if (forceCollect) {
-            allActiveSources
-        } else {
-            allActiveSources.filter { it.needsScraping() }
-        }
+        val allActiveSources =
+            channelRepository
+                .findActiveBySourceType(SourceType.NEWS_OUTLET)
+                .filter { it.licensePolicy.allowsCollection() }
+        val rssSources =
+            if (forceCollect) {
+                allActiveSources
+            } else {
+                allActiveSources.filter { it.needsScraping() }
+            }
 
         if (forceCollect) {
             log.info("강제 수집 모드: needsScraping() 필터 무시, 전체 활성 소스 ${rssSources.size}개 대상")
@@ -180,12 +182,14 @@ class CollectRssFeedsUseCase(
             return SourceCollectionResult(0, 0)
         }
 
-        val request = HttpRequest.newBuilder()
-            .uri(URI.create(rssUrl))
-            .header("User-Agent", "TeleNews RSS Collector/1.0")
-            .timeout(Duration.ofSeconds(30))
-            .GET()
-            .build()
+        val request =
+            HttpRequest
+                .newBuilder()
+                .uri(URI.create(rssUrl))
+                .header("User-Agent", "TeleNews RSS Collector/1.0")
+                .timeout(Duration.ofSeconds(30))
+                .GET()
+                .build()
 
         val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
 
@@ -241,24 +245,26 @@ class CollectRssFeedsUseCase(
             // 정책이 본문 저장을 허용하지 않으면 웹 스크래핑 자체를 스킵하여
             // 불필요한 트래픽·법적 리스크를 줄인다.
             val rssDescription = item.description ?: ""
-            val (fullContent, contentSource) = if (policy.storesFullContent()) {
-                resolveFullContent(item = item, rssDescription = rssDescription)
-            } else {
-                null to ContentSource.RSS_FEED
-            }
+            val (fullContent, contentSource) =
+                if (policy.storesFullContent()) {
+                    resolveFullContent(item = item, rssDescription = rssDescription)
+                } else {
+                    null to ContentSource.RSS_FEED
+                }
 
             // DB 저장은 트랜잭션 내에서 처리
-            val saveResult = saveArticleIfNew(
-                channelId = source.id!!,
-                title = item.title,
-                link = item.link,
-                rssDescription = rssDescription,
-                fullContent = fullContent,
-                contentSource = contentSource,
-                author = item.author,
-                thumbnailUrl = item.thumbnailUrl,
-                policy = policy,
-            )
+            val saveResult =
+                saveArticleIfNew(
+                    channelId = source.id!!,
+                    title = item.title,
+                    link = item.link,
+                    rssDescription = rssDescription,
+                    fullContent = fullContent,
+                    contentSource = contentSource,
+                    author = item.author,
+                    thumbnailUrl = item.thumbnailUrl,
+                    policy = policy,
+                )
             if (saveResult) collected++ else skipped++
         }
 
@@ -289,36 +295,39 @@ class CollectRssFeedsUseCase(
         }
 
         // 본문/이미지 내 저작권 마커 감지 → 정책 강등(downgrade) — Defense in Depth
-        val effectivePolicy = CopyrightMarkerDetector.downgradeIfNeeded(
-            policy = policy,
-            content = fullContent ?: rssDescription,
-        )
+        val effectivePolicy =
+            CopyrightMarkerDetector.downgradeIfNeeded(
+                policy = policy,
+                content = fullContent ?: rssDescription,
+            )
 
-        val article = Article.createFromRss(
-            channelId = channelId,
-            title = title,
-            rssDescription = rssDescription.ifBlank { title },
-            fullContent = fullContent,
-            contentSource = contentSource,
-            originalUrl = link,
-            author = author,
-            thumbnailUrl = thumbnailUrl,
-            policy = effectivePolicy,
-        )
+        val article =
+            Article.createFromRss(
+                channelId = channelId,
+                title = title,
+                rssDescription = rssDescription.ifBlank { title },
+                fullContent = fullContent,
+                contentSource = contentSource,
+                originalUrl = link,
+                author = author,
+                thumbnailUrl = thumbnailUrl,
+                policy = effectivePolicy,
+            )
 
         val saved = articleRepository.save(article)
         classifyArticleByRules(saved)
 
         // 감사 로그 기록
         saved.id?.let { articleId ->
-            val audit = ArticleCopyrightAudit.fromPolicy(
-                articleId = articleId,
-                channelId = channelId,
-                originalPolicy = policy,
-                effectivePolicy = effectivePolicy,
-                hadFullContent = !fullContent.isNullOrBlank(),
-                hadThumbnail = !thumbnailUrl.isNullOrBlank(),
-            )
+            val audit =
+                ArticleCopyrightAudit.fromPolicy(
+                    articleId = articleId,
+                    channelId = channelId,
+                    originalPolicy = policy,
+                    effectivePolicy = effectivePolicy,
+                    hadFullContent = !fullContent.isNullOrBlank(),
+                    hadThumbnail = !thumbnailUrl.isNullOrBlank(),
+                )
             try {
                 copyrightAuditRepository.save(audit)
             } catch (e: Exception) {
@@ -356,14 +365,15 @@ class CollectRssFeedsUseCase(
 
     private fun parseAtomEntry(node: org.w3c.dom.Node): RssItem? {
         if (node !is org.w3c.dom.Element) return null
-        val link = node.getElementsByTagName("link").let { links ->
-            if (links.length > 0) {
-                val linkEl = links.item(0) as? org.w3c.dom.Element
-                linkEl?.getAttribute("href")?.takeIf { it.isNotBlank() }
-            } else {
-                null
+        val link =
+            node.getElementsByTagName("link").let { links ->
+                if (links.length > 0) {
+                    val linkEl = links.item(0) as? org.w3c.dom.Element
+                    linkEl?.getAttribute("href")?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
             }
-        }
         val atomContent = getChildText(node, "content")
         val atomSummary = getChildText(node, "summary")
         val htmlForThumbnail = atomContent ?: atomSummary
@@ -527,7 +537,11 @@ class CollectRssFeedsUseCase(
     private fun extractFirstImageFromHtml(html: String?): String? {
         if (html.isNullOrBlank()) return null
         val imgPattern = Regex("""<img[^>]+src\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-        return imgPattern.find(html)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+        return imgPattern
+            .find(html)
+            ?.groupValues
+            ?.get(1)
+            ?.takeIf { it.isNotBlank() }
     }
 
     /**
@@ -536,8 +550,8 @@ class CollectRssFeedsUseCase(
      * - HTML 엔티티 디코딩 (&amp; → &, &nbsp; → 공백 등)
      * - 연속 빈 줄 정리
      */
-    private fun stripHtmlToText(html: String): String {
-        return html
+    private fun stripHtmlToText(html: String): String =
+        html
             // 블록 태그 닫힘 → 줄바꿈
             .replace(Regex("</p>\\s*<p[^>]*>", RegexOption.IGNORE_CASE), "\n\n")
             .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
@@ -564,9 +578,9 @@ class CollectRssFeedsUseCase(
             // 연속 빈 줄 정리 (3개 이상 → 2개)
             .replace(Regex("\\n{3,}"), "\n\n")
             // 각 줄 앞뒤 공백 제거
-            .lines().joinToString("\n") { it.trim() }
+            .lines()
+            .joinToString("\n") { it.trim() }
             .trim()
-    }
 
     // ──────────────────────────────────────────────────────────
     //  기사 본문 추출 (실제 기사 URL → HTML → 텍스트)
@@ -581,12 +595,14 @@ class CollectRssFeedsUseCase(
      * @return 추출된 본문 텍스트 (100자 미만이면 null)
      */
     private fun extractArticleContent(url: String): String? {
-        val doc = Jsoup.connect(url)
-            .userAgent("Mozilla/5.0 (compatible; TeleNews Bot/1.0)")
-            .timeout(SCRAPE_TIMEOUT_MS)
-            .followRedirects(true)
-            .maxBodySize(MAX_BODY_SIZE)
-            .get()
+        val doc =
+            Jsoup
+                .connect(url)
+                .userAgent("Mozilla/5.0 (compatible; TeleNews Bot/1.0)")
+                .timeout(SCRAPE_TIMEOUT_MS)
+                .followRedirects(true)
+                .maxBodySize(MAX_BODY_SIZE)
+                .get()
 
         // 불필요 요소 제거
         doc.select(NOISE_SELECTORS).remove()
@@ -603,9 +619,11 @@ class CollectRssFeedsUseCase(
         }
 
         // 4순위: 가장 긴 <p> 태그 집합 (본문 후보)
-        val paragraphs = doc.select("p")
-            .filter { it.text().length > 30 }
-            .joinToString("\n\n") { it.text() }
+        val paragraphs =
+            doc
+                .select("p")
+                .filter { it.text().length > 30 }
+                .joinToString("\n\n") { it.text() }
 
         return if (paragraphs.length >= MIN_EXTRACTED_LENGTH) paragraphs.trim() else null
     }
@@ -621,10 +639,17 @@ class CollectRssFeedsUseCase(
 
     // ──────────────────────────────────────────────────────────
 
-    private fun getChildText(node: org.w3c.dom.Element, tagName: String): String? {
+    private fun getChildText(
+        node: org.w3c.dom.Element,
+        tagName: String,
+    ): String? {
         val elements = node.getElementsByTagName(tagName)
         if (elements.length > 0) {
-            return elements.item(0)?.textContent?.trim()?.takeIf { it.isNotBlank() }
+            return elements
+                .item(0)
+                ?.textContent
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
         }
         return null
     }
@@ -640,18 +665,19 @@ class CollectRssFeedsUseCase(
 
             val articleId = article.id ?: return
             val matchedThemes = mutableSetOf<Long>()
-            var primaryThemeId: Long? = null  // 최고 우선순위 매칭 테마
+            var primaryThemeId: Long? = null // 최고 우선순위 매칭 테마
 
             for (rule in rules) {
                 if (rule.matches(article.title, article.originalContent, article.channelId)) {
                     if (rule.themeId in matchedThemes) continue
                     if (articleThemeRepository.existsByArticleIdAndThemeId(articleId, rule.themeId)) continue
 
-                    val articleTheme = ArticleTheme.createFromRule(
-                        articleId = articleId,
-                        themeId = rule.themeId,
-                        ruleId = rule.id!!,
-                    )
+                    val articleTheme =
+                        ArticleTheme.createFromRule(
+                            articleId = articleId,
+                            themeId = rule.themeId,
+                            ruleId = rule.id!!,
+                        )
                     articleThemeRepository.save(articleTheme)
                     matchedThemes.add(rule.themeId)
 
@@ -724,16 +750,65 @@ class CollectRssFeedsUseCase(
         // <table>, <thead>, <tbody>, <tr>, <td>, <th>,
         // <ul>, <ol>, <li>, <dl>, <dt>, <dd>,
         // <strong>, <em>, <b>, <i>, <u>, <small>, <sup>, <sub>, <s>, <del>, <ins>
-        val htmlBlockTags = listOf(
-            "div", "span", "form", "section", "article", "aside", "nav",
-            "header", "footer", "main", "figure", "figcaption",
-            "button", "label", "fieldset", "legend", "select", "option", "optgroup", "textarea",
-            "table", "thead", "tbody", "tfoot", "tr", "td", "th", "caption", "colgroup", "col",
-            "ul", "ol", "li", "dl", "dt", "dd",
-            "strong", "em", "b", "i", "u", "small", "sup", "sub", "s", "del", "ins",
-            "abbr", "cite", "code", "pre", "blockquote",
-            "details", "summary", "dialog", "noscript",
-        )
+        val htmlBlockTags =
+            listOf(
+                "div",
+                "span",
+                "form",
+                "section",
+                "article",
+                "aside",
+                "nav",
+                "header",
+                "footer",
+                "main",
+                "figure",
+                "figcaption",
+                "button",
+                "label",
+                "fieldset",
+                "legend",
+                "select",
+                "option",
+                "optgroup",
+                "textarea",
+                "table",
+                "thead",
+                "tbody",
+                "tfoot",
+                "tr",
+                "td",
+                "th",
+                "caption",
+                "colgroup",
+                "col",
+                "ul",
+                "ol",
+                "li",
+                "dl",
+                "dt",
+                "dd",
+                "strong",
+                "em",
+                "b",
+                "i",
+                "u",
+                "small",
+                "sup",
+                "sub",
+                "s",
+                "del",
+                "ins",
+                "abbr",
+                "cite",
+                "code",
+                "pre",
+                "blockquote",
+                "details",
+                "summary",
+                "dialog",
+                "noscript",
+            )
         val htmlTagPattern = htmlBlockTags.joinToString("|")
         result = result.replace(Regex("<(?:$htmlTagPattern)(\\s[^>]*)?>", RegexOption.IGNORE_CASE), "")
         result = result.replace(Regex("</(?:$htmlTagPattern)>", RegexOption.IGNORE_CASE), "")
@@ -766,10 +841,19 @@ class CollectRssFeedsUseCase(
         private const val MAX_BODY_SIZE = 2 * 1024 * 1024
 
         /** Paywall 감지 키워드 */
-        private val PAYWALL_KEYWORDS = listOf(
-            "subscribe", "subscription", "premium", "paywall", "sign in to read",
-            "구독", "유료", "프리미엄", "로그인이 필요", "회원 전용",
-        )
+        private val PAYWALL_KEYWORDS =
+            listOf(
+                "subscribe",
+                "subscription",
+                "premium",
+                "paywall",
+                "sign in to read",
+                "구독",
+                "유료",
+                "프리미엄",
+                "로그인이 필요",
+                "회원 전용",
+            )
 
         /** 제거할 노이즈 셀렉터 */
         private const val NOISE_SELECTORS =
@@ -785,30 +869,51 @@ class CollectRssFeedsUseCase(
                 ".pop-layer, .modal, .popup"
 
         /** 본문 영역으로 자주 쓰이는 CSS 셀렉터 (한국 언론사 + 해외) */
-        private val BODY_SELECTORS = listOf(
-            // 한국 언론사 공통
-            ".article-body", ".article_body", ".article-content", ".article_content",
-            ".article-text", ".article_text", "#article-body", "#article_body",
-            "#articleBody", "#articleBodyContents", "#articeBody",
-            ".news-body", ".news_body", ".news-content", ".news_content",
-            ".newstext", ".news_text", "#newsEndContents", ".news_end",
-            "#newsViewArea", ".newsViewArea", "#newsct",
-            // 한국 주요 언론사 고유
-            "#dic_area",                       // 네이버 뉴스
-            ".article_view",                   // 한국경제
-            "#article_body",                   // 조선일보
-            "#news_body_area",                 // 동아일보
-            ".article-body-content",           // 매일경제
-            ".view_article",                   // SBS 뉴스
-            "#textBody",                       // KBS 뉴스
-            ".article-body-view",              // YTN
-            // 해외 언론사
-            ".story-body", ".story_body", ".story-content",
-            ".post-content", ".entry-content", ".content-body",
-            ".field--name-body",               // Drupal 기반
-            ".StoryBodyCompanionColumn",       // NYT
-            "[data-component=text-block]",     // BBC
-        )
+        private val BODY_SELECTORS =
+            listOf(
+                // 한국 언론사 공통
+                ".article-body",
+                ".article_body",
+                ".article-content",
+                ".article_content",
+                ".article-text",
+                ".article_text",
+                "#article-body",
+                "#article_body",
+                "#articleBody",
+                "#articleBodyContents",
+                "#articeBody",
+                ".news-body",
+                ".news_body",
+                ".news-content",
+                ".news_content",
+                ".newstext",
+                ".news_text",
+                "#newsEndContents",
+                ".news_end",
+                "#newsViewArea",
+                ".newsViewArea",
+                "#newsct",
+                // 한국 주요 언론사 고유
+                "#dic_area", // 네이버 뉴스
+                ".article_view", // 한국경제
+                "#article_body", // 조선일보
+                "#news_body_area", // 동아일보
+                ".article-body-content", // 매일경제
+                ".view_article", // SBS 뉴스
+                "#textBody", // KBS 뉴스
+                ".article-body-view", // YTN
+                // 해외 언론사
+                ".story-body",
+                ".story_body",
+                ".story-content",
+                ".post-content",
+                ".entry-content",
+                ".content-body",
+                ".field--name-body", // Drupal 기반
+                ".StoryBodyCompanionColumn", // NYT
+                "[data-component=text-block]", // BBC
+            )
     }
 }
 

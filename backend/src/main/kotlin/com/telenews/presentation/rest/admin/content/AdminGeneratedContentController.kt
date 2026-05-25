@@ -27,7 +27,9 @@ class AdminGeneratedContentController(
 
     @Operation(summary = "생성 콘텐츠 상세 조회")
     @GetMapping("/{id}")
-    fun getContentById(@PathVariable id: Long): ResponseEntity<ApiResponse<GeneratedContentResponse>> {
+    fun getContentById(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<GeneratedContentResponse>> {
         val content = approveContentUseCase.getContentById(id)
         return ResponseEntity.ok(ApiResponse.success(content))
     }
@@ -78,5 +80,10 @@ class AdminGeneratedContentController(
     }
 }
 
-data class EditBodyRequest(val editedBody: String)
-data class RejectBodyRequest(val reason: String)
+data class EditBodyRequest(
+    val editedBody: String,
+)
+
+data class RejectBodyRequest(
+    val reason: String,
+)

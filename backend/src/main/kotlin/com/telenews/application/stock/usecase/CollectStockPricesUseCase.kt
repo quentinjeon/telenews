@@ -37,19 +37,23 @@ class CollectStockPricesUseCase(
         var failedStocks = 0
 
         for (stock in stocks) {
-            val result = runCatching { collectForStock(stock, daysBack) }
-                .getOrElse { e ->
-                    log.error("종목 주가 수집 실패: code={}, error={}", stock.code, e.message)
-                    failedStocks++
-                    StockCollectionResult(saved = 0, skipped = 0)
-                }
+            val result =
+                runCatching { collectForStock(stock, daysBack) }
+                    .getOrElse { e ->
+                        log.error("종목 주가 수집 실패: code={}, error={}", stock.code, e.message)
+                        failedStocks++
+                        StockCollectionResult(saved = 0, skipped = 0)
+                    }
             totalSaved += result.saved
             totalSkipped += result.skipped
         }
 
         log.info(
             "주가 수집 완료: 종목={}개, 저장={}건, 스킵={}건, 실패={}개",
-            stocks.size, totalSaved, totalSkipped, failedStocks,
+            stocks.size,
+            totalSaved,
+            totalSkipped,
+            failedStocks,
         )
 
         return CollectionResult(
@@ -64,7 +68,10 @@ class CollectStockPricesUseCase(
      * 특정 종목 주가 수집
      */
     @Transactional
-    fun collectForStock(stock: Stock, daysBack: Int = 30): StockCollectionResult {
+    fun collectForStock(
+        stock: Stock,
+        daysBack: Int = 30,
+    ): StockCollectionResult {
         val priceDataList = stockPriceCollectorPort.fetchPrices(stock.code, stock.market, daysBack)
 
         if (priceDataList.isEmpty()) {
@@ -109,19 +116,22 @@ class CollectStockPricesUseCase(
      * 특정 종목코드로 수집 (관리자 수동 수집용)
      */
     @Transactional
-    fun collectByCode(stockCode: String, daysBack: Int = 365): StockCollectionResult {
-        val stock = stockRepository.findByCode(stockCode.uppercase())
-            ?: return StockCollectionResult(saved = 0, skipped = 0).also {
-                log.warn("종목 없음: code={}", stockCode)
-            }
+    fun collectByCode(
+        stockCode: String,
+        daysBack: Int = 365,
+    ): StockCollectionResult {
+        val stock =
+            stockRepository.findByCode(stockCode.uppercase())
+                ?: return StockCollectionResult(saved = 0, skipped = 0).also {
+                    log.warn("종목 없음: code={}", stockCode)
+                }
         return collectForStock(stock, daysBack)
     }
 
     /**
      * 오늘 날짜 기준 수집 필요 여부 (이미 오늘 데이터가 있으면 스킵)
      */
-    private fun needsCollection(stockCode: String): Boolean =
-        !stockPriceRepository.existsByCodeAndDate(stockCode, LocalDate.now())
+    private fun needsCollection(stockCode: String): Boolean = !stockPriceRepository.existsByCodeAndDate(stockCode, LocalDate.now())
 
     data class CollectionResult(
         val stockCount: Int,

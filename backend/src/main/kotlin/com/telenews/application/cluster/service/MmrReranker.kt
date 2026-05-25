@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service
  */
 @Service
 class MmrReranker {
-
     fun rerank(
         candidates: List<ArticleCluster>,
         lambda: Double,
@@ -43,9 +42,10 @@ class MmrReranker {
             var bestMmr = Double.NEGATIVE_INFINITY
             for (c in remaining) {
                 val rel = normalized[c] ?: 0.0
-                val maxSim = selected.maxOf { s ->
-                    cosineSafe(c.centroid, s.centroid)
-                }
+                val maxSim =
+                    selected.maxOf { s ->
+                        cosineSafe(c.centroid, s.centroid)
+                    }
                 val mmr = lam * rel - (1 - lam) * maxSim
                 if (mmr > bestMmr) {
                     bestMmr = mmr
@@ -59,7 +59,10 @@ class MmrReranker {
         return selected
     }
 
-    private fun cosineSafe(a: FloatArray, b: FloatArray): Double {
+    private fun cosineSafe(
+        a: FloatArray,
+        b: FloatArray,
+    ): Double {
         if (a.isEmpty() || b.isEmpty() || a.size != b.size) return 0.0
         return VectorMath.cosineSimilarity(a, b)
     }

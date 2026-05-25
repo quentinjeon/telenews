@@ -24,6 +24,8 @@ import {
   CandlestickChart,
   TrendingUp,
   Menu,
+  Cpu,
+  Inbox,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -40,6 +42,7 @@ import { GateLoader } from '@/shared/components/layout/GateLoader';
 // inside this (admin) route group for the JWT gate.
 const adminNavItems = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
+  { href: '/dashboard/briefings', label: 'Brief 검수 큐', icon: Inbox },
   { href: '/dashboard/channels', label: '소스 · 테마 관리', icon: Radio },
   { href: '/dashboard/clusters', label: '클러스터 큐레이션', icon: Network },
   { href: '/dashboard/clusters/analytics', label: '클러스터 대시보드', icon: BarChart3 },
@@ -51,6 +54,9 @@ const adminNavItems = [
   { href: '/dashboard/contents', label: '콘텐츠 만들기', icon: Sparkles },
   { href: '/dashboard/contents/list', label: '콘텐츠 히스토리', icon: History },
   { href: '/dashboard/prompts', label: '프롬프트 관리', icon: Bot },
+  // agent-wallet 자율 발행 모니터링 — trace timeline, 정책 결정, KPI, few-shots.
+  // 페이지 코드: /(admin)/dashboard/agent/page.tsx
+  { href: '/dashboard/agent', label: '자율 에이전트', icon: Cpu },
 ];
 
 // Legacy user-facing pages — now operator-only. Kept around for

@@ -14,10 +14,10 @@ import java.time.Duration
  */
 @Configuration
 class TelegramConfig {
-
     @Bean
-    fun restTemplate(builder: RestTemplateBuilder): RestTemplate = builder
-        .connectTimeout(Duration.ofSeconds(10))
-        .readTimeout(Duration.ofSeconds(360))
-        .build()
+    fun restTemplate(builder: RestTemplateBuilder): RestTemplate =
+        builder
+            .connectTimeout(Duration.ofSeconds(10))
+            .readTimeout(Duration.ofSeconds(360))
+            .build()
 }

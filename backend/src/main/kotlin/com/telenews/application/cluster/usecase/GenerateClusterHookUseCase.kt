@@ -33,11 +33,12 @@ class GenerateClusterHookUseCase(
 
     suspend fun executeBatch(batchSize: Int = DEFAULT_BATCH_SIZE): Result {
         val backoffCutoff = Instant.now().minus(BACKOFF_HOURS, ChronoUnit.HOURS)
-        val candidates = clusterRepository.findHookPending(
-            minMembers = MIN_MEMBERS,
-            backoffCutoff = backoffCutoff,
-            limit = batchSize,
-        )
+        val candidates =
+            clusterRepository.findHookPending(
+                minMembers = MIN_MEMBERS,
+                backoffCutoff = backoffCutoff,
+                limit = batchSize,
+            )
 
         if (candidates.isEmpty()) return Result(0, 0, 0)
 
@@ -69,7 +70,10 @@ class GenerateClusterHookUseCase(
                 }
             } catch (e: Exception) {
                 log.error("훅 생성 예외 [clusterId={}]: {}", clusterId, e.message)
-                try { persistFailed(clusterId) } catch (_: Exception) {}
+                try {
+                    persistFailed(clusterId)
+                } catch (_: Exception) {
+                }
                 failed++
             }
         }
@@ -88,10 +92,11 @@ class GenerateClusterHookUseCase(
         if (members.isEmpty()) return null
 
         val result = hookGenerator.generate(members)
-        val validated = validate(result.hook) ?: run {
-            persistFailed(clusterId)
-            return null
-        }
+        val validated =
+            validate(result.hook) ?: run {
+                persistFailed(clusterId)
+                return null
+            }
 
         clusterRepository.save(cluster.withHook(validated, result.model))
         return validated
@@ -110,8 +115,7 @@ class GenerateClusterHookUseCase(
                     summary = article.summary,
                     importance = article.importanceScore,
                 )
-            }
-            .toList()
+            }.toList()
     }
 
     /**
@@ -143,7 +147,11 @@ class GenerateClusterHookUseCase(
         clusterRepository.save(cluster.withHook(null, null))
     }
 
-    data class Result(val total: Int, val succeeded: Int, val failed: Int)
+    data class Result(
+        val total: Int,
+        val succeeded: Int,
+        val failed: Int,
+    )
 
     companion object {
         const val DEFAULT_BATCH_SIZE = 5

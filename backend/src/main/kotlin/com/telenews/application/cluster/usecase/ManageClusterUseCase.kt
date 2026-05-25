@@ -17,9 +17,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 @Service
 class ManageClusterUseCase(
@@ -34,10 +31,11 @@ class ManageClusterUseCase(
     /**
      * 대량 발행용 트랜잭션 템플릿 (페이지마다 별도 commit)
      */
-    private val pageTxTemplate = TransactionTemplate(transactionManager).apply {
-        propagationBehavior = org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW
-        timeout = 120 // 페이지당 최대 120초 (멤버 기사 처리 포함)
-    }
+    private val pageTxTemplate =
+        TransactionTemplate(transactionManager).apply {
+            propagationBehavior = org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW
+            timeout = 120 // 페이지당 최대 120초 (멤버 기사 처리 포함)
+        }
 
     /**
      * 클러스터 목록 조회 (상태/카테고리 필터)
@@ -48,14 +46,15 @@ class ManageClusterUseCase(
         contentType: ContentType?,
         pageable: Pageable,
     ): Page<ClusterSummaryResponse> {
-        val page = when {
-            status != null && contentType != null ->
-                clusterRepository.findByContentTypeAndStatus(contentType, status, pageable)
-            status != null ->
-                clusterRepository.findByStatus(status, pageable)
-            else ->
-                clusterRepository.findByStatus(ClusterStatus.PENDING_REVIEW, pageable)
-        }
+        val page =
+            when {
+                status != null && contentType != null ->
+                    clusterRepository.findByContentTypeAndStatus(contentType, status, pageable)
+                status != null ->
+                    clusterRepository.findByStatus(status, pageable)
+                else ->
+                    clusterRepository.findByStatus(ClusterStatus.PENDING_REVIEW, pageable)
+            }
         return page.map { ClusterSummaryResponse.from(it) }
     }
 
@@ -66,20 +65,23 @@ class ManageClusterUseCase(
     fun getClusterDetail(clusterId: Long): ClusterDetailResponse? {
         val cluster = clusterRepository.findById(clusterId) ?: return null
         val members = memberRepository.findByClusterId(clusterId)
-        val memberResponses = members.mapNotNull { member ->
-            val article = articleRepository.findById(member.articleId) ?: return@mapNotNull null
-            val channelName = channelRepository.findById(article.channelId)?.name ?: "Unknown"
-            ClusterMemberResponse(
-                articleId = article.id ?: 0,
-                title = article.title,
-                sourceName = channelName,
-                publishedAt = article.publishedAt,
-                importanceScore = article.importanceScore,
-                similarity = member.similarity,
-                isRepresentative = member.isRepresentative,
-                articleStatus = article.status.name,
-            )
-        }.sortedByDescending { it.isRepresentative }
+        val memberResponses =
+            members
+                .mapNotNull { member ->
+                    val article = articleRepository.findById(member.articleId) ?: return@mapNotNull null
+                    val channelName = channelRepository.findById(article.channelId)?.name ?: "Unknown"
+                    ClusterMemberResponse(
+                        articleId = article.id ?: 0,
+                        title = article.title,
+                        sourceName = channelName,
+                        publishedAt = article.publishedAt,
+                        importanceScore = article.importanceScore,
+                        similarity = member.similarity,
+                        isRepresentative = member.isRepresentative,
+                        articleStatus = article.status.name,
+                        url = article.originalUrl,
+                    )
+                }.sortedByDescending { it.isRepresentative }
 
         return ClusterDetailResponse(
             cluster = ClusterSummaryResponse.from(cluster),
@@ -106,7 +108,7 @@ class ManageClusterUseCase(
             rejected = rejected,
             archived = archived,
             totalActive = totalActive,
-            avgMembersPerCluster = 0.0,  // 단순화: 추후 별도 쿼리로 계산
+            avgMembersPerCluster = 0.0, // 단순화: 추후 별도 쿼리로 계산
         )
     }
 
@@ -115,9 +117,14 @@ class ManageClusterUseCase(
      * - 클러스터 + 모든 멤버 기사를 PUBLISHED로 전환
      */
     @Transactional
-    fun publishCluster(clusterId: Long, reviewer: String, note: String? = null): ClusterSummaryResponse {
-        val cluster = clusterRepository.findById(clusterId)
-            ?: throw IllegalArgumentException("Cluster not found: $clusterId")
+    fun publishCluster(
+        clusterId: Long,
+        reviewer: String,
+        note: String? = null,
+    ): ClusterSummaryResponse {
+        val cluster =
+            clusterRepository.findById(clusterId)
+                ?: throw IllegalArgumentException("Cluster not found: $clusterId")
         val updated = cluster.publish(reviewer, note)
         val saved = clusterRepository.save(updated)
 
@@ -143,9 +150,14 @@ class ManageClusterUseCase(
      * 클러스터 반려
      */
     @Transactional
-    fun rejectCluster(clusterId: Long, reviewer: String, reason: String): ClusterSummaryResponse {
-        val cluster = clusterRepository.findById(clusterId)
-            ?: throw IllegalArgumentException("Cluster not found: $clusterId")
+    fun rejectCluster(
+        clusterId: Long,
+        reviewer: String,
+        reason: String,
+    ): ClusterSummaryResponse {
+        val cluster =
+            clusterRepository.findById(clusterId)
+                ?: throw IllegalArgumentException("Cluster not found: $clusterId")
         val updated = cluster.reject(reviewer, reason)
         val saved = clusterRepository.save(updated)
         log.info("클러스터 반려: clusterId={}, reviewer={}, reason={}", clusterId, reviewer, reason)
@@ -160,7 +172,10 @@ class ManageClusterUseCase(
      *
      * ※ @Transactional 미적용: 페이지마다 pageTxTemplate.execute 로 자체 트랜잭션 처리
      */
-    fun publishAllPending(reviewer: String, note: String? = null): ClusterPublishAllResult {
+    fun publishAllPending(
+        reviewer: String,
+        note: String? = null,
+    ): ClusterPublishAllResult {
         var publishedClusters = 0L
         var skippedClusters = 0L
         var failedClusters = 0L
@@ -171,61 +186,63 @@ class ManageClusterUseCase(
         // 페이지 0 만 반복 — PENDING_REVIEW 가 PUBLISHED 로 빠지면서 자연 좌측 시프트
         var iteration = 0
         while (true) {
-            val pageable = org.springframework.data.domain.PageRequest.of(
-                0,
-                PAGE_SIZE,
-                org.springframework.data.domain.Sort.by(
-                    org.springframework.data.domain.Sort.Direction.DESC,
-                    "lastUpdatedAt",
-                ),
-            )
-
-            val pageResult: ClusterPageStats = pageTxTemplate.execute {
-                val page = clusterRepository.findByStatus(ClusterStatus.PENDING_REVIEW, pageable)
-                if (page.isEmpty) {
-                    return@execute ClusterPageStats(0, 0, 0, 0, 0, emptyList())
-                }
-
-                var pagePublishedClusters = 0L
-                var pageSkipped = 0L
-                var pageFailed = 0L
-                var pagePublishedArticles = 0L
-                val pageErrors = mutableListOf<String>()
-
-                for (cluster in page.content) {
-                    try {
-                        val updated = cluster.publish(reviewer, note)
-                        val saved = clusterRepository.save(updated)
-                        pagePublishedClusters++
-
-                        val members = memberRepository.findByClusterId(saved.id ?: continue)
-                        for (member in members) {
-                            val article = articleRepository.findById(member.articleId) ?: continue
-                            if (article.status.isPublished()) continue
-                            if (!article.status.canPublish()) continue
-                            try {
-                                articleRepository.save(article.publish())
-                                pagePublishedArticles++
-                            } catch (e: Exception) {
-                                pageErrors.add("articleId=${article.id}: ${e.message}")
-                            }
-                        }
-                    } catch (e: IllegalStateException) {
-                        pageSkipped++
-                    } catch (e: Exception) {
-                        pageFailed++
-                        pageErrors.add("clusterId=${cluster.id}: ${e.message}")
-                    }
-                }
-                ClusterPageStats(
-                    fetched = page.content.size,
-                    publishedClusters = pagePublishedClusters,
-                    publishedArticles = pagePublishedArticles,
-                    skipped = pageSkipped,
-                    failed = pageFailed,
-                    errors = pageErrors,
+            val pageable =
+                org.springframework.data.domain.PageRequest.of(
+                    0,
+                    PAGE_SIZE,
+                    org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC,
+                        "lastUpdatedAt",
+                    ),
                 )
-            } ?: ClusterPageStats(0, 0, 0, 0, 0, emptyList())
+
+            val pageResult: ClusterPageStats =
+                pageTxTemplate.execute {
+                    val page = clusterRepository.findByStatus(ClusterStatus.PENDING_REVIEW, pageable)
+                    if (page.isEmpty) {
+                        return@execute ClusterPageStats(0, 0, 0, 0, 0, emptyList())
+                    }
+
+                    var pagePublishedClusters = 0L
+                    var pageSkipped = 0L
+                    var pageFailed = 0L
+                    var pagePublishedArticles = 0L
+                    val pageErrors = mutableListOf<String>()
+
+                    for (cluster in page.content) {
+                        try {
+                            val updated = cluster.publish(reviewer, note)
+                            val saved = clusterRepository.save(updated)
+                            pagePublishedClusters++
+
+                            val members = memberRepository.findByClusterId(saved.id ?: continue)
+                            for (member in members) {
+                                val article = articleRepository.findById(member.articleId) ?: continue
+                                if (article.status.isPublished()) continue
+                                if (!article.status.canPublish()) continue
+                                try {
+                                    articleRepository.save(article.publish())
+                                    pagePublishedArticles++
+                                } catch (e: Exception) {
+                                    pageErrors.add("articleId=${article.id}: ${e.message}")
+                                }
+                            }
+                        } catch (e: IllegalStateException) {
+                            pageSkipped++
+                        } catch (e: Exception) {
+                            pageFailed++
+                            pageErrors.add("clusterId=${cluster.id}: ${e.message}")
+                        }
+                    }
+                    ClusterPageStats(
+                        fetched = page.content.size,
+                        publishedClusters = pagePublishedClusters,
+                        publishedArticles = pagePublishedArticles,
+                        skipped = pageSkipped,
+                        failed = pageFailed,
+                        errors = pageErrors,
+                    )
+                } ?: ClusterPageStats(0, 0, 0, 0, 0, emptyList())
 
             publishedClusters += pageResult.publishedClusters
             publishedArticles += pageResult.publishedArticles
@@ -237,8 +254,12 @@ class ManageClusterUseCase(
 
             log.info(
                 "클러스터 전체 발행 반복 {} 처리: fetched={}, publishedClusters={}, publishedArticles={}, skipped={}, failed={}",
-                iteration, pageResult.fetched, pageResult.publishedClusters, pageResult.publishedArticles,
-                pageResult.skipped, pageResult.failed,
+                iteration,
+                pageResult.fetched,
+                pageResult.publishedClusters,
+                pageResult.publishedArticles,
+                pageResult.skipped,
+                pageResult.failed,
             )
 
             if (pageResult.fetched == 0) break
@@ -257,7 +278,11 @@ class ManageClusterUseCase(
 
         log.info(
             "클러스터 전체 발행 완료: reviewer={}, publishedClusters={}, publishedArticles={}, skipped={}, failed={}, durationMs={}",
-            reviewer, publishedClusters, publishedArticles, skippedClusters, failedClusters,
+            reviewer,
+            publishedClusters,
+            publishedArticles,
+            skippedClusters,
+            failedClusters,
             System.currentTimeMillis() - startedAt,
         )
         return ClusterPublishAllResult(

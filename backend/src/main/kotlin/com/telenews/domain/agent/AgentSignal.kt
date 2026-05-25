@@ -13,39 +13,34 @@ data class AgentSignal(
     val id: Long? = null,
     val stockCode: String,
     val agentType: AgentType,
-
     // 시그널 결과
     val signalType: SignalType,
-    val score: BigDecimal,          // -100.0 ~ +100.0
-    val confidence: BigDecimal,     // 0.00 ~ 1.00
-
+    val score: BigDecimal, // -100.0 ~ +100.0
+    val confidence: BigDecimal, // 0.00 ~ 1.00
     // 근거 요약
     val rationale: String,
-
     // 메타데이터
-    val sessionId: String? = null,  // 멀티에이전트 토론 세션 UUID (Phase 8+)
-    val userId: Long? = null,       // PortfolioAgent 전용 사용자 ID
+    val sessionId: String? = null, // 멀티에이전트 토론 세션 UUID (Phase 8+)
+    val userId: Long? = null, // PortfolioAgent 전용 사용자 ID
     val dataWindowStart: LocalDate? = null,
     val dataWindowEnd: LocalDate? = null,
-
     // 적중률 추적
     val isAccuracyChecked: Boolean = false,
     val generatedAt: Instant = Instant.now(),
     val expiresAt: Instant? = null,
-
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
-
     // 연관 근거 요소 (조회 시 채워짐)
     val factors: List<SignalFactor> = emptyList(),
 ) {
     /**
      * 적중률 검증 완료 처리
      */
-    fun markAccuracyChecked(): AgentSignal = copy(
-        isAccuracyChecked = true,
-        updatedAt = Instant.now(),
-    )
+    fun markAccuracyChecked(): AgentSignal =
+        copy(
+            isAccuracyChecked = true,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 시그널 만료 여부
@@ -106,15 +101,16 @@ data class AgentSignal(
             userId: Long? = null,
             sessionId: String? = null,
             factors: List<SignalFactor> = emptyList(),
-        ): AgentSignal = create(
-            stockCode = stockCode,
-            agentType = AgentType.AGGREGATED,
-            score = score,
-            confidence = confidence,
-            rationale = rationale,
-            userId = userId,
-            sessionId = sessionId,
-            factors = factors,
-        )
+        ): AgentSignal =
+            create(
+                stockCode = stockCode,
+                agentType = AgentType.AGGREGATED,
+                score = score,
+                confidence = confidence,
+                rationale = rationale,
+                userId = userId,
+                sessionId = sessionId,
+                factors = factors,
+            )
     }
 }

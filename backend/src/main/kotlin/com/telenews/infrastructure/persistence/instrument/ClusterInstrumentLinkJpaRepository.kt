@@ -6,9 +6,7 @@ import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 
-interface ClusterInstrumentLinkJpaRepository :
-    JpaRepository<ClusterInstrumentLinkEntity, ClusterInstrumentLinkId> {
-
+interface ClusterInstrumentLinkJpaRepository : JpaRepository<ClusterInstrumentLinkEntity, ClusterInstrumentLinkId> {
     fun findAllByClusterIdOrderByRelevanceScoreDesc(clusterId: Long): List<ClusterInstrumentLinkEntity>
 
     fun findAllByStockIdOrderByRelevanceScoreDesc(
@@ -18,5 +16,7 @@ interface ClusterInstrumentLinkJpaRepository :
 
     @Modifying
     @Query("DELETE FROM ClusterInstrumentLinkEntity c WHERE c.clusterId = :clusterId")
-    fun deleteAllByClusterId(@Param("clusterId") clusterId: Long)
+    fun deleteAllByClusterId(
+        @Param("clusterId") clusterId: Long,
+    )
 }

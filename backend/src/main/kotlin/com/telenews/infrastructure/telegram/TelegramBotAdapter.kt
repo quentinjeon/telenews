@@ -19,7 +19,6 @@ class TelegramBotAdapter(
     private val botToken: String,
     private val restTemplate: RestTemplate,
 ) : TelegramScraperPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
     private val baseUrl get() = "https://api.telegram.org/bot$botToken"
 
@@ -67,12 +66,13 @@ class TelegramBotAdapter(
      * Bot API getUpdates 호출
      */
     private fun fetchUpdates(afterMessageId: Long?): List<TelegramUpdate> {
-        val url = buildString {
-            append("$baseUrl/getUpdates?allowed_updates=[\"channel_post\"]")
-            if (afterMessageId != null) {
-                append("&offset=${afterMessageId + 1}")
+        val url =
+            buildString {
+                append("$baseUrl/getUpdates?allowed_updates=[\"channel_post\"]")
+                if (afterMessageId != null) {
+                    append("&offset=${afterMessageId + 1}")
+                }
             }
-        }
 
         val response = restTemplate.getForObject(url, TelegramApiResponse::class.java)
         return response?.result?.mapNotNull { it.toTelegramUpdate() } ?: emptyList()

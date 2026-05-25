@@ -12,11 +12,11 @@ import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.classification.CategoryScoreRepository
 import com.telenews.presentation.common.ApiResponse
-import org.slf4j.LoggerFactory
-import org.springframework.web.bind.annotation.*
-import org.springframework.transaction.annotation.Transactional
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
+import org.slf4j.LoggerFactory
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.*
 
 @RestController
 @RequestMapping("/api/v1/admin/category-anchors")
@@ -32,23 +32,21 @@ class AdminCategoryAnchorController(
     private lateinit var entityManager: EntityManager
 
     @GetMapping
-    fun list(): ApiResponse<List<CategoryAnchorResponse>> =
-        ApiResponse.success(manageCategoryAnchorUseCase.listAll())
+    fun list(): ApiResponse<List<CategoryAnchorResponse>> = ApiResponse.success(manageCategoryAnchorUseCase.listAll())
 
     @GetMapping("/{category}")
-    fun get(@PathVariable category: String): ApiResponse<CategoryAnchorResponse> =
-        ApiResponse.success(manageCategoryAnchorUseCase.get(category))
+    fun get(
+        @PathVariable category: String,
+    ): ApiResponse<CategoryAnchorResponse> = ApiResponse.success(manageCategoryAnchorUseCase.get(category))
 
     @PutMapping("/{category}")
     fun update(
         @PathVariable category: String,
         @RequestBody request: UpdateAnchorRequest,
-    ): ApiResponse<CategoryAnchorResponse> =
-        ApiResponse.success(manageCategoryAnchorUseCase.update(category, request))
+    ): ApiResponse<CategoryAnchorResponse> = ApiResponse.success(manageCategoryAnchorUseCase.update(category, request))
 
     @PostMapping("/reembed-all")
-    fun reembedAll(): ApiResponse<Map<String, Any>> =
-        ApiResponse.success(manageCategoryAnchorUseCase.reembedAll())
+    fun reembedAll(): ApiResponse<Map<String, Any>> = ApiResponse.success(manageCategoryAnchorUseCase.reembedAll())
 
     /**
      * 전체 재분류 — 임베딩 완료된 모든 기사 대상
@@ -75,7 +73,9 @@ class AdminCategoryAnchorController(
      * 단일 기사의 13개 카테고리 점수 조회 (디버그)
      */
     @GetMapping("/articles/{articleId}/scores")
-    fun articleScores(@PathVariable articleId: Long): ApiResponse<List<CategoryScoreResponse>> {
+    fun articleScores(
+        @PathVariable articleId: Long,
+    ): ApiResponse<List<CategoryScoreResponse>> {
         val scores = categoryScoreRepository.findByArticleId(articleId)
         return ApiResponse.success(scores.map { CategoryScoreResponse.from(it) })
     }
@@ -86,19 +86,21 @@ class AdminCategoryAnchorController(
     @GetMapping("/stats")
     @Transactional(readOnly = true)
     fun stats(): ApiResponse<HybridClassificationStatsResponse> {
-        val raw = entityManager.createNativeQuery(
-            """
-            SELECT 
-              SUM(CASE WHEN 1=1 THEN 1 ELSE 0 END) AS total,
-              SUM(CASE WHEN classified_by = 'HYBRID' THEN 1 ELSE 0 END) AS hybrid_cnt,
-              SUM(CASE WHEN classified_by = 'RULE' THEN 1 ELSE 0 END) AS rule_cnt,
-              SUM(CASE WHEN classified_by = 'AI' THEN 1 ELSE 0 END) AS ai_cnt,
-              SUM(CASE WHEN classified_by = 'NONE' THEN 1 ELSE 0 END) AS none_cnt,
-              AVG(category_confidence) AS avg_conf
-            FROM articles
-            WHERE embedding_status = 'COMPLETED'
-            """.trimIndent(),
-        ).singleResult as Array<*>
+        val raw =
+            entityManager
+                .createNativeQuery(
+                    """
+                    SELECT 
+                      SUM(CASE WHEN 1=1 THEN 1 ELSE 0 END) AS total,
+                      SUM(CASE WHEN classified_by = 'HYBRID' THEN 1 ELSE 0 END) AS hybrid_cnt,
+                      SUM(CASE WHEN classified_by = 'RULE' THEN 1 ELSE 0 END) AS rule_cnt,
+                      SUM(CASE WHEN classified_by = 'AI' THEN 1 ELSE 0 END) AS ai_cnt,
+                      SUM(CASE WHEN classified_by = 'NONE' THEN 1 ELSE 0 END) AS none_cnt,
+                      AVG(category_confidence) AS avg_conf
+                    FROM articles
+                    WHERE embedding_status = 'COMPLETED'
+                    """.trimIndent(),
+                ).singleResult as Array<*>
 
         val total = (raw[0] as? Number)?.toLong() ?: 0L
         val hybridCnt = (raw[1] as? Number)?.toLong() ?: 0L
@@ -108,24 +110,27 @@ class AdminCategoryAnchorController(
         val avgConf = (raw[5] as? Number)?.toDouble() ?: 0.0
 
         @Suppress("UNCHECKED_CAST")
-        val byCategoryRaw = entityManager.createNativeQuery(
-            """
-            SELECT category, COUNT(*) AS cnt, AVG(category_confidence) AS avg_conf
-            FROM articles
-            GROUP BY category
-            ORDER BY cnt DESC
-            """.trimIndent(),
-        ).resultList as List<Array<*>>
+        val byCategoryRaw =
+            entityManager
+                .createNativeQuery(
+                    """
+                    SELECT category, COUNT(*) AS cnt, AVG(category_confidence) AS avg_conf
+                    FROM articles
+                    GROUP BY category
+                    ORDER BY cnt DESC
+                    """.trimIndent(),
+                ).resultList as List<Array<*>>
 
         val totalAll = byCategoryRaw.sumOf { (it[1] as? Number)?.toLong() ?: 0L }
-        val distribution = byCategoryRaw.map { row ->
-            val catStr = row[0] as String
-            val cnt = (row[1] as? Number)?.toLong() ?: 0L
-            val avg = (row[2] as? Number)?.toDouble() ?: 0.0
-            val pct = if (totalAll > 0) cnt.toDouble() / totalAll * 100.0 else 0.0
-            val display = runCatching { ArticleCategory.valueOf(catStr).displayName }.getOrDefault(catStr)
-            CategoryStat(catStr, display, cnt, avg, pct)
-        }
+        val distribution =
+            byCategoryRaw.map { row ->
+                val catStr = row[0] as String
+                val cnt = (row[1] as? Number)?.toLong() ?: 0L
+                val avg = (row[2] as? Number)?.toDouble() ?: 0.0
+                val pct = if (totalAll > 0) cnt.toDouble() / totalAll * 100.0 else 0.0
+                val display = runCatching { ArticleCategory.valueOf(catStr).displayName }.getOrDefault(catStr)
+                CategoryStat(catStr, display, cnt, avg, pct)
+            }
 
         return ApiResponse.success(
             HybridClassificationStatsResponse(

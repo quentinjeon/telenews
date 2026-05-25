@@ -36,8 +36,9 @@ class RecordArticleViewUseCase(
         viewerType: ViewerType = ViewerType.ANONYMOUS,
         referrer: ViewReferrer? = null,
     ): ArticleViewResult {
-        val article = articleRepository.findById(articleId)
-            ?: throw DomainException.ArticleNotFound(articleId)
+        val article =
+            articleRepository.findById(articleId)
+                ?: throw DomainException.ArticleNotFound(articleId)
 
         val existing = viewHistoryRepository.findByArticleIdAndViewerId(articleId, viewerId)
         val isFirstView: Boolean
@@ -50,7 +51,7 @@ class RecordArticleViewUseCase(
                     viewerType = viewerType,
                     viewCount = 1,
                     referrer = referrer,
-                )
+                ),
             )
             isFirstView = true
         } else {

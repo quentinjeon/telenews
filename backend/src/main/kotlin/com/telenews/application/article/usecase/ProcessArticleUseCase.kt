@@ -61,28 +61,31 @@ class ProcessArticleUseCase(
 
         // 1. AI 요약 요청 — content_type별 프롬프트 분기
         val contentType = com.telenews.domain.article.ContentType.NEWS // 텔레그램 메시지는 뉴스
-        val result = try {
-            aiSummarizer.summarize(message.content, contentType)
-        } catch (e: Exception) {
-            throw DomainException.SummarizationFailed(e.message ?: "unknown error")
-        }
+        val result =
+            try {
+                aiSummarizer.summarize(message.content, contentType)
+            } catch (e: Exception) {
+                throw DomainException.SummarizationFailed(e.message ?: "unknown error")
+            }
 
         // 2. 초안 아티클 생성
-        val draft = Article.createDraft(
-            rawMessageId = message.id!!,
-            channelId = message.channelId,
-            originalContent = message.content,
-        )
+        val draft =
+            Article.createDraft(
+                rawMessageId = message.id!!,
+                channelId = message.channelId,
+                originalContent = message.content,
+            )
 
         // 3. 요약 결과 적용
-        val summarized = draft.applySummary(
-            title = result.title,
-            summary = result.summary,
-            keywords = result.keywords,
-            category = result.category,
-            importanceScore = result.importanceScore,
-            sentiment = result.sentiment,
-        )
+        val summarized =
+            draft.applySummary(
+                title = result.title,
+                summary = result.summary,
+                keywords = result.keywords,
+                category = result.category,
+                importanceScore = result.importanceScore,
+                sentiment = result.sentiment,
+            )
 
         // 4. 자동 발행 (요약 완료 → 바로 발행)
         val published = summarized.publish()

@@ -17,44 +17,37 @@ class ClusterInstrumentLinkEntity(
     @Id
     @Column(name = "cluster_id", nullable = false)
     var clusterId: Long,
-
     @Id
     @Column(name = "stock_id", nullable = false)
     var stockId: Long,
-
     @Column(name = "relevance_score", nullable = false)
     var relevanceScore: Double,
-
     @Column(name = "raw_score", nullable = false)
     var rawScore: Double,
-
     @Column(name = "article_count", nullable = false)
     var articleCount: Int = 0,
-
     @Column(name = "top_similarity")
     var topSimilarity: Double? = null,
-
     @Enumerated(EnumType.STRING)
     @Column(name = "match_method", nullable = false, length = 30)
     var matchMethod: MatchMethod = MatchMethod.CLUSTER_AGGREGATE,
-
     @Column(name = "computed_at", nullable = false)
     var computedAt: Instant = Instant.now(),
-
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now(),
 ) {
-    fun toDomain(): ClusterInstrumentLink = ClusterInstrumentLink(
-        clusterId = clusterId,
-        stockId = stockId,
-        relevanceScore = relevanceScore,
-        rawScore = rawScore,
-        articleCount = articleCount,
-        topSimilarity = topSimilarity,
-        matchMethod = matchMethod,
-        computedAt = computedAt,
-        updatedAt = updatedAt,
-    )
+    fun toDomain(): ClusterInstrumentLink =
+        ClusterInstrumentLink(
+            clusterId = clusterId,
+            stockId = stockId,
+            relevanceScore = relevanceScore,
+            rawScore = rawScore,
+            articleCount = articleCount,
+            topSimilarity = topSimilarity,
+            matchMethod = matchMethod,
+            computedAt = computedAt,
+            updatedAt = updatedAt,
+        )
 
     companion object {
         fun fromDomain(link: ClusterInstrumentLink): ClusterInstrumentLinkEntity =

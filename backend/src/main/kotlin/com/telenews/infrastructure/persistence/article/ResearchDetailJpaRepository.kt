@@ -8,6 +8,5 @@ import org.springframework.stereotype.Repository
  */
 @Repository
 interface ResearchDetailJpaRepository : JpaRepository<ResearchDetailEntity, Long> {
-
     fun deleteByArticleId(articleId: Long)
 }

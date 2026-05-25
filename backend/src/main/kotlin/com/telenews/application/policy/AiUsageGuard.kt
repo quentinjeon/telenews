@@ -51,8 +51,9 @@ object AiUsageGuard {
                         reason = "policy.allowsBodyInLlm=true",
                     )
                 } else {
-                    val quote = (article.rssDescription ?: "")
-                        .take(policy.maxQuoteChars)
+                    val quote =
+                        (article.rssDescription ?: "")
+                            .take(policy.maxQuoteChars)
                     GuardResult(
                         decision = Decision.ALLOW_QUOTE_ONLY,
                         inputText = "${article.title}\n\n$quote",
@@ -77,16 +78,27 @@ object AiUsageGuard {
         }
     }
 
-    fun logDecision(article: Article, channel: Channel?, result: GuardResult, usage: AiUsageKind) {
+    fun logDecision(
+        article: Article,
+        channel: Channel?,
+        result: GuardResult,
+        usage: AiUsageKind,
+    ) {
         if (result.decision == Decision.DENY) {
             log.info(
                 "[AI_GUARD_DENY] articleId={} channel={} usage={} reason={}",
-                article.id, channel?.name, usage, result.reason,
+                article.id,
+                channel?.name,
+                usage,
+                result.reason,
             )
         } else if (result.decision == Decision.ALLOW_QUOTE_ONLY) {
             log.debug(
                 "[AI_GUARD_QUOTE_ONLY] articleId={} channel={} usage={} reason={}",
-                article.id, channel?.name, usage, result.reason,
+                article.id,
+                channel?.name,
+                usage,
+                result.reason,
             )
         }
     }

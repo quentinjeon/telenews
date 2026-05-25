@@ -1,8 +1,8 @@
 package com.telenews.application.classification.usecase
 
+import com.telenews.application.embedding.port.EmbeddingPort
 import com.telenews.domain.classification.CategoryAnchor
 import com.telenews.domain.classification.CategoryAnchorRepository
-import com.telenews.application.embedding.port.EmbeddingPort
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -22,11 +22,12 @@ class EmbedCategoryAnchorsUseCase(
 
     @Transactional
     fun execute(forceAll: Boolean = false): Result {
-        val targets: List<CategoryAnchor> = if (forceAll) {
-            anchorRepository.findAllActive()
-        } else {
-            anchorRepository.findPendingEmbedding()
-        }
+        val targets: List<CategoryAnchor> =
+            if (forceAll) {
+                anchorRepository.findAllActive()
+            } else {
+                anchorRepository.findPendingEmbedding()
+            }
         if (targets.isEmpty()) return Result(0, 0, 0)
 
         log.info("===== 카테고리 anchor 임베딩 시작: {}건 =====", targets.size)
@@ -53,5 +54,9 @@ class EmbedCategoryAnchorsUseCase(
         return Result(targets.size, succeeded, failed)
     }
 
-    data class Result(val total: Int, val succeeded: Int, val failed: Int)
+    data class Result(
+        val total: Int,
+        val succeeded: Int,
+        val failed: Int,
+    )
 }

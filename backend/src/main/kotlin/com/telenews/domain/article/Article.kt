@@ -74,16 +74,17 @@ data class Article(
         category: ArticleCategory,
         importanceScore: Double,
         sentiment: Sentiment,
-    ): Article = copy(
-        title = title,
-        summary = summary,
-        keywords = keywords,
-        category = category,
-        importanceScore = importanceScore.coerceIn(0.0, 1.0),
-        sentiment = sentiment,
-        status = ArticleStatus.SUMMARIZED,
-        updatedAt = Instant.now(),
-    )
+    ): Article =
+        copy(
+            title = title,
+            summary = summary,
+            keywords = keywords,
+            category = category,
+            importanceScore = importanceScore.coerceIn(0.0, 1.0),
+            sentiment = sentiment,
+            status = ArticleStatus.SUMMARIZED,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 검토 대기로 전환 (AI 요약 후 자동 전환, DRAFT에서도 가능)
@@ -91,7 +92,9 @@ data class Article(
     fun submitForReview(): Article {
         if (status != ArticleStatus.SUMMARIZED && status != ArticleStatus.DRAFT) {
             throw DomainException.InvalidArticleTransition(
-                id ?: 0, status.name, ArticleStatus.REVIEW_PENDING.name
+                id ?: 0,
+                status.name,
+                ArticleStatus.REVIEW_PENDING.name,
             )
         }
         return copy(
@@ -106,7 +109,9 @@ data class Article(
     fun startReview(reviewer: String): Article {
         if (!status.canReview()) {
             throw DomainException.InvalidArticleTransition(
-                id ?: 0, status.name, ArticleStatus.IN_REVIEW.name
+                id ?: 0,
+                status.name,
+                ArticleStatus.IN_REVIEW.name,
             )
         }
         return copy(
@@ -125,7 +130,9 @@ data class Article(
         }
         if (!status.canPublish()) {
             throw DomainException.InvalidArticleTransition(
-                id ?: 0, status.name, ArticleStatus.PUBLISHED.name
+                id ?: 0,
+                status.name,
+                ArticleStatus.PUBLISHED.name,
             )
         }
         return copy(
@@ -143,7 +150,9 @@ data class Article(
     fun autoPublish(): Article {
         if (!status.canAutoPublish()) {
             throw DomainException.InvalidArticleTransition(
-                id ?: 0, status.name, ArticleStatus.AUTO_PUBLISHED.name
+                id ?: 0,
+                status.name,
+                ArticleStatus.AUTO_PUBLISHED.name,
             )
         }
         return copy(
@@ -161,7 +170,9 @@ data class Article(
     fun autoPublishNews(): Article {
         if (!status.canAutoPublish()) {
             throw DomainException.InvalidArticleTransition(
-                id ?: 0, status.name, ArticleStatus.AUTO_PUBLISHED.name
+                id ?: 0,
+                status.name,
+                ArticleStatus.AUTO_PUBLISHED.name,
             )
         }
         return copy(
@@ -175,10 +186,11 @@ data class Article(
     /**
      * 조회수 증가
      */
-    fun incrementViewCount(): Article = copy(
-        viewCount = viewCount + 1,
-        updatedAt = Instant.now(),
-    )
+    fun incrementViewCount(): Article =
+        copy(
+            viewCount = viewCount + 1,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 피드 랭킹 점수 계산 및 업데이트
@@ -186,18 +198,28 @@ data class Article(
      * @param maxViewCount 전체 기사 중 최대 조회수 (정규화용)
      * @param sourceReliabilityScore 소스 신뢰도 점수
      */
-    fun computeFeedScore(maxViewCount: Int, sourceReliabilityScore: Double): Article {
+    fun computeFeedScore(
+        maxViewCount: Int,
+        sourceReliabilityScore: Double,
+    ): Article {
         val now = java.time.Instant.now()
         val publishedInstant = publishedAt ?: createdAt
-        val ageHours = java.time.Duration.between(publishedInstant, now).toHours()
-        val recencyScore = when {
-            ageHours <= 24 -> 1.0
-            ageHours <= 48 -> 0.5
-            else -> 0.2
-        }
-        val viewScore = if (maxViewCount > 0) {
-            Math.log((viewCount + 1).toDouble()) / Math.log((maxViewCount + 1).toDouble())
-        } else 0.0
+        val ageHours =
+            java.time.Duration
+                .between(publishedInstant, now)
+                .toHours()
+        val recencyScore =
+            when {
+                ageHours <= 24 -> 1.0
+                ageHours <= 48 -> 0.5
+                else -> 0.2
+            }
+        val viewScore =
+            if (maxViewCount > 0) {
+                Math.log((viewCount + 1).toDouble()) / Math.log((maxViewCount + 1).toDouble())
+            } else {
+                0.0
+            }
 
         val computed = (importanceScore * 0.4) + (recencyScore * 0.3) + (viewScore * 0.2) + (sourceReliabilityScore * 0.1)
         return copy(feedScore = computed.coerceIn(0.0, 1.0))
@@ -208,19 +230,25 @@ data class Article(
      * - DISCLOSURE: 중요도 HIGH (0.8 이상)
      * - RESEARCH: 항상 자동 발행
      */
-    fun shouldAutoPublish(): Boolean = when (contentType) {
-        ContentType.DISCLOSURE -> importanceScore >= AUTO_PUBLISH_IMPORTANCE_THRESHOLD
-        ContentType.RESEARCH -> true
-        ContentType.NEWS -> false
-    }
+    fun shouldAutoPublish(): Boolean =
+        when (contentType) {
+            ContentType.DISCLOSURE -> importanceScore >= AUTO_PUBLISH_IMPORTANCE_THRESHOLD
+            ContentType.RESEARCH -> true
+            ContentType.NEWS -> false
+        }
 
     /**
      * 반려
      */
-    fun reject(reason: String, reviewer: String): Article {
+    fun reject(
+        reason: String,
+        reviewer: String,
+    ): Article {
         if (!status.canReject()) {
             throw DomainException.InvalidArticleTransition(
-                id ?: 0, status.name, ArticleStatus.REJECTED.name
+                id ?: 0,
+                status.name,
+                ArticleStatus.REJECTED.name,
             )
         }
         return copy(
@@ -238,7 +266,9 @@ data class Article(
     fun putOnHold(note: String? = null): Article {
         if (!status.canHold()) {
             throw DomainException.InvalidArticleTransition(
-                id ?: 0, status.name, ArticleStatus.ON_HOLD.name
+                id ?: 0,
+                status.name,
+                ArticleStatus.ON_HOLD.name,
             )
         }
         return copy(
@@ -251,10 +281,11 @@ data class Article(
     /**
      * 편집자 노트 업데이트
      */
-    fun updateEditorNote(note: String): Article = copy(
-        editorNote = note,
-        updatedAt = Instant.now(),
-    )
+    fun updateEditorNote(note: String): Article =
+        copy(
+            editorNote = note,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 제목/요약 수정 (큐레이션 중 편집)
@@ -263,21 +294,23 @@ data class Article(
         title: String? = null,
         summary: String? = null,
         category: ArticleCategory? = null,
-    ): Article = copy(
-        title = title ?: this.title,
-        summary = summary ?: this.summary,
-        category = category ?: this.category,
-        updatedAt = Instant.now(),
-    )
+    ): Article =
+        copy(
+            title = title ?: this.title,
+            summary = summary ?: this.summary,
+            category = category ?: this.category,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 분류 규칙 기반 카테고리 업데이트
      * - 가장 높은 우선순위의 매칭된 테마 slug를 기반으로 결정
      */
-    fun updateCategory(newCategory: ArticleCategory): Article = copy(
-        category = newCategory,
-        updatedAt = Instant.now(),
-    )
+    fun updateCategory(newCategory: ArticleCategory): Article =
+        copy(
+            category = newCategory,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 하이브리드 분류 결과 적용 (Phase 4.9)
@@ -286,21 +319,23 @@ data class Article(
         newCategory: ArticleCategory,
         confidence: Double,
         classifiedBy: String,
-    ): Article = copy(
-        category = newCategory,
-        categoryConfidence = confidence.coerceIn(0.0, 1.0),
-        classifiedBy = classifiedBy,
-        classifiedAt = Instant.now(),
-        updatedAt = Instant.now(),
-    )
+    ): Article =
+        copy(
+            category = newCategory,
+            categoryConfidence = confidence.coerceIn(0.0, 1.0),
+            classifiedBy = classifiedBy,
+            classifiedAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 보관 처리
      */
-    fun archive(): Article = copy(
-        status = ArticleStatus.ARCHIVED,
-        updatedAt = Instant.now(),
-    )
+    fun archive(): Article =
+        copy(
+            status = ArticleStatus.ARCHIVED,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 중요도가 높은 아티클인지 확인
@@ -318,16 +353,17 @@ data class Article(
             rawMessageId: Long,
             channelId: Long,
             originalContent: String,
-        ): Article = Article(
-            rawMessageId = rawMessageId,
-            channelId = channelId,
-            title = "",
-            summary = "",
-            originalContent = originalContent,
-            sourceType = SourceType.TELEGRAM,
-            contentType = ContentType.NEWS,
-            status = ArticleStatus.DRAFT,
-        )
+        ): Article =
+            Article(
+                rawMessageId = rawMessageId,
+                channelId = channelId,
+                title = "",
+                summary = "",
+                originalContent = originalContent,
+                sourceType = SourceType.TELEGRAM,
+                contentType = ContentType.NEWS,
+                status = ArticleStatus.DRAFT,
+            )
 
         /**
          * RSS 뉴스로부터 초안 아티클 생성. [policy]에 따라 본문/이미지를 마스킹한다.
@@ -354,22 +390,25 @@ data class Article(
 
             // 1) 본문 결정 — tier별 마스킹
             val effectiveFullContent = if (policy.storesFullContent()) fullContent else null
-            val storedQuote = when {
-                policy.tier == LicenseTier.HEADLINE_ONLY -> ""
-                rssDescription.length <= policy.maxQuoteChars -> rssDescription
-                else -> rssDescription.take(policy.maxQuoteChars)
-            }
-            val bestContent = effectiveFullContent?.takeIf { it.isNotBlank() }
-                ?: storedQuote.ifBlank { title }
+            val storedQuote =
+                when {
+                    policy.tier == LicenseTier.HEADLINE_ONLY -> ""
+                    rssDescription.length <= policy.maxQuoteChars -> rssDescription
+                    else -> rssDescription.take(policy.maxQuoteChars)
+                }
+            val bestContent =
+                effectiveFullContent?.takeIf { it.isNotBlank() }
+                    ?: storedQuote.ifBlank { title }
 
             // 2) 이미지 마스킹
             val effectiveThumbnail = if (policy.allowImageStorage) thumbnailUrl else null
 
             // 3) ContentSource 강등 (저장한 내용이 본문 전문이 아니라면 RSS_FEED로 표기)
-            val effectiveSource = when {
-                effectiveFullContent != null -> contentSource
-                else -> ContentSource.RSS_FEED
-            }
+            val effectiveSource =
+                when {
+                    effectiveFullContent != null -> contentSource
+                    else -> ContentSource.RSS_FEED
+                }
 
             return Article(
                 channelId = channelId,
@@ -398,31 +437,33 @@ data class Article(
             content: String,
             originalUrl: String,
             contentHash: String? = null,
-        ): Article = Article(
-            channelId = channelId,
-            title = title,
-            summary = "",
-            originalContent = content,
-            originalUrl = originalUrl,
-            contentHash = contentHash,
-            sourceType = SourceType.DART,
-            contentType = ContentType.DISCLOSURE,
-            status = ArticleStatus.DRAFT,
-        )
+        ): Article =
+            Article(
+                channelId = channelId,
+                title = title,
+                summary = "",
+                originalContent = content,
+                originalUrl = originalUrl,
+                contentHash = contentHash,
+                sourceType = SourceType.DART,
+                contentType = ContentType.DISCLOSURE,
+                status = ArticleStatus.DRAFT,
+            )
     }
 }
 
 /**
  * 감성 분석 결과
  */
-enum class Sentiment(val displayName: String) {
+enum class Sentiment(
+    val displayName: String,
+) {
     POSITIVE("긍정"),
     NEGATIVE("부정"),
     NEUTRAL("중립"),
     ;
 
     companion object {
-        fun fromString(value: String): Sentiment =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: NEUTRAL
+        fun fromString(value: String): Sentiment = entries.find { it.name.equals(value, ignoreCase = true) } ?: NEUTRAL
     }
 }

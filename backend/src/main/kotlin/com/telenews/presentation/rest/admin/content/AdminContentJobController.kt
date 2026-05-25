@@ -32,14 +32,18 @@ class AdminContentJobController(
 
     @Operation(summary = "콘텐츠 생성 작업 상세 조회")
     @GetMapping("/{id}")
-    fun getJobById(@PathVariable id: Long): ResponseEntity<ApiResponse<ContentJobResponse>> {
+    fun getJobById(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<ContentJobResponse>> {
         val job = getContentJobsUseCase.getJobById(id)
         return ResponseEntity.ok(ApiResponse.success(job))
     }
 
     @Operation(summary = "작업 상태 폴링")
     @GetMapping("/{id}/status")
-    fun getJobStatus(@PathVariable id: Long): ResponseEntity<ApiResponse<ContentJobStatusResponse>> {
+    fun getJobStatus(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<ContentJobStatusResponse>> {
         val status = getContentJobsUseCase.getJobStatus(id)
         return ResponseEntity.ok(ApiResponse.success(status))
     }

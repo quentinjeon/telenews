@@ -9,7 +9,6 @@ import java.time.LocalDate
  * - Application 레이어가 정의, Infrastructure 레이어가 구현
  */
 interface StockPriceCollectorPort {
-
     /**
      * 특정 종목의 일봉 OHLCV 데이터를 수집
      *
@@ -18,7 +17,11 @@ interface StockPriceCollectorPort {
      * @param daysBack  수집 기간 (일 수)
      * @return 일봉 데이터 목록 (날짜 오름차순)
      */
-    fun fetchPrices(stockCode: String, market: Market, daysBack: Int = 365): List<StockPriceData>
+    fun fetchPrices(
+        stockCode: String,
+        market: Market,
+        daysBack: Int = 365,
+    ): List<StockPriceData>
 
     data class StockPriceData(
         val tradeDate: LocalDate,

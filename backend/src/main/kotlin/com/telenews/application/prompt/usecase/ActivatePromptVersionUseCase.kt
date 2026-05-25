@@ -14,11 +14,15 @@ class ActivatePromptVersionUseCase(
     private val promptTemplateLoader: PromptTemplateLoader,
 ) {
     @Transactional
-    fun activate(key: String, version: Int): PromptVersionCreatedResponse {
+    fun activate(
+        key: String,
+        version: Int,
+    ): PromptVersionCreatedResponse {
         val templateKey = PromptTemplateKey.fromString(key)
 
-        val target = promptTemplateRepository.findByKeyAndVersion(templateKey, version)
-            ?: throw DomainException.PromptVersionNotFound(key, version)
+        val target =
+            promptTemplateRepository.findByKeyAndVersion(templateKey, version)
+                ?: throw DomainException.PromptVersionNotFound(key, version)
 
         if (target.isActive) {
             throw DomainException.PromptKeyAlreadyActive(key, version)

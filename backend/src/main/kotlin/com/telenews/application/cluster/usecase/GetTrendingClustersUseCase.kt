@@ -45,11 +45,12 @@ class GetTrendingClustersUseCase(
         limit: Int = DEFAULT_LIMIT,
     ): List<TrendingClusterResponse> {
         val since = Instant.now().minus(windowHours, ChronoUnit.HOURS)
-        val clusters = if (category != null) {
-            clusterRepository.findTrendingByCategory(category, since, minMembers, limit)
-        } else {
-            clusterRepository.findTrendingGlobal(since, minMembers, limit)
-        }
+        val clusters =
+            if (category != null) {
+                clusterRepository.findTrendingByCategory(category, since, minMembers, limit)
+            } else {
+                clusterRepository.findTrendingGlobal(since, minMembers, limit)
+            }
         if (clusters.isEmpty()) return emptyList()
 
         return clusters.map { toResponse(it) }
@@ -67,23 +68,26 @@ class GetTrendingClustersUseCase(
     ): Map<ArticleCategory, List<TrendingClusterResponse>> {
         val since = Instant.now().minus(windowHours, ChronoUnit.HOURS)
         val whitelist = ArticleCategory.entries.filter { it.isAutoPublishWhitelist() }
-        return whitelist.associateWith { cat ->
-            clusterRepository.findTrendingByCategory(cat, since, minMembers, limitPerCategory)
-                .map { toResponse(it) }
-        }.filterValues { it.isNotEmpty() }
+        return whitelist
+            .associateWith { cat ->
+                clusterRepository
+                    .findTrendingByCategory(cat, since, minMembers, limitPerCategory)
+                    .map { toResponse(it) }
+            }.filterValues { it.isNotEmpty() }
     }
 
     private fun toResponse(cluster: ArticleCluster): TrendingClusterResponse {
         val members = memberRepository.findByClusterId(cluster.id!!)
         val representative = articleRepository.findById(cluster.representativeArticleId)
-        val topSourceNames = members
-            .asSequence()
-            .take(20)
-            .mapNotNull { articleRepository.findById(it.articleId)?.channelId }
-            .distinct()
-            .take(5)
-            .mapNotNull { channelRepository.findById(it)?.name }
-            .toList()
+        val topSourceNames =
+            members
+                .asSequence()
+                .take(20)
+                .mapNotNull { articleRepository.findById(it.articleId)?.channelId }
+                .distinct()
+                .take(5)
+                .mapNotNull { channelRepository.findById(it)?.name }
+                .toList()
 
         return TrendingClusterResponse(
             id = cluster.id,
@@ -103,7 +107,9 @@ class GetTrendingClustersUseCase(
             trendingScore = cluster.trendingScore,
             topSourceNames = topSourceNames,
             aiHook = cluster.aiHook,
-            intradayImpact = com.telenews.application.cluster.dto.ClusterIntradayImpactResponse.from(cluster.intradayImpact),
+            intradayImpact =
+                com.telenews.application.cluster.dto.ClusterIntradayImpactResponse
+                    .from(cluster.intradayImpact),
             disclosureSentiment = aggregateDisclosureSentiment(cluster, members),
         )
     }
@@ -124,14 +130,15 @@ class GetTrendingClustersUseCase(
         val detailsById = disclosureDetailRepository.findByArticleIds(articleIds).associateBy { it.articleId }
         if (detailsById.isEmpty()) return null
 
-        val signals = articleIds.mapNotNull { aid ->
-            val article = articlesById[aid] ?: return@mapNotNull null
-            val detail = detailsById[aid] ?: return@mapNotNull null
-            val typeWeight = DisclosureTypeWeights.weightFor(detail.disclosureType)
-            // 가중치 = 기사 중요도 × 공시유형 multiplier
-            val weight = (article.importanceScore.coerceAtLeast(0.1)) * typeWeight
-            DisclosureClusterSentimentAggregator.MemberSignal(detail = detail, weight = weight)
-        }
+        val signals =
+            articleIds.mapNotNull { aid ->
+                val article = articlesById[aid] ?: return@mapNotNull null
+                val detail = detailsById[aid] ?: return@mapNotNull null
+                val typeWeight = DisclosureTypeWeights.weightFor(detail.disclosureType)
+                // 가중치 = 기사 중요도 × 공시유형 multiplier
+                val weight = (article.importanceScore.coerceAtLeast(0.1)) * typeWeight
+                DisclosureClusterSentimentAggregator.MemberSignal(detail = detail, weight = weight)
+            }
 
         val agg = DisclosureClusterSentimentAggregator.aggregate(signals) ?: return null
         return DisclosureSentimentResponse(

@@ -23,30 +23,34 @@ data class ArticleTheme(
             themeId: Long,
             ruleId: Long,
             confidence: Double = 1.0,
-        ): ArticleTheme = ArticleTheme(
-            articleId = articleId,
-            themeId = themeId,
-            taggedBy = TaggedBy.RULE,
-            confidence = confidence.coerceIn(0.0, 1.0),
-            ruleId = ruleId,
-        )
+        ): ArticleTheme =
+            ArticleTheme(
+                articleId = articleId,
+                themeId = themeId,
+                taggedBy = TaggedBy.RULE,
+                confidence = confidence.coerceIn(0.0, 1.0),
+                ruleId = ruleId,
+            )
 
         fun createByAdmin(
             articleId: Long,
             themeId: Long,
-        ): ArticleTheme = ArticleTheme(
-            articleId = articleId,
-            themeId = themeId,
-            taggedBy = TaggedBy.ADMIN,
-            confidence = 1.0,
-        )
+        ): ArticleTheme =
+            ArticleTheme(
+                articleId = articleId,
+                themeId = themeId,
+                taggedBy = TaggedBy.ADMIN,
+                confidence = 1.0,
+            )
     }
 }
 
 /**
  * 태깅 주체
  */
-enum class TaggedBy(val displayName: String) {
+enum class TaggedBy(
+    val displayName: String,
+) {
     AI("AI 자동"),
     ADMIN("관리자 수동"),
     RULE("규칙 기반"),

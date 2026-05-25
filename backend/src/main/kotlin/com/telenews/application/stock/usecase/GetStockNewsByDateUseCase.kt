@@ -37,39 +37,51 @@ class GetStockNewsByDateUseCase(
         contentType: ContentType? = null,
         size: Int = 20,
     ): StockNewsByDateResponse {
-        val stock = stockRepository.findByCode(stockCode.uppercase())
-            ?: throw DomainException.StockNotFound(stockCode)
+        val stock =
+            stockRepository.findByCode(stockCode.uppercase())
+                ?: throw DomainException.StockNotFound(stockCode)
 
         // 1. 해당 날짜 + 종목 관련 기사 조회 (중요도 순)
-        val articles = articleRepository.findByStockCodeAndDate(
-            stockCode = stockCode.uppercase(),
-            date = date,
-            contentType = contentType,
-            statuses = listOf(ArticleStatus.PUBLISHED, ArticleStatus.AUTO_PUBLISHED),
-            minRelevance = 0.3,
-        ).take(size)
+        val articles =
+            articleRepository
+                .findByStockCodeAndDate(
+                    stockCode = stockCode.uppercase(),
+                    date = date,
+                    contentType = contentType,
+                    statuses = listOf(ArticleStatus.PUBLISHED, ArticleStatus.AUTO_PUBLISHED),
+                    minRelevance = 0.3,
+                ).take(size)
 
         // 2. 공시/리서치 상세 정보 보강
-        val stockDateArticles = articles.map { article ->
-            val disclosureDetail = if (article.contentType == ContentType.DISCLOSURE) {
-                article.id?.let { disclosureDetailRepository.findByArticleId(it) }
-            } else null
+        val stockDateArticles =
+            articles.map { article ->
+                val disclosureDetail =
+                    if (article.contentType == ContentType.DISCLOSURE) {
+                        article.id?.let { disclosureDetailRepository.findByArticleId(it) }
+                    } else {
+                        null
+                    }
 
-            val researchDetail = if (article.contentType == ContentType.RESEARCH) {
-                article.id?.let { researchDetailRepository.findByArticleId(it) }
-            } else null
+                val researchDetail =
+                    if (article.contentType == ContentType.RESEARCH) {
+                        article.id?.let { researchDetailRepository.findByArticleId(it) }
+                    } else {
+                        null
+                    }
 
-            StockDateArticle.from(
-                article = article,
-                relevanceScore = 0.5, // TODO: article_stock_tags에서 실제 relevance 조회
-                disclosureDetail = disclosureDetail,
-                researchDetail = researchDetail,
-            )
-        }
+                StockDateArticle.from(
+                    article = article,
+                    relevanceScore = 0.5, // TODO: article_stock_tags에서 실제 relevance 조회
+                    disclosureDetail = disclosureDetail,
+                    researchDetail = researchDetail,
+                )
+            }
 
         // 3. 해당 날짜 주가 정보
-        val priceInfo = stockPriceRepository.findByCodeAndDate(stockCode.uppercase(), date)
-            ?.let { StockPriceDto.from(it) }
+        val priceInfo =
+            stockPriceRepository
+                .findByCodeAndDate(stockCode.uppercase(), date)
+                ?.let { StockPriceDto.from(it) }
 
         return StockNewsByDateResponse(
             stock = StockSummary.from(stock, priceInfo?.close, priceInfo?.changePct),

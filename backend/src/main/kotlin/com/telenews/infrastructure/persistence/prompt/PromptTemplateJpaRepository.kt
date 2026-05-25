@@ -8,20 +8,33 @@ import java.time.Instant
 
 interface PromptTemplateJpaRepository : JpaRepository<PromptTemplateEntity, Long> {
     fun findByTemplateKeyAndIsActiveTrue(templateKey: String): PromptTemplateEntity?
+
     fun findAllByIsActiveTrue(): List<PromptTemplateEntity>
+
     fun findByTemplateKeyOrderByVersionDesc(templateKey: String): List<PromptTemplateEntity>
-    fun findByTemplateKeyAndVersion(templateKey: String, version: Int): PromptTemplateEntity?
+
+    fun findByTemplateKeyAndVersion(
+        templateKey: String,
+        version: Int,
+    ): PromptTemplateEntity?
 
     @Query("SELECT COALESCE(MAX(p.version), 0) FROM PromptTemplateEntity p WHERE p.templateKey = :key")
-    fun findMaxVersionByKey(@Param("key") key: String): Int
+    fun findMaxVersionByKey(
+        @Param("key") key: String,
+    ): Int
 
     @Modifying
     @Query("UPDATE PromptTemplateEntity p SET p.isActive = false WHERE p.templateKey = :key")
-    fun deactivateAllByKey(@Param("key") key: String)
+    fun deactivateAllByKey(
+        @Param("key") key: String,
+    )
 
     @Modifying
     @Query("UPDATE PromptTemplateEntity p SET p.isActive = true WHERE p.templateKey = :key AND p.version = :version")
-    fun activateVersion(@Param("key") key: String, @Param("version") version: Int)
+    fun activateVersion(
+        @Param("key") key: String,
+        @Param("version") version: Int,
+    )
 }
 
 interface PromptDryRunLogJpaRepository : JpaRepository<PromptDryRunLogEntity, Long> {

@@ -42,15 +42,17 @@ class OllamaWarmupRunner(
             log.info("Ollama chat 모델 워밍업 시작 model={}", model)
             val start = System.currentTimeMillis()
 
-            val body = mapOf(
-                "model" to model,
-                "stream" to false,
-                "keep_alive" to "30m",
-                "messages" to listOf(
-                    mapOf("role" to "user", "content" to "ok")
-                ),
-                "options" to mapOf("num_predict" to 1),
-            )
+            val body =
+                mapOf(
+                    "model" to model,
+                    "stream" to false,
+                    "keep_alive" to "30m",
+                    "messages" to
+                        listOf(
+                            mapOf("role" to "user", "content" to "ok"),
+                        ),
+                    "options" to mapOf("num_predict" to 1),
+                )
 
             val headers = HttpHeaders().apply { contentType = MediaType.APPLICATION_JSON }
             val entity = HttpEntity(objectMapper.writeValueAsString(body), headers)

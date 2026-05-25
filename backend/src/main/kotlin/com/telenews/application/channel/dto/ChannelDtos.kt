@@ -26,23 +26,24 @@ data class ChannelResponse(
     val licensePolicy: LicensePolicyDto,
 ) {
     companion object {
-        fun from(channel: Channel): ChannelResponse = ChannelResponse(
-            id = channel.id ?: 0,
-            telegramId = channel.telegramId,
-            name = channel.name,
-            username = channel.username,
-            description = channel.description,
-            status = channel.status.name,
-            sourceType = channel.sourceType.name,
-            rssUrl = channel.rssUrl,
-            websiteUrl = channel.websiteUrl,
-            logoUrl = channel.logoUrl,
-            reliabilityScore = channel.reliabilityScore,
-            scrapeIntervalSeconds = channel.scrapeIntervalSeconds,
-            lastScrapedAt = channel.lastScrapedAt,
-            createdAt = channel.createdAt,
-            licensePolicy = LicensePolicyDto.from(channel.licensePolicy),
-        )
+        fun from(channel: Channel): ChannelResponse =
+            ChannelResponse(
+                id = channel.id ?: 0,
+                telegramId = channel.telegramId,
+                name = channel.name,
+                username = channel.username,
+                description = channel.description,
+                status = channel.status.name,
+                sourceType = channel.sourceType.name,
+                rssUrl = channel.rssUrl,
+                websiteUrl = channel.websiteUrl,
+                logoUrl = channel.logoUrl,
+                reliabilityScore = channel.reliabilityScore,
+                scrapeIntervalSeconds = channel.scrapeIntervalSeconds,
+                lastScrapedAt = channel.lastScrapedAt,
+                createdAt = channel.createdAt,
+                licensePolicy = LicensePolicyDto.from(channel.licensePolicy),
+            )
     }
 }
 
@@ -62,34 +63,36 @@ data class LicensePolicyDto(
     val retentionDays: Int?,
     val policyNote: String?,
 ) {
-    fun toDomain(): ChannelLicensePolicy = ChannelLicensePolicy(
-        tier = LicenseTier.fromString(tier),
-        allowFullContentStorage = allowFullContentStorage,
-        allowAiInput = allowAiInput,
-        allowDerivativeEmbedding = allowDerivativeEmbedding,
-        allowImageStorage = allowImageStorage,
-        allowImageProxy = allowImageProxy,
-        maxQuoteChars = maxQuoteChars,
-        attributionRequired = attributionRequired,
-        sourceUrlRequired = sourceUrlRequired,
-        retentionDays = retentionDays,
-        policyNote = policyNote,
-    )
+    fun toDomain(): ChannelLicensePolicy =
+        ChannelLicensePolicy(
+            tier = LicenseTier.fromString(tier),
+            allowFullContentStorage = allowFullContentStorage,
+            allowAiInput = allowAiInput,
+            allowDerivativeEmbedding = allowDerivativeEmbedding,
+            allowImageStorage = allowImageStorage,
+            allowImageProxy = allowImageProxy,
+            maxQuoteChars = maxQuoteChars,
+            attributionRequired = attributionRequired,
+            sourceUrlRequired = sourceUrlRequired,
+            retentionDays = retentionDays,
+            policyNote = policyNote,
+        )
 
     companion object {
-        fun from(policy: ChannelLicensePolicy): LicensePolicyDto = LicensePolicyDto(
-            tier = policy.tier.name,
-            allowFullContentStorage = policy.allowFullContentStorage,
-            allowAiInput = policy.allowAiInput,
-            allowDerivativeEmbedding = policy.allowDerivativeEmbedding,
-            allowImageStorage = policy.allowImageStorage,
-            allowImageProxy = policy.allowImageProxy,
-            maxQuoteChars = policy.maxQuoteChars,
-            attributionRequired = policy.attributionRequired,
-            sourceUrlRequired = policy.sourceUrlRequired,
-            retentionDays = policy.retentionDays,
-            policyNote = policy.policyNote,
-        )
+        fun from(policy: ChannelLicensePolicy): LicensePolicyDto =
+            LicensePolicyDto(
+                tier = policy.tier.name,
+                allowFullContentStorage = policy.allowFullContentStorage,
+                allowAiInput = policy.allowAiInput,
+                allowDerivativeEmbedding = policy.allowDerivativeEmbedding,
+                allowImageStorage = policy.allowImageStorage,
+                allowImageProxy = policy.allowImageProxy,
+                maxQuoteChars = policy.maxQuoteChars,
+                attributionRequired = policy.attributionRequired,
+                sourceUrlRequired = policy.sourceUrlRequired,
+                retentionDays = policy.retentionDays,
+                policyNote = policy.policyNote,
+            )
     }
 }
 
@@ -113,11 +116,12 @@ data class UpdateLicensePolicyCommand(
 ) {
     fun applyTo(current: ChannelLicensePolicy): ChannelLicensePolicy {
         val newTier = LicenseTier.fromString(tier)
-        val base = if (newTier != current.tier) {
-            ChannelLicensePolicy.forTier(newTier, note = policyNote ?: current.policyNote)
-        } else {
-            current
-        }
+        val base =
+            if (newTier != current.tier) {
+                ChannelLicensePolicy.forTier(newTier, note = policyNote ?: current.policyNote)
+            } else {
+                current
+            }
         return base.copy(
             allowFullContentStorage = allowFullContentStorage ?: base.allowFullContentStorage,
             allowAiInput = allowAiInput ?: base.allowAiInput,

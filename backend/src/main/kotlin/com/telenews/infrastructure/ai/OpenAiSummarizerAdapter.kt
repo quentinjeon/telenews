@@ -30,49 +30,59 @@ class OpenAiSummarizerAdapter(
     private val restTemplate: RestTemplate,
     private val promptTemplateLoader: PromptTemplateLoader,
 ) : AiSummarizerPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
-    private val objectMapper = com.fasterxml.jackson.databind.ObjectMapper()
+    private val objectMapper =
+        com.fasterxml.jackson.databind
+            .ObjectMapper()
 
     companion object {
         private const val API_URL = "https://api.openai.com/v1/chat/completions"
     }
 
-    override suspend fun summarize(content: String): SummarizationResult {
-        return summarize(content, ContentType.NEWS)
-    }
+    override suspend fun summarize(content: String): SummarizationResult = summarize(content, ContentType.NEWS)
 
-    override suspend fun summarize(content: String, contentType: ContentType): SummarizationResult {
+    override suspend fun summarize(
+        content: String,
+        contentType: ContentType,
+    ): SummarizationResult {
         if (apiKey.isBlank()) {
-            log.error("[OPENAI_FALLBACK_ATTEMPTED] OpenAiSummarizerAdapter — Ollama가 처리하지 못해 OpenAI로 폴백이 시도됨 (contentType={}, contentLen={}). 키가 없어서 트리비얼 요약을 반환함.", contentType, content.length)
+            log.error(
+                "[OPENAI_FALLBACK_ATTEMPTED] OpenAiSummarizerAdapter — Ollama가 처리하지 못해 OpenAI로 폴백이 시도됨 (contentType={}, contentLen={}). 키가 없어서 트리비얼 요약을 반환함.",
+                contentType,
+                content.length,
+            )
             return createFallbackResult(content, contentType)
         }
 
         val systemPrompt = getSystemPrompt(contentType)
 
-        val requestBody = mapOf(
-            "model" to model,
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to systemPrompt),
-                mapOf("role" to "user", "content" to content),
-            ),
-            "temperature" to 0.3,
-            "max_tokens" to 800,
-            "response_format" to mapOf("type" to "json_object"),
-        )
+        val requestBody =
+            mapOf(
+                "model" to model,
+                "messages" to
+                    listOf(
+                        mapOf("role" to "system", "content" to systemPrompt),
+                        mapOf("role" to "user", "content" to content),
+                    ),
+                "temperature" to 0.3,
+                "max_tokens" to 800,
+                "response_format" to mapOf("type" to "json_object"),
+            )
 
-        val headers = HttpHeaders().apply {
-            this.contentType = MediaType.APPLICATION_JSON
-            setBearerAuth(apiKey)
-        }
+        val headers =
+            HttpHeaders().apply {
+                this.contentType = MediaType.APPLICATION_JSON
+                setBearerAuth(apiKey)
+            }
 
         return try {
-            val response = restTemplate.exchange(
-                API_URL,
-                HttpMethod.POST,
-                HttpEntity(requestBody, headers),
-                Map::class.java,
-            )
+            val response =
+                restTemplate.exchange(
+                    API_URL,
+                    HttpMethod.POST,
+                    HttpEntity(requestBody, headers),
+                    Map::class.java,
+                )
 
             parseResponse(response.body, contentType)
         } catch (e: Exception) {
@@ -81,9 +91,7 @@ class OpenAiSummarizerAdapter(
         }
     }
 
-    override suspend fun isAvailable(): Boolean {
-        return apiKey.isNotBlank()
-    }
+    override suspend fun isAvailable(): Boolean = apiKey.isNotBlank()
 
     /**
      * Prompt Layer 0 — 수집 시 자동 요약
@@ -97,17 +105,21 @@ class OpenAiSummarizerAdapter(
      * "콘텐츠 만들기" 시 ContentJobSource.articleSummary로 복사되어
      * Prompt Layer 1(정제)의 입력으로 사용됨
      */
-    private fun getSystemPrompt(contentType: ContentType): String = when (contentType) {
-        ContentType.NEWS -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_NEWS)
-        ContentType.DISCLOSURE -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_DISCLOSURE)
-        ContentType.RESEARCH -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_RESEARCH)
-    }
+    private fun getSystemPrompt(contentType: ContentType): String =
+        when (contentType) {
+            ContentType.NEWS -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_NEWS)
+            ContentType.DISCLOSURE -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_DISCLOSURE)
+            ContentType.RESEARCH -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_RESEARCH)
+        }
 
     /**
      * OpenAI 응답 파싱 (content_type별 확장 필드 포함)
      */
     @Suppress("UNCHECKED_CAST")
-    private fun parseResponse(body: Map<*, *>?, contentType: ContentType): SummarizationResult {
+    private fun parseResponse(
+        body: Map<*, *>?,
+        contentType: ContentType,
+    ): SummarizationResult {
         val choices = body?.get("choices") as? List<Map<String, Any>> ?: return createFallbackResult("", contentType)
         val message = choices.firstOrNull()?.get("message") as? Map<String, Any> ?: return createFallbackResult("", contentType)
         val contentStr = message["content"] as? String ?: return createFallbackResult("", contentType)
@@ -158,25 +170,27 @@ class OpenAiSummarizerAdapter(
      * JSON 문자열을 Map으로 변환 (Jackson ObjectMapper 활용)
      */
     @Suppress("UNCHECKED_CAST")
-    private fun parseJson(json: String): Map<String, Any> {
-        return objectMapper.readValue(json, Map::class.java) as Map<String, Any>
-    }
+    private fun parseJson(json: String): Map<String, Any> = objectMapper.readValue(json, Map::class.java) as Map<String, Any>
 
     /**
      * API 키 없거나 실패 시 기본 요약 생성
      */
-    private fun createFallbackResult(content: String, contentType: ContentType = ContentType.NEWS): SummarizationResult {
+    private fun createFallbackResult(
+        content: String,
+        contentType: ContentType = ContentType.NEWS,
+    ): SummarizationResult {
         val truncated = if (content.length > 200) content.substring(0, 200) + "..." else content
         return SummarizationResult(
             title = truncated.take(50),
             summary = truncated,
             keywords = emptyList(),
             category = if (contentType == ContentType.NEWS) ArticleCategory.OTHERS else ArticleCategory.STOCK,
-            importanceScore = when (contentType) {
-                ContentType.DISCLOSURE -> 0.6
-                ContentType.RESEARCH -> 0.5
-                else -> 0.3
-            },
+            importanceScore =
+                when (contentType) {
+                    ContentType.DISCLOSURE -> 0.6
+                    ContentType.RESEARCH -> 0.5
+                    else -> 0.3
+                },
             sentiment = Sentiment.NEUTRAL,
         )
     }

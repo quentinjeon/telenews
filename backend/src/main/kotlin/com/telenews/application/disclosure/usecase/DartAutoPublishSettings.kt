@@ -13,7 +13,6 @@ import java.util.concurrent.atomic.AtomicReference
  */
 @Service
 class DartAutoPublishSettings {
-
     private val enabled = AtomicBoolean(true)
     private val importanceThreshold = AtomicReference(0.8)
 
@@ -35,10 +34,11 @@ class DartAutoPublishSettings {
     }
 
     /** 현재 설정 조회 */
-    fun getSettings(): AutoPublishSettingsDto = AutoPublishSettingsDto(
-        enabled = enabled.get(),
-        importanceThreshold = importanceThreshold.get(),
-    )
+    fun getSettings(): AutoPublishSettingsDto =
+        AutoPublishSettingsDto(
+            enabled = enabled.get(),
+            importanceThreshold = importanceThreshold.get(),
+        )
 
     /** 설정 업데이트 */
     fun updateSettings(request: AutoPublishSettingsDto) {

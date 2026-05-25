@@ -33,7 +33,6 @@ class ArticleController(
     private val recordArticleViewUseCase: RecordArticleViewUseCase,
     private val getNewsImpactUseCase: GetNewsImpactUseCase,
 ) {
-
     @Operation(summary = "발행된 콘텐츠 목록 조회 (테마 × 콘텐츠유형 2차원 필터 + 정렬)")
     @GetMapping
     fun getArticles(
@@ -49,12 +48,18 @@ class ArticleController(
         val categoryEnum = category?.let { ArticleCategory.fromString(it) }
         val contentTypeEnum = contentType?.let { ContentType.fromString(it) }
 
-        val result = when {
-            categoryEnum != null -> getArticlesUseCase.getPublishedArticles(
-                page, size, categoryEnum, contentTypeEnum, sort,
-            )
-            else -> getArticlesUseCase.getPublishedArticles(page, size, contentTypeEnum, sort)
-        }
+        val result =
+            when {
+                categoryEnum != null ->
+                    getArticlesUseCase.getPublishedArticles(
+                        page,
+                        size,
+                        categoryEnum,
+                        contentTypeEnum,
+                        sort,
+                    )
+                else -> getArticlesUseCase.getPublishedArticles(page, size, contentTypeEnum, sort)
+            }
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 
@@ -65,25 +70,29 @@ class ArticleController(
         @RequestBody(required = false) request: RecordViewRequest?,
         httpRequest: HttpServletRequest,
     ): ResponseEntity<ApiResponse<ArticleViewResult>> {
-        val viewerId = request?.viewerId
-            ?: httpRequest.getHeader("X-Viewer-Id")
-            ?: httpRequest.remoteAddr
-            ?: "anonymous"
+        val viewerId =
+            request?.viewerId
+                ?: httpRequest.getHeader("X-Viewer-Id")
+                ?: httpRequest.remoteAddr
+                ?: "anonymous"
 
-        val viewerType = runCatching {
-            request?.viewerType?.let { ViewerType.valueOf(it.uppercase()) } ?: ViewerType.ANONYMOUS
-        }.getOrDefault(ViewerType.ANONYMOUS)
+        val viewerType =
+            runCatching {
+                request?.viewerType?.let { ViewerType.valueOf(it.uppercase()) } ?: ViewerType.ANONYMOUS
+            }.getOrDefault(ViewerType.ANONYMOUS)
 
-        val referrer = runCatching {
-            request?.referrer?.let { ViewReferrer.valueOf(it.uppercase()) }
-        }.getOrNull()
+        val referrer =
+            runCatching {
+                request?.referrer?.let { ViewReferrer.valueOf(it.uppercase()) }
+            }.getOrNull()
 
-        val result = recordArticleViewUseCase.record(
-            articleId = id,
-            viewerId = viewerId,
-            viewerType = viewerType,
-            referrer = referrer,
-        )
+        val result =
+            recordArticleViewUseCase.record(
+                articleId = id,
+                viewerId = viewerId,
+                viewerType = viewerType,
+                referrer = referrer,
+            )
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 
@@ -98,29 +107,33 @@ class ArticleController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): ResponseEntity<ApiResponse<ArticleListResponse>> {
-        val query = ArticleSearchQuery(
-            keyword = keyword,
-            category = category?.let { ArticleCategory.fromString(it) },
-            contentType = contentType?.let { ContentType.fromString(it) },
-            channelId = channelId,
-            page = page,
-            size = size,
-        )
+        val query =
+            ArticleSearchQuery(
+                keyword = keyword,
+                category = category?.let { ArticleCategory.fromString(it) },
+                contentType = contentType?.let { ContentType.fromString(it) },
+                channelId = channelId,
+                page = page,
+                size = size,
+            )
         val result = getArticlesUseCase.searchArticles(query)
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 
     @Operation(summary = "콘텐츠 상세 조회 (공시 상세 포함)")
     @GetMapping("/{id}")
-    fun getArticle(@PathVariable id: Long): ResponseEntity<ApiResponse<ArticleResponse>> {
+    fun getArticle(
+        @PathVariable id: Long,
+    ): ResponseEntity<ApiResponse<ArticleResponse>> {
         val result = getArticlesUseCase.getArticleById(id)
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 
     @Operation(
         summary = "뉴스 송출 시점 ±윈도우 분봉 임팩트 분석",
-        description = "기사 published_at 기준 ±windowMinutes 의 분봉(1m/5m 자동 선택) 가격·거래량과 baseline 대비 spike 비율을 반환. " +
-            "stockCode 미지정 시 article_stock_tags 의 최고 relevance 종목 자동 사용. Lazy-fetch: DB 캐시 미스 시에만 Yahoo 호출.",
+        description =
+            "기사 published_at 기준 ±windowMinutes 의 분봉(1m/5m 자동 선택) 가격·거래량과 baseline 대비 spike 비율을 반환. " +
+                "stockCode 미지정 시 article_stock_tags 의 최고 relevance 종목 자동 사용. Lazy-fetch: DB 캐시 미스 시에만 Yahoo 호출.",
     )
     @GetMapping("/{id}/impact")
     fun getImpact(

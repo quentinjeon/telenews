@@ -26,7 +26,6 @@ class OllamaSummarizerAdapter(
     private val ollama: OllamaChatClient,
     private val promptTemplateLoader: PromptTemplateLoader,
 ) : AiSummarizerPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
     private val objectMapper = ObjectMapper()
 
@@ -36,19 +35,22 @@ class OllamaSummarizerAdapter(
         private const val MAX_INPUT_CHARS = 3000
     }
 
-    override suspend fun summarize(content: String): SummarizationResult =
-        summarize(content, ContentType.NEWS)
+    override suspend fun summarize(content: String): SummarizationResult = summarize(content, ContentType.NEWS)
 
-    override suspend fun summarize(content: String, contentType: ContentType): SummarizationResult {
+    override suspend fun summarize(
+        content: String,
+        contentType: ContentType,
+    ): SummarizationResult {
         val systemPrompt = getSystemPrompt(contentType)
         val truncated = if (content.length > MAX_INPUT_CHARS) content.take(MAX_INPUT_CHARS) else content
-        val raw = ollama.chat(
-            systemPrompt = systemPrompt,
-            userContent = truncated,
-            jsonMode = true,
-            maxTokens = 600,
-            temperature = 0.3,
-        )
+        val raw =
+            ollama.chat(
+                systemPrompt = systemPrompt,
+                userContent = truncated,
+                jsonMode = true,
+                maxTokens = 600,
+                temperature = 0.3,
+            )
         if (raw.isNullOrBlank()) {
             log.warn("Ollama chat 응답 없음 — fallback 사용 contentType={}", contentType)
             return createFallbackResult(content, contentType)
@@ -58,15 +60,20 @@ class OllamaSummarizerAdapter(
 
     override suspend fun isAvailable(): Boolean = ollama.isHealthy()
 
-    private fun getSystemPrompt(contentType: ContentType): String = when (contentType) {
-        ContentType.NEWS -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_NEWS)
-        ContentType.DISCLOSURE -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_DISCLOSURE)
-        ContentType.RESEARCH -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_RESEARCH)
-    }
+    private fun getSystemPrompt(contentType: ContentType): String =
+        when (contentType) {
+            ContentType.NEWS -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_NEWS)
+            ContentType.DISCLOSURE -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_DISCLOSURE)
+            ContentType.RESEARCH -> promptTemplateLoader.load(PromptTemplateKey.SUMMARIZE_RESEARCH)
+        }
 
     @Suppress("UNCHECKED_CAST")
-    private fun parseResponse(raw: String, original: String, contentType: ContentType): SummarizationResult {
-        return try {
+    private fun parseResponse(
+        raw: String,
+        original: String,
+        contentType: ContentType,
+    ): SummarizationResult =
+        try {
             val json = extractJson(raw)
             val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any>
 
@@ -80,19 +87,21 @@ class OllamaSummarizerAdapter(
                 category = ArticleCategory.fromString(map["category"] as? String ?: "OTHERS"),
                 importanceScore = (map["importanceScore"] as? Number)?.toDouble() ?: 0.5,
                 sentiment = Sentiment.fromString(map["sentiment"] as? String ?: "NEUTRAL"),
-                disclosureType = contentTypeSpecific?.get("disclosureType") as? String
-                    ?: map["disclosureType"] as? String,
-                targetPrice = (contentTypeSpecific?.get("targetPrice") as? Number)?.toLong()
-                    ?: (map["targetPrice"] as? Number)?.toLong(),
-                investmentOpinion = contentTypeSpecific?.get("investmentOpinion") as? String
-                    ?: map["investmentOpinion"] as? String,
+                disclosureType =
+                    contentTypeSpecific?.get("disclosureType") as? String
+                        ?: map["disclosureType"] as? String,
+                targetPrice =
+                    (contentTypeSpecific?.get("targetPrice") as? Number)?.toLong()
+                        ?: (map["targetPrice"] as? Number)?.toLong(),
+                investmentOpinion =
+                    contentTypeSpecific?.get("investmentOpinion") as? String
+                        ?: map["investmentOpinion"] as? String,
                 stockTags = stockTags,
             )
         } catch (e: Exception) {
             log.warn("Ollama 응답 파싱 실패 contentType={}: {}", contentType, e.message)
             createFallbackResult(original, contentType)
         }
-    }
 
     @Suppress("UNCHECKED_CAST")
     private fun parseStockTags(raw: Any?): List<StockTagResult> {
@@ -115,18 +124,22 @@ class OllamaSummarizerAdapter(
         return if (start >= 0 && end > start) text.substring(start, end + 1) else text
     }
 
-    private fun createFallbackResult(content: String, contentType: ContentType): SummarizationResult {
+    private fun createFallbackResult(
+        content: String,
+        contentType: ContentType,
+    ): SummarizationResult {
         val truncated = if (content.length > 200) content.substring(0, 200) + "..." else content
         return SummarizationResult(
             title = truncated.take(50),
             summary = truncated,
             keywords = emptyList(),
             category = if (contentType == ContentType.NEWS) ArticleCategory.OTHERS else ArticleCategory.STOCK,
-            importanceScore = when (contentType) {
-                ContentType.DISCLOSURE -> 0.6
-                ContentType.RESEARCH -> 0.5
-                else -> 0.3
-            },
+            importanceScore =
+                when (contentType) {
+                    ContentType.DISCLOSURE -> 0.6
+                    ContentType.RESEARCH -> 0.5
+                    else -> 0.3
+                },
             sentiment = Sentiment.NEUTRAL,
         )
     }

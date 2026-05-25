@@ -35,11 +35,15 @@ class PortfolioAgentUseCase(
      * 포트폴리오 기반 시그널 생성
      */
     @Transactional
-    fun generateSignal(userId: Long, stockCode: String): AgentSignal {
+    fun generateSignal(
+        userId: Long,
+        stockCode: String,
+    ): AgentSignal {
         log.info("PortfolioAgent 시그널 생성: userId={}, code={}", userId, stockCode)
 
-        val stock = stockRepository.findByCode(stockCode)
-            ?: throw DomainException.StockNotFound(stockCode)
+        val stock =
+            stockRepository.findByCode(stockCode)
+                ?: throw DomainException.StockNotFound(stockCode)
 
         val factors = mutableListOf<SignalFactor>()
         var totalScore = BigDecimal.ZERO
@@ -55,7 +59,7 @@ class PortfolioAgentUseCase(
                 factorScore = positionScore,
                 description = describePosition(position),
                 factorType = FactorType.POSITION_SIZE,
-            )
+            ),
         )
 
         // 2. 리스크 비율 분석 (가중치 30%)
@@ -67,7 +71,7 @@ class PortfolioAgentUseCase(
                 factorScore = riskScore,
                 description = describeRisk(position, allPortfolios),
                 factorType = FactorType.RISK_RATIO,
-            )
+            ),
         )
 
         // 3. 매매 이력 분석 (가중치 20%)
@@ -80,7 +84,7 @@ class PortfolioAgentUseCase(
                 factorScore = historyScore,
                 description = describeHistory(decisions),
                 factorType = FactorType.TRADING_HISTORY,
-            )
+            ),
         )
 
         // 4. 섹터 집중도 분석 (가중치 15%)
@@ -92,21 +96,22 @@ class PortfolioAgentUseCase(
                 factorScore = sectorScore,
                 description = "포트폴리오 내 동일 종목 비중 분석",
                 factorType = FactorType.SECTOR_CONCENTRATION,
-            )
+            ),
         )
 
         val confidence = calculatePortfolioConfidence(position, decisions.size)
         val rationale = buildPortfolioRationale(position, decisions.size, totalScore)
 
-        val signal = AgentSignal.create(
-            stockCode = stockCode,
-            agentType = AgentType.PORTFOLIO_AGENT,
-            score = totalScore,
-            confidence = confidence,
-            rationale = rationale,
-            userId = userId,
-            factors = factors,
-        )
+        val signal =
+            AgentSignal.create(
+                stockCode = stockCode,
+                agentType = AgentType.PORTFOLIO_AGENT,
+                score = totalScore,
+                confidence = confidence,
+                rationale = rationale,
+                userId = userId,
+                factors = factors,
+            )
 
         return signalRepository.save(signal)
     }
@@ -127,11 +132,11 @@ class PortfolioAgentUseCase(
 
         val positionRatio = positionValue.toDouble() / totalValue
         return when {
-            positionRatio > 0.4 -> BigDecimal("-30")   // 과집중 → 매도
-            positionRatio > 0.25 -> BigDecimal("-15")  // 높은 비중
-            positionRatio > 0.1 -> BigDecimal.ZERO     // 적정 비중
-            positionRatio > 0.05 -> BigDecimal("10")   // 낮은 비중 → 추가 매수 여력
-            else -> BigDecimal("20")                    // 매우 낮은 비중
+            positionRatio > 0.4 -> BigDecimal("-30") // 과집중 → 매도
+            positionRatio > 0.25 -> BigDecimal("-15") // 높은 비중
+            positionRatio > 0.1 -> BigDecimal.ZERO // 적정 비중
+            positionRatio > 0.05 -> BigDecimal("10") // 낮은 비중 → 추가 매수 여력
+            else -> BigDecimal("20") // 매우 낮은 비중
         }
     }
 
@@ -150,19 +155,23 @@ class PortfolioAgentUseCase(
 
         // 현재가 기반 손익률 확인
         val today = LocalDate.now()
-        val latestPrice = stockPriceRepository.findByCodeAndDateRange(
-            stockCode, today.minusDays(5), today
-        ).lastOrNull()
+        val latestPrice =
+            stockPriceRepository
+                .findByCodeAndDateRange(
+                    stockCode,
+                    today.minusDays(5),
+                    today,
+                ).lastOrNull()
 
         if (latestPrice == null) return BigDecimal.ZERO
 
         val pnlPct = position.calcPnlPct(latestPrice.closePrice)
         return when {
-            pnlPct < -15.0 -> BigDecimal("-35")    // 큰 손실 → 손절 고려
-            pnlPct < -5.0 -> BigDecimal("-15")     // 소폭 손실
-            pnlPct > 30.0 -> BigDecimal("-20")     // 큰 이익 → 차익 실현 고려
-            pnlPct > 15.0 -> BigDecimal("-5")      // 이익 실현 구간
-            else -> BigDecimal.ZERO                 // 중립
+            pnlPct < -15.0 -> BigDecimal("-35") // 큰 손실 → 손절 고려
+            pnlPct < -5.0 -> BigDecimal("-15") // 소폭 손실
+            pnlPct > 30.0 -> BigDecimal("-20") // 큰 이익 → 차익 실현 고려
+            pnlPct > 15.0 -> BigDecimal("-5") // 이익 실현 구간
+            else -> BigDecimal.ZERO // 중립
         }
     }
 
@@ -185,15 +194,18 @@ class PortfolioAgentUseCase(
 
         // 최근 결과 분석
         val resultDecisions = recentDecisions.filter { it.resultPnlPct != null }
-        val avgPnl = if (resultDecisions.isNotEmpty()) {
-            resultDecisions.mapNotNull { it.resultPnlPct?.toDouble() }.average()
-        } else 0.0
+        val avgPnl =
+            if (resultDecisions.isNotEmpty()) {
+                resultDecisions.mapNotNull { it.resultPnlPct?.toDouble() }.average()
+            } else {
+                0.0
+            }
 
         return when {
-            avgPnl > 5.0 -> BigDecimal("15")     // 최근 수익률 좋음
-            avgPnl < -5.0 -> BigDecimal("-15")    // 최근 수익률 나쁨
+            avgPnl > 5.0 -> BigDecimal("15") // 최근 수익률 좋음
+            avgPnl < -5.0 -> BigDecimal("-15") // 최근 수익률 나쁨
             buyCount > sellCount * 2 -> BigDecimal("-10") // 과도한 매수
-            sellCount > buyCount * 2 -> BigDecimal("10")  // 과도한 매도 후 반등 여력
+            sellCount > buyCount * 2 -> BigDecimal("10") // 과도한 매도 후 반등 여력
             else -> BigDecimal.ZERO
         }
     }
@@ -221,7 +233,7 @@ class PortfolioAgentUseCase(
         decisionCount: Int,
     ): BigDecimal {
         var conf = 0.2 // 기본
-        if (position != null) conf += 0.3  // 보유 데이터 존재
+        if (position != null) conf += 0.3 // 보유 데이터 존재
         if (decisionCount >= 5) conf += 0.2
         if (decisionCount >= 10) conf += 0.1
         return BigDecimal(minOf(conf, 1.0)).setScale(2, RoundingMode.HALF_UP)

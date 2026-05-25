@@ -18,7 +18,6 @@ class OllamaContentRefinerAdapter(
     private val ollama: OllamaChatClient,
     private val promptTemplateLoader: PromptTemplateLoader,
 ) : ContentRefinerPort {
-
     private val log = LoggerFactory.getLogger(javaClass)
     private val objectMapper = ObjectMapper()
 
@@ -29,13 +28,14 @@ class OllamaContentRefinerAdapter(
     override suspend fun refine(sources: List<ContentJobSource>): ContentRefinerPort.RefinedContext {
         val systemPrompt = promptTemplateLoader.load(PromptTemplateKey.REFINE_COMMON)
         val userContent = buildUserContent(sources)
-        val raw = ollama.chat(
-            systemPrompt = systemPrompt,
-            userContent = userContent,
-            jsonMode = true,
-            maxTokens = 1800,
-            temperature = 0.4,
-        )
+        val raw =
+            ollama.chat(
+                systemPrompt = systemPrompt,
+                userContent = userContent,
+                jsonMode = true,
+                maxTokens = 1800,
+                temperature = 0.4,
+            )
         if (raw.isNullOrBlank()) {
             log.warn("Ollama refine 응답 없음 — fallback context 사용")
             return buildFallbackContext(sources)
@@ -43,48 +43,58 @@ class OllamaContentRefinerAdapter(
         return parseResponse(raw, sources)
     }
 
-    private fun buildUserContent(sources: List<ContentJobSource>): String = buildString {
-        sources.forEachIndexed { index, source ->
-            appendLine("[기사 ${index + 1}] 제목: ${source.articleTitle}, 카테고리: ${source.articleCategory}, 중요도: ${source.articleImportance}")
-            appendLine("요약: ${source.articleSummary}")
-            val excerpt = source.articleOriginalExcerpt?.trim().orEmpty()
-            if (excerpt.isNotBlank()) {
-                appendLine("원문 발췌:")
-                appendLine(excerpt)
+    private fun buildUserContent(sources: List<ContentJobSource>): String =
+        buildString {
+            sources.forEachIndexed { index, source ->
+                appendLine(
+                    "[기사 ${index + 1}] 제목: ${source.articleTitle}, 카테고리: ${source.articleCategory}, 중요도: ${source.articleImportance}",
+                )
+                appendLine("요약: ${source.articleSummary}")
+                val excerpt = source.articleOriginalExcerpt?.trim().orEmpty()
+                if (excerpt.isNotBlank()) {
+                    appendLine("원문 발췌:")
+                    appendLine(excerpt)
+                }
+                appendLine("감성: ${source.articleSentiment}, 유형: ${source.articleContentType}")
+                appendLine()
             }
-            appendLine("감성: ${source.articleSentiment}, 유형: ${source.articleContentType}")
-            appendLine()
         }
-    }
 
     @Suppress("UNCHECKED_CAST")
-    private fun parseResponse(raw: String, sources: List<ContentJobSource>): ContentRefinerPort.RefinedContext {
-        return try {
+    private fun parseResponse(
+        raw: String,
+        sources: List<ContentJobSource>,
+    ): ContentRefinerPort.RefinedContext =
+        try {
             val json = extractJson(raw)
             val map = objectMapper.readValue(json, Map::class.java) as Map<String, Any>
 
-            val coreMessage = map["core_message"]?.toString()
-                ?: sources.firstOrNull()?.articleTitle
-                ?: "핵심 인사이트를 생성했습니다"
+            val coreMessage =
+                map["core_message"]?.toString()
+                    ?: sources.firstOrNull()?.articleTitle
+                    ?: "핵심 인사이트를 생성했습니다"
 
-            val keyPoints = (map["key_points"] as? List<Map<String, Any>>)?.map { kp ->
-                ContentRefinerPort.KeyPoint(
-                    point = kp["point"]?.toString() ?: "",
-                    sourceIndices = (kp["source_indices"] as? List<Int>) ?: emptyList(),
-                    importance = (kp["importance"] as? Number)?.toDouble() ?: 0.5,
-                )
-            } ?: emptyList()
+            val keyPoints =
+                (map["key_points"] as? List<Map<String, Any>>)?.map { kp ->
+                    ContentRefinerPort.KeyPoint(
+                        point = kp["point"]?.toString() ?: "",
+                        sourceIndices = (kp["source_indices"] as? List<Int>) ?: emptyList(),
+                        importance = (kp["importance"] as? Number)?.toDouble() ?: 0.5,
+                    )
+                } ?: emptyList()
 
-            val stockMentions = (map["stock_mentions"] as? List<Map<String, Any>>)?.map { sm ->
-                ContentRefinerPort.StockMention(
-                    code = sm["code"]?.toString() ?: "",
-                    name = sm["name"]?.toString() ?: "",
-                    context = sm["context"]?.toString() ?: "",
-                )
-            } ?: emptyList()
+            val stockMentions =
+                (map["stock_mentions"] as? List<Map<String, Any>>)?.map { sm ->
+                    ContentRefinerPort.StockMention(
+                        code = sm["code"]?.toString() ?: "",
+                        name = sm["name"]?.toString() ?: "",
+                        context = sm["context"]?.toString() ?: "",
+                    )
+                } ?: emptyList()
 
-            val overallImportance = ((map["overall_importance"] as? Number)?.toDouble() ?: 0.5)
-                .coerceAtLeast(IMPORTANCE_FLOOR)
+            val overallImportance =
+                ((map["overall_importance"] as? Number)?.toDouble() ?: 0.5)
+                    .coerceAtLeast(IMPORTANCE_FLOOR)
 
             ContentRefinerPort.RefinedContext(
                 coreMessage = coreMessage,
@@ -100,7 +110,6 @@ class OllamaContentRefinerAdapter(
             log.warn("Ollama refine 응답 파싱 실패: {}", e.message)
             buildFallbackContext(sources)
         }
-    }
 
     private fun extractJson(text: String): String {
         val start = text.indexOf('{')
@@ -111,9 +120,10 @@ class OllamaContentRefinerAdapter(
     private fun buildFallbackContext(sources: List<ContentJobSource>): ContentRefinerPort.RefinedContext =
         ContentRefinerPort.RefinedContext(
             coreMessage = sources.firstOrNull()?.articleTitle ?: "투자 인사이트",
-            keyPoints = sources.take(3).mapIndexed { i, s ->
-                ContentRefinerPort.KeyPoint(point = s.articleTitle, sourceIndices = listOf(i), importance = s.articleImportance)
-            },
+            keyPoints =
+                sources.take(3).mapIndexed { i, s ->
+                    ContentRefinerPort.KeyPoint(point = s.articleTitle, sourceIndices = listOf(i), importance = s.articleImportance)
+                },
             marketImpact = "수집된 ${sources.size}개 기사 기반 분석",
             riskFactors = emptyList(),
             stockMentions = emptyList(),

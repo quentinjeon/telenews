@@ -66,10 +66,11 @@ class HybridClassifyArticleUseCase(
 
         val rules = categoryRuleRepository.findAllActiveOrderByPriority()
         val themesById = themeRepository.findAll().associateBy { it.id!! }
-        val ruleCategoryMap = rules.associate { rule ->
-            val theme = themesById[rule.themeId]
-            rule.id!! to (theme?.let { ArticleCategory.fromThemeSlug(it.slug) } ?: ArticleCategory.OTHERS)
-        }
+        val ruleCategoryMap =
+            rules.associate { rule ->
+                val theme = themesById[rule.themeId]
+                rule.id!! to (theme?.let { ArticleCategory.fromThemeSlug(it.slug) } ?: ArticleCategory.OTHERS)
+            }
 
         var classified = 0
         var aiNeeded = 0
@@ -93,7 +94,11 @@ class HybridClassifyArticleUseCase(
 
         log.info(
             "하이브리드 분류 배치: total={}, classified={}, ai_needed={}, others={}, skipped={}",
-            articleIds.size, classified, aiNeeded, others, skipped,
+            articleIds.size,
+            classified,
+            aiNeeded,
+            others,
+            skipped,
         )
         return BatchResult(articleIds.size, classified, aiNeeded + others, skipped)
     }
@@ -105,10 +110,11 @@ class HybridClassifyArticleUseCase(
 
         val rules = categoryRuleRepository.findAllActiveOrderByPriority()
         val themesById = themeRepository.findAll().associateBy { it.id!! }
-        val ruleCategoryMap = rules.associate { rule ->
-            val theme = themesById[rule.themeId]
-            rule.id!! to (theme?.let { ArticleCategory.fromThemeSlug(it.slug) } ?: ArticleCategory.OTHERS)
-        }
+        val ruleCategoryMap =
+            rules.associate { rule ->
+                val theme = themesById[rule.themeId]
+                rule.id!! to (theme?.let { ArticleCategory.fromThemeSlug(it.slug) } ?: ArticleCategory.OTHERS)
+            }
 
         val decision = computeDecision(article, anchors, rules, ruleCategoryMap) ?: return null
         applyDecision(article, decision)
@@ -134,22 +140,26 @@ class HybridClassifyArticleUseCase(
         for (anchor in anchors) {
             val weights = AnchorWeights.fromAnchor(anchor)
             val kwScore = computeKeywordScore(article, anchor.category, rules, ruleCategoryMap)
-            val embScore = if (articleEmbedding != null && anchor.anchorEmbedding != null) {
-                val cos = VectorMath.cosineSimilarity(articleEmbedding, anchor.anchorEmbedding!!)
-                (cos + 1.0) / 2.0  // -1~1 → 0~1
-            } else 0.0
+            val embScore =
+                if (articleEmbedding != null && anchor.anchorEmbedding != null) {
+                    val cos = VectorMath.cosineSimilarity(articleEmbedding, anchor.anchorEmbedding!!)
+                    (cos + 1.0) / 2.0 // -1~1 → 0~1
+                } else {
+                    0.0
+                }
             val srcScore = computeSourceScore(article, anchor.category, rules, ruleCategoryMap)
 
-            scores += CategoryScore.compute(
-                articleId = articleId,
-                category = anchor.category,
-                keyword = kwScore,
-                embedding = embScore,
-                source = srcScore,
-                ai = 0.0,
-                weights = weights,
-                rankPosition = 0, // 정렬 후 갱신
-            )
+            scores +=
+                CategoryScore.compute(
+                    articleId = articleId,
+                    category = anchor.category,
+                    keyword = kwScore,
+                    embedding = embScore,
+                    source = srcScore,
+                    ai = 0.0,
+                    weights = weights,
+                    rankPosition = 0, // 정렬 후 갱신
+                )
         }
 
         // 3) 정렬 + rank 부여
@@ -161,16 +171,17 @@ class HybridClassifyArticleUseCase(
         val top2 = ranked.getOrNull(1)
         val gap = top1.totalScore - (top2?.totalScore ?: 0.0)
 
-        val (finalCategory, confidence, classifiedBy, needsAi) = when {
-            top1.totalScore >= CONFIDENCE_HIGH ->
-                Quad(top1.category, top1.totalScore, ClassifiedBy.HYBRID, false)
-            top1.totalScore >= CONFIDENCE_LOW && gap >= MIN_GAP ->
-                Quad(top1.category, top1.totalScore, ClassifiedBy.HYBRID, false)
-            top1.totalScore >= AI_BACKUP_THRESHOLD ->
-                Quad(top1.category, top1.totalScore, ClassifiedBy.HYBRID, true)  // 후속 AI 필요
-            else ->
-                Quad(ArticleCategory.OTHERS, top1.totalScore, ClassifiedBy.NONE, false)
-        }
+        val (finalCategory, confidence, classifiedBy, needsAi) =
+            when {
+                top1.totalScore >= CONFIDENCE_HIGH ->
+                    Quad(top1.category, top1.totalScore, ClassifiedBy.HYBRID, false)
+                top1.totalScore >= CONFIDENCE_LOW && gap >= MIN_GAP ->
+                    Quad(top1.category, top1.totalScore, ClassifiedBy.HYBRID, false)
+                top1.totalScore >= AI_BACKUP_THRESHOLD ->
+                    Quad(top1.category, top1.totalScore, ClassifiedBy.HYBRID, true) // 후속 AI 필요
+                else ->
+                    Quad(ArticleCategory.OTHERS, top1.totalScore, ClassifiedBy.NONE, false)
+            }
 
         // 5) DB에 점수 저장
         categoryScoreRepository.deleteByArticleId(articleId)
@@ -186,12 +197,16 @@ class HybridClassifyArticleUseCase(
         )
     }
 
-    private fun applyDecision(article: Article, decision: Decision) {
-        val updated = article.applyClassification(
-            newCategory = decision.finalCategory,
-            confidence = decision.confidence,
-            classifiedBy = decision.classifiedBy.name,
-        )
+    private fun applyDecision(
+        article: Article,
+        decision: Decision,
+    ) {
+        val updated =
+            article.applyClassification(
+                newCategory = decision.finalCategory,
+                confidence = decision.confidence,
+                classifiedBy = decision.classifiedBy.name,
+            )
         articleRepository.save(updated)
     }
 
@@ -207,22 +222,24 @@ class HybridClassifyArticleUseCase(
         rules: List<CategoryRule>,
         ruleCategoryMap: Map<Long, ArticleCategory>,
     ): Double {
-        val matched = rules.filter { rule ->
-            rule.ruleType == RuleType.KEYWORD &&
-                ruleCategoryMap[rule.id] == category &&
-                rule.matches(article.title, article.originalContent, article.channelId)
-        }
+        val matched =
+            rules.filter { rule ->
+                rule.ruleType == RuleType.KEYWORD &&
+                    ruleCategoryMap[rule.id] == category &&
+                    rule.matches(article.title, article.originalContent, article.channelId)
+            }
         if (matched.isEmpty()) return 0.0
 
         // 우선순위가 작을수록 가중치 큼: priority 50 → 0.7, 100 → 0.5, 200 → 0.3
         var score = 0.0
         for (rule in matched) {
-            val weight = when {
-                rule.priority <= 30 -> 0.9
-                rule.priority <= 70 -> 0.7
-                rule.priority <= 120 -> 0.5
-                else -> 0.3
-            }
+            val weight =
+                when {
+                    rule.priority <= 30 -> 0.9
+                    rule.priority <= 70 -> 0.7
+                    rule.priority <= 120 -> 0.5
+                    else -> 0.3
+                }
             // KeywordConfig.matchMode == AND 인 경우 가중치 +0.1 (더 신뢰)
             val cfg = rule.config as? RuleConfig.KeywordConfig
             val modeBonus = if (cfg?.matchMode == com.telenews.domain.classification.MatchMode.AND) 0.1 else 0.0
@@ -241,11 +258,12 @@ class HybridClassifyArticleUseCase(
         rules: List<CategoryRule>,
         ruleCategoryMap: Map<Long, ArticleCategory>,
     ): Double {
-        val matched = rules.any { rule ->
-            rule.ruleType == RuleType.SOURCE_BASED &&
-                ruleCategoryMap[rule.id] == category &&
-                rule.matches(article.title, article.originalContent, article.channelId)
-        }
+        val matched =
+            rules.any { rule ->
+                rule.ruleType == RuleType.SOURCE_BASED &&
+                    ruleCategoryMap[rule.id] == category &&
+                    rule.matches(article.title, article.originalContent, article.channelId)
+            }
         return if (matched) 1.0 else 0.0
     }
 
@@ -266,7 +284,12 @@ class HybridClassifyArticleUseCase(
     )
 
     /** 4-tuple helper (Kotlin standard에 없음) */
-    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+    private data class Quad<A, B, C, D>(
+        val a: A,
+        val b: B,
+        val c: C,
+        val d: D,
+    )
 
     companion object {
         const val CONFIDENCE_HIGH = 0.55

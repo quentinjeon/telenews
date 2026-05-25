@@ -25,7 +25,6 @@ class UserDecisionController(
     private val getUserDecisionsUseCase: GetUserDecisionsUseCase,
     private val recordDecisionUseCase: RecordDecisionUseCase,
 ) {
-
     @Operation(summary = "내 의사결정 이력 조회")
     @GetMapping
     fun list(

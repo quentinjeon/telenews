@@ -9,17 +9,19 @@ import java.time.LocalDate
 class StockNewsSummaryRepositoryImpl(
     private val jpaRepository: StockNewsDailySummaryJpaRepository,
 ) : StockNewsSummaryRepository {
-
     override fun findByCodeAndDateRange(
         stockCode: String,
         dateFrom: LocalDate,
         dateTo: LocalDate,
     ): List<StockNewsDailySummary> =
-        jpaRepository.findByStockCodeAndSummaryDateBetweenOrderBySummaryDateAsc(stockCode, dateFrom, dateTo)
+        jpaRepository
+            .findByStockCodeAndSummaryDateBetweenOrderBySummaryDateAsc(stockCode, dateFrom, dateTo)
             .map { it.toDomain() }
 
-    override fun findByCodeAndDate(stockCode: String, date: LocalDate): StockNewsDailySummary? =
-        jpaRepository.findByStockCodeAndSummaryDate(stockCode, date)?.toDomain()
+    override fun findByCodeAndDate(
+        stockCode: String,
+        date: LocalDate,
+    ): StockNewsDailySummary? = jpaRepository.findByStockCodeAndSummaryDate(stockCode, date)?.toDomain()
 
     override fun save(summary: StockNewsDailySummary): StockNewsDailySummary =
         jpaRepository.save(StockNewsDailySummaryEntity.fromDomain(summary)).toDomain()

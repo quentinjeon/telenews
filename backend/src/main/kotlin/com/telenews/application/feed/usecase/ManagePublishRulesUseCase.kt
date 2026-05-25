@@ -30,13 +30,14 @@ class ManagePublishRulesUseCase(
         conditionJson: String,
         priority: Int = 0,
     ): PublishRule {
-        val rule = PublishRule(
-            name = name,
-            description = description,
-            ruleType = ruleType,
-            conditionJson = conditionJson,
-            priority = priority,
-        )
+        val rule =
+            PublishRule(
+                name = name,
+                description = description,
+                ruleType = ruleType,
+                conditionJson = conditionJson,
+                priority = priority,
+            )
         return publishRuleRepository.save(rule)
     }
 
@@ -49,12 +50,13 @@ class ManagePublishRulesUseCase(
         priority: Int? = null,
     ): PublishRule {
         val existing = getRuleById(id)
-        val updated = existing.copy(
-            name = name ?: existing.name,
-            description = description ?: existing.description,
-            conditionJson = conditionJson ?: existing.conditionJson,
-            priority = priority ?: existing.priority,
-        )
+        val updated =
+            existing.copy(
+                name = name ?: existing.name,
+                description = description ?: existing.description,
+                conditionJson = conditionJson ?: existing.conditionJson,
+                priority = priority ?: existing.priority,
+            )
         return publishRuleRepository.save(updated)
     }
 

@@ -41,21 +41,27 @@ class SignalAggregatorUseCase(
      * 2) 가중 평균 합산
      * 3) AGGREGATED 시그널 저장
      */
-    fun generateAggregatedSignal(userId: Long, stockCode: String): AggregatedResult {
+    fun generateAggregatedSignal(
+        userId: Long,
+        stockCode: String,
+    ): AggregatedResult {
         log.info("시그널 통합 시작: userId={}, code={}", userId, stockCode)
 
         // 1. 각 에이전트 시그널 생성
-        val newsSignal = runCatching { newsAgent.generateSignal(stockCode) }
-            .onFailure { log.warn("NewsAgent 실패: {}", it.message) }
-            .getOrNull()
+        val newsSignal =
+            runCatching { newsAgent.generateSignal(stockCode) }
+                .onFailure { log.warn("NewsAgent 실패: {}", it.message) }
+                .getOrNull()
 
-        val chartSignal = runCatching { chartAgent.generateSignal(stockCode) }
-            .onFailure { log.warn("ChartAgent 실패: {}", it.message) }
-            .getOrNull()
+        val chartSignal =
+            runCatching { chartAgent.generateSignal(stockCode) }
+                .onFailure { log.warn("ChartAgent 실패: {}", it.message) }
+                .getOrNull()
 
-        val portfolioSignal = runCatching { portfolioAgent.generateSignal(userId, stockCode) }
-            .onFailure { log.warn("PortfolioAgent 실패: {}", it.message) }
-            .getOrNull()
+        val portfolioSignal =
+            runCatching { portfolioAgent.generateSignal(userId, stockCode) }
+                .onFailure { log.warn("PortfolioAgent 실패: {}", it.message) }
+                .getOrNull()
 
         // 시그널 + 팩터 저장
         val savedSignals = mutableListOf<AgentSignal>()
@@ -100,27 +106,38 @@ class SignalAggregatorUseCase(
 
         // 에이전트 일치도 보너스/페널티
         val consensus = calculateConsensus(newsSignal, chartSignal, portfolioSignal)
-        aggregatedConfidence = aggregatedConfidence.add(consensus.confidenceBonus)
-            .coerceIn(BigDecimal("0.05"), BigDecimal.ONE)
+        aggregatedConfidence =
+            aggregatedConfidence
+                .add(consensus.confidenceBonus)
+                .coerceIn(BigDecimal("0.05"), BigDecimal.ONE)
 
         // 3. AGGREGATED 시그널 생성 + 저장
-        val rationale = buildAggregatedRationale(
-            newsSignal, chartSignal, portfolioSignal, aggregatedScore, consensus
-        )
+        val rationale =
+            buildAggregatedRationale(
+                newsSignal,
+                chartSignal,
+                portfolioSignal,
+                aggregatedScore,
+                consensus,
+            )
 
-        val aggregatedSignal = AgentSignal.createAggregated(
-            stockCode = stockCode,
-            score = aggregatedScore,
-            confidence = aggregatedConfidence,
-            rationale = rationale,
-            userId = userId,
-        )
+        val aggregatedSignal =
+            AgentSignal.createAggregated(
+                stockCode = stockCode,
+                score = aggregatedScore,
+                confidence = aggregatedConfidence,
+                rationale = rationale,
+                userId = userId,
+            )
 
         val savedAggregated = signalRepository.save(aggregatedSignal)
 
         log.info(
             "시그널 통합 완료: code={}, signal={}, score={}, confidence={}",
-            stockCode, savedAggregated.signalType, aggregatedScore, aggregatedConfidence
+            stockCode,
+            savedAggregated.signalType,
+            aggregatedScore,
+            aggregatedConfidence,
         )
 
         return AggregatedResult(
@@ -153,21 +170,24 @@ class SignalAggregatorUseCase(
         val sellSignals = signals.count { it.signalType.isSellSignal() }
 
         return when {
-            buySignals == signals.size || sellSignals == signals.size -> ConsensusInfo(
-                level = ConsensusLevel.FULL,
-                confidenceBonus = BigDecimal("0.15"),
-                description = "전체 에이전트 일치",
-            )
-            buySignals >= 2 || sellSignals >= 2 -> ConsensusInfo(
-                level = ConsensusLevel.MAJORITY,
-                confidenceBonus = BigDecimal("0.05"),
-                description = "다수 에이전트 일치 (${maxOf(buySignals, sellSignals)}/${signals.size})",
-            )
-            else -> ConsensusInfo(
-                level = ConsensusLevel.DIVIDED,
-                confidenceBonus = BigDecimal("-0.05"),
-                description = "에이전트 의견 분산",
-            )
+            buySignals == signals.size || sellSignals == signals.size ->
+                ConsensusInfo(
+                    level = ConsensusLevel.FULL,
+                    confidenceBonus = BigDecimal("0.15"),
+                    description = "전체 에이전트 일치",
+                )
+            buySignals >= 2 || sellSignals >= 2 ->
+                ConsensusInfo(
+                    level = ConsensusLevel.MAJORITY,
+                    confidenceBonus = BigDecimal("0.05"),
+                    description = "다수 에이전트 일치 (${maxOf(buySignals, sellSignals)}/${signals.size})",
+                )
+            else ->
+                ConsensusInfo(
+                    level = ConsensusLevel.DIVIDED,
+                    confidenceBonus = BigDecimal("-0.05"),
+                    description = "에이전트 의견 분산",
+                )
         }
     }
 
@@ -206,8 +226,8 @@ data class ConsensusInfo(
 )
 
 enum class ConsensusLevel {
-    FULL,          // 전원 일치
-    MAJORITY,      // 과반 일치
-    DIVIDED,       // 의견 분산
-    INSUFFICIENT,  // 데이터 부족
+    FULL, // 전원 일치
+    MAJORITY, // 과반 일치
+    DIVIDED, // 의견 분산
+    INSUFFICIENT, // 데이터 부족
 }

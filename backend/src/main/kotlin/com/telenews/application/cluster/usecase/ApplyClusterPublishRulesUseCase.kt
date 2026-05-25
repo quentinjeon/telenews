@@ -1,8 +1,6 @@
 package com.telenews.application.cluster.usecase
 
-import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleRepository
-import com.telenews.domain.article.ArticleStatus
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.cluster.ArticleCluster
 import com.telenews.domain.cluster.ArticleClusterRepository
@@ -44,8 +42,10 @@ class ApplyClusterPublishRulesUseCase(
     fun applyRules(batchSize: Int = 100): Result {
         // 활성 클러스터 (12시간 윈도우 + PENDING_REVIEW) 가져옴
         val since = Instant.now().minusSeconds(12 * 3600)
-        val clusters = clusterRepository.findActiveClusters(ContentType.NEWS, since)
-            .take(batchSize)
+        val clusters =
+            clusterRepository
+                .findActiveClusters(ContentType.NEWS, since)
+                .take(batchSize)
 
         if (clusters.isEmpty()) {
             log.info("자동발행 후보 클러스터 없음 (12시간 윈도우 + PENDING_REVIEW + NEWS)")
@@ -56,14 +56,15 @@ class ApplyClusterPublishRulesUseCase(
         var skipped = 0
         var articlesPublished = 0
         // 스킵 사유 카운터 (운영 진단용 — 어디서 막히는지 즉시 식별)
-        val skipReasons = mutableMapOf(
-            "non_whitelist_category" to 0,
-            "non_pending_status" to 0,
-            "members_below_threshold" to 0,
-            "no_trusted_source" to 0,
-            "low_avg_importance" to 0,
-            "single_member_low_importance" to 0,
-        )
+        val skipReasons =
+            mutableMapOf(
+                "non_whitelist_category" to 0,
+                "non_pending_status" to 0,
+                "members_below_threshold" to 0,
+                "no_trusted_source" to 0,
+                "low_avg_importance" to 0,
+                "single_member_low_importance" to 0,
+            )
 
         for (cluster in clusters) {
             try {
@@ -81,16 +82,26 @@ class ApplyClusterPublishRulesUseCase(
                 val publishedCount = publishClusterArticles(updated)
                 articlesPublished += publishedCount
 
-                log.info("클러스터 자동 발행: clusterId={}, label={}, members={}, articles_published={}",
-                    cluster.id, cluster.label?.take(40), cluster.memberCount, publishedCount)
+                log.info(
+                    "클러스터 자동 발행: clusterId={}, label={}, members={}, articles_published={}",
+                    cluster.id,
+                    cluster.label?.take(40),
+                    cluster.memberCount,
+                    publishedCount,
+                )
             } catch (e: Exception) {
                 log.error("클러스터 자동 발행 실패: clusterId={}, error={}", cluster.id, e.message, e)
                 skipped++
             }
         }
 
-        log.info("클러스터 자동 발행 결과 — 평가={}, 자동발행={}, 스킵={}, 기사발행={}",
-            clusters.size, autoPublished, skipped, articlesPublished)
+        log.info(
+            "클러스터 자동 발행 결과 — 평가={}, 자동발행={}, 스킵={}, 기사발행={}",
+            clusters.size,
+            autoPublished,
+            skipped,
+            articlesPublished,
+        )
         if (skipped > 0) {
             log.info("클러스터 스킵 사유 분포 — {}", skipReasons.filter { it.value > 0 })
         }
@@ -109,12 +120,14 @@ class ApplyClusterPublishRulesUseCase(
     private fun diagnoseSkipReason(cluster: ArticleCluster): String {
         if (!cluster.category.isAutoPublishWhitelist()) return "non_whitelist_category"
         if (cluster.status != ClusterStatus.PENDING_REVIEW) return "non_pending_status"
-        val multiMemberOk = cluster.memberCount >= ArticleCluster.MIN_MEMBERS_FOR_AUTO &&
-            cluster.hasTrustedSource &&
-            cluster.avgImportance >= ArticleCluster.MIN_AVG_IMPORTANCE
-        val singleMemberOk = cluster.memberCount == 1 &&
-            cluster.hasTrustedSource &&
-            cluster.avgImportance >= ArticleCluster.SINGLE_MEMBER_IMPORTANCE_THRESHOLD
+        val multiMemberOk =
+            cluster.memberCount >= ArticleCluster.MIN_MEMBERS_FOR_AUTO &&
+                cluster.hasTrustedSource &&
+                cluster.avgImportance >= ArticleCluster.MIN_AVG_IMPORTANCE
+        val singleMemberOk =
+            cluster.memberCount == 1 &&
+                cluster.hasTrustedSource &&
+                cluster.avgImportance >= ArticleCluster.SINGLE_MEMBER_IMPORTANCE_THRESHOLD
         if (multiMemberOk || singleMemberOk) return "non_pending_status" // 안전 폴백
         return when {
             !cluster.hasTrustedSource -> "no_trusted_source"

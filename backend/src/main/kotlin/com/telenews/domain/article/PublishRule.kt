@@ -18,14 +18,18 @@ data class PublishRule(
     val updatedAt: Instant = Instant.now(),
 ) {
     fun activate(): PublishRule = copy(isActive = true, updatedAt = Instant.now())
+
     fun deactivate(): PublishRule = copy(isActive = false, updatedAt = Instant.now())
+
     fun updatePriority(newPriority: Int): PublishRule = copy(priority = newPriority, updatedAt = Instant.now())
 }
 
 /**
  * 자동 발행 규칙 유형
  */
-enum class PublishRuleType(val displayName: String) {
+enum class PublishRuleType(
+    val displayName: String,
+) {
     SOURCE_RELIABILITY("소스 신뢰도"),
     IMPORTANCE_SCORE("중요도 점수"),
     SOURCE_TYPE("소스 유형"),
@@ -33,7 +37,6 @@ enum class PublishRuleType(val displayName: String) {
     ;
 
     companion object {
-        fun fromString(value: String): PublishRuleType =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: SOURCE_RELIABILITY
+        fun fromString(value: String): PublishRuleType = entries.find { it.name.equals(value, ignoreCase = true) } ?: SOURCE_RELIABILITY
     }
 }

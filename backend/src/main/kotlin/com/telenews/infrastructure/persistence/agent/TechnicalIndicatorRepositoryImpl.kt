@@ -9,16 +9,18 @@ import java.time.LocalDate
 class TechnicalIndicatorRepositoryImpl(
     private val jpaRepository: TechnicalIndicatorJpaRepository,
 ) : TechnicalIndicatorRepository {
-
-    override fun findByStockCodeAndDate(stockCode: String, tradeDate: LocalDate): TechnicalIndicator? =
-        jpaRepository.findByStockCodeAndTradeDate(stockCode, tradeDate)?.toDomain()
+    override fun findByStockCodeAndDate(
+        stockCode: String,
+        tradeDate: LocalDate,
+    ): TechnicalIndicator? = jpaRepository.findByStockCodeAndTradeDate(stockCode, tradeDate)?.toDomain()
 
     override fun findByStockCodeAndDateRange(
         stockCode: String,
         from: LocalDate,
         to: LocalDate,
     ): List<TechnicalIndicator> =
-        jpaRepository.findByStockCodeAndTradeDateBetweenOrderByTradeDateAsc(stockCode, from, to)
+        jpaRepository
+            .findByStockCodeAndTradeDateBetweenOrderByTradeDateAsc(stockCode, from, to)
             .map { it.toDomain() }
 
     override fun findLatestByStockCode(stockCode: String): TechnicalIndicator? =
@@ -28,9 +30,12 @@ class TechnicalIndicatorRepositoryImpl(
         jpaRepository.save(TechnicalIndicatorEntity.fromDomain(indicator)).toDomain()
 
     override fun saveAll(indicators: List<TechnicalIndicator>): List<TechnicalIndicator> =
-        jpaRepository.saveAll(indicators.map { TechnicalIndicatorEntity.fromDomain(it) })
+        jpaRepository
+            .saveAll(indicators.map { TechnicalIndicatorEntity.fromDomain(it) })
             .map { it.toDomain() }
 
-    override fun existsByStockCodeAndDate(stockCode: String, tradeDate: LocalDate): Boolean =
-        jpaRepository.existsByStockCodeAndTradeDate(stockCode, tradeDate)
+    override fun existsByStockCodeAndDate(
+        stockCode: String,
+        tradeDate: LocalDate,
+    ): Boolean = jpaRepository.existsByStockCodeAndTradeDate(stockCode, tradeDate)
 }

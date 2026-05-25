@@ -12,23 +12,22 @@ import org.springframework.context.annotation.Configuration
  */
 @Configuration
 class OpenApiConfig {
-
     @Bean
-    fun openAPI(): OpenAPI = OpenAPI()
-        .info(
-            Info()
-                .title("TeleNews API")
-                .description("텔레그램 금융 뉴스 모니터링 + AI 요약 플랫폼 API")
-                .version("1.0.0")
-                .contact(
-                    Contact()
-                        .name("TeleNews Team")
-                        .email("team@telenews.dev")
-                )
-        )
-        .servers(
-            listOf(
-                Server().url("http://localhost:8080").description("Local"),
+    fun openAPI(): OpenAPI =
+        OpenAPI()
+            .info(
+                Info()
+                    .title("TeleNews API")
+                    .description("텔레그램 금융 뉴스 모니터링 + AI 요약 플랫폼 API")
+                    .version("1.0.0")
+                    .contact(
+                        Contact()
+                            .name("TeleNews Team")
+                            .email("team@telenews.dev"),
+                    ),
+            ).servers(
+                listOf(
+                    Server().url("http://localhost:8080").description("Local"),
+                ),
             )
-        )
 }

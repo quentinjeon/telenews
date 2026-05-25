@@ -12,15 +12,12 @@ import org.springframework.stereotype.Component
 class ResearchDetailRepositoryImpl(
     private val jpaRepository: ResearchDetailJpaRepository,
 ) : ResearchDetailRepository {
-
-    override fun findByArticleId(articleId: Long): ResearchDetail? =
-        jpaRepository.findByIdOrNull(articleId)?.toDomain()
+    override fun findByArticleId(articleId: Long): ResearchDetail? = jpaRepository.findByIdOrNull(articleId)?.toDomain()
 
     override fun save(detail: ResearchDetail): ResearchDetail {
         val entity = ResearchDetailEntity.fromDomain(detail)
         return jpaRepository.save(entity).toDomain()
     }
 
-    override fun deleteByArticleId(articleId: Long) =
-        jpaRepository.deleteByArticleId(articleId)
+    override fun deleteByArticleId(articleId: Long) = jpaRepository.deleteByArticleId(articleId)
 }

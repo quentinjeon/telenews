@@ -7,7 +7,10 @@ import org.springframework.data.jpa.repository.JpaRepository
  */
 interface CategoryRuleJpaRepository : JpaRepository<CategoryRuleEntity, Long> {
     fun findAllByIsActiveTrue(): List<CategoryRuleEntity>
+
     fun findAllByThemeId(themeId: Long): List<CategoryRuleEntity>
+
     fun findAllByIsActiveTrueOrderByPriorityAsc(): List<CategoryRuleEntity>
+
     fun existsByName(name: String): Boolean
 }

@@ -6,7 +6,6 @@ import java.time.LocalDateTime
  * 분봉 가격 Repository 포트.
  */
 interface StockIntradayPriceRepository {
-
     fun findByCodeAndIntervalAndTimeRange(
         stockCode: String,
         interval: IntradayInterval,

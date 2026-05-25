@@ -27,12 +27,14 @@ import com.telenews.domain.article.DisclosureDetail
  * - 이 집계기는 NEWS 클러스터에는 사용하지 않음 (멤버에 disclosureDetail 이 없으면 null 반환).
  */
 object DisclosureClusterSentimentAggregator {
-
     /** |netSignal| 이 이 미만이면 NEUTRAL 로 강등 — 노이즈 흡수 */
     const val NEUTRAL_BAND: Double = 0.5
 
     enum class Direction { UP, DOWN, NEUTRAL }
-    enum class Level(val severity: Int) {
+
+    enum class Level(
+        val severity: Int,
+    ) {
         LOW(1),
         MEDIUM(2),
         HIGH(3),
@@ -69,17 +71,19 @@ object DisclosureClusterSentimentAggregator {
             }
         }
 
-        val direction = when {
-            netSignal >= NEUTRAL_BAND -> Direction.UP
-            netSignal <= -NEUTRAL_BAND -> Direction.DOWN
-            else -> Direction.NEUTRAL
-        }
+        val direction =
+            when {
+                netSignal >= NEUTRAL_BAND -> Direction.UP
+                netSignal <= -NEUTRAL_BAND -> Direction.DOWN
+                else -> Direction.NEUTRAL
+            }
 
         // level — 멤버 중 가장 높은 레벨(severity 최대)이 클러스터 레벨
-        val level = signals
-            .mapNotNull { parseLevel(it.detail.impactLevel) }
-            .maxByOrNull { it.severity }
-            ?: Level.LOW
+        val level =
+            signals
+                .mapNotNull { parseLevel(it.detail.impactLevel) }
+                .maxByOrNull { it.severity }
+                ?: Level.LOW
 
         return Aggregated(
             level = level,

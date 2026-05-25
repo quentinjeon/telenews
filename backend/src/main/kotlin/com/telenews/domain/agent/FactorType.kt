@@ -3,7 +3,10 @@ package com.telenews.domain.agent
 /**
  * 시그널 근거 요소 유형
  */
-enum class FactorType(val displayName: String, val agentType: AgentType) {
+enum class FactorType(
+    val displayName: String,
+    val agentType: AgentType,
+) {
     // NewsAgent 요소
     NEWS_SENTIMENT("뉴스 감성", AgentType.NEWS_AGENT),
     DISCLOSURE_IMPACT("공시 영향", AgentType.NEWS_AGENT),
@@ -26,10 +29,8 @@ enum class FactorType(val displayName: String, val agentType: AgentType) {
     ;
 
     companion object {
-        fun fromString(value: String): FactorType =
-            entries.find { it.name == value.uppercase() } ?: NEWS_SENTIMENT
+        fun fromString(value: String): FactorType = entries.find { it.name == value.uppercase() } ?: NEWS_SENTIMENT
 
-        fun byAgent(agentType: AgentType): List<FactorType> =
-            entries.filter { it.agentType == agentType }
+        fun byAgent(agentType: AgentType): List<FactorType> = entries.filter { it.agentType == agentType }
     }
 }

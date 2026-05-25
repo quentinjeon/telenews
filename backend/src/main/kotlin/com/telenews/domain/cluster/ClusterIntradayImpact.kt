@@ -32,7 +32,10 @@ data class ClusterIntradayImpact(
          * - |priceChangePct| < 1% AND volumeAmp < 2.0 → NEUTRAL
          * - priceChangePct ≥ 0 → UP, else DOWN
          */
-        fun directionOf(priceChangePct: Double, volumeAmplification: Double): ImpactDirection {
+        fun directionOf(
+            priceChangePct: Double,
+            volumeAmplification: Double,
+        ): ImpactDirection {
             val isPriceFlat = kotlin.math.abs(priceChangePct) < PRICE_NEUTRAL_THRESHOLD
             val isVolumeFlat = volumeAmplification < 2.0
             if (isPriceFlat && isVolumeFlat) return ImpactDirection.NEUTRAL
@@ -48,7 +51,6 @@ enum class ImpactDirection {
     ;
 
     companion object {
-        fun fromString(value: String?): ImpactDirection? =
-            value?.let { entries.find { d -> d.name.equals(it, ignoreCase = true) } }
+        fun fromString(value: String?): ImpactDirection? = value?.let { entries.find { d -> d.name.equals(it, ignoreCase = true) } }
     }
 }

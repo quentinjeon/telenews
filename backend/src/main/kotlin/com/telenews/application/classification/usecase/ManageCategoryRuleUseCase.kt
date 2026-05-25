@@ -17,13 +17,11 @@ class ManageCategoryRuleUseCase(
     private val categoryRuleRepository: CategoryRuleRepository,
     private val themeRepository: ThemeRepository,
 ) {
-
     /**
      * 전체 규칙 목록 조회
      */
     @Transactional(readOnly = true)
-    fun getAllRules(): List<CategoryRule> =
-        categoryRuleRepository.findAll().sortedBy { it.priority }
+    fun getAllRules(): List<CategoryRule> = categoryRuleRepository.findAll().sortedBy { it.priority }
 
     /**
      * 규칙 상세 조회
@@ -37,8 +35,7 @@ class ManageCategoryRuleUseCase(
      * 테마별 규칙 목록 조회
      */
     @Transactional(readOnly = true)
-    fun getRulesByTheme(themeId: Long): List<CategoryRule> =
-        categoryRuleRepository.findByThemeId(themeId)
+    fun getRulesByTheme(themeId: Long): List<CategoryRule> = categoryRuleRepository.findByThemeId(themeId)
 
     /**
      * 키워드 규칙 생성
@@ -49,16 +46,17 @@ class ManageCategoryRuleUseCase(
         themeRepository.findById(command.themeId)
             ?: throw DomainException.ThemeNotFound(command.themeId)
 
-        val rule = CategoryRule.createKeywordRule(
-            name = command.name,
-            description = command.description,
-            themeId = command.themeId,
-            priority = command.priority,
-            keywords = command.keywords,
-            matchField = command.matchField,
-            matchMode = command.matchMode,
-            caseSensitive = command.caseSensitive,
-        )
+        val rule =
+            CategoryRule.createKeywordRule(
+                name = command.name,
+                description = command.description,
+                themeId = command.themeId,
+                priority = command.priority,
+                keywords = command.keywords,
+                matchField = command.matchField,
+                matchMode = command.matchMode,
+                caseSensitive = command.caseSensitive,
+            )
 
         return categoryRuleRepository.save(rule)
     }
@@ -72,13 +70,14 @@ class ManageCategoryRuleUseCase(
         themeRepository.findById(command.themeId)
             ?: throw DomainException.ThemeNotFound(command.themeId)
 
-        val rule = CategoryRule.createSourceBasedRule(
-            name = command.name,
-            description = command.description,
-            themeId = command.themeId,
-            priority = command.priority,
-            sourceIds = command.sourceIds,
-        )
+        val rule =
+            CategoryRule.createSourceBasedRule(
+                name = command.name,
+                description = command.description,
+                themeId = command.themeId,
+                priority = command.priority,
+                sourceIds = command.sourceIds,
+            )
 
         return categoryRuleRepository.save(rule)
     }
@@ -92,32 +91,37 @@ class ManageCategoryRuleUseCase(
         themeRepository.findById(command.themeId)
             ?: throw DomainException.ThemeNotFound(command.themeId)
 
-        val config = when (command.ruleType) {
-            RuleType.KEYWORD -> RuleConfig.KeywordConfig(
-                keywords = command.keywords ?: emptyList(),
-                matchField = command.matchField ?: MatchField.TITLE_AND_CONTENT,
-                matchMode = command.matchMode ?: MatchMode.OR,
-                caseSensitive = command.caseSensitive ?: false,
-            )
-            RuleType.SOURCE_BASED -> RuleConfig.SourceBasedConfig(
-                sourceIds = command.sourceIds ?: emptyList(),
-            )
-            RuleType.AI_PROMPT -> RuleConfig.AiPromptConfig(
-                prompt = command.aiPrompt ?: "",
-                model = command.aiModel ?: "gpt-4o-mini",
-                threshold = command.aiThreshold ?: 0.7,
-            )
-        }
+        val config =
+            when (command.ruleType) {
+                RuleType.KEYWORD ->
+                    RuleConfig.KeywordConfig(
+                        keywords = command.keywords ?: emptyList(),
+                        matchField = command.matchField ?: MatchField.TITLE_AND_CONTENT,
+                        matchMode = command.matchMode ?: MatchMode.OR,
+                        caseSensitive = command.caseSensitive ?: false,
+                    )
+                RuleType.SOURCE_BASED ->
+                    RuleConfig.SourceBasedConfig(
+                        sourceIds = command.sourceIds ?: emptyList(),
+                    )
+                RuleType.AI_PROMPT ->
+                    RuleConfig.AiPromptConfig(
+                        prompt = command.aiPrompt ?: "",
+                        model = command.aiModel ?: "gpt-4o-mini",
+                        threshold = command.aiThreshold ?: 0.7,
+                    )
+            }
 
-        val rule = CategoryRule(
-            name = command.name,
-            description = command.description,
-            ruleType = command.ruleType,
-            themeId = command.themeId,
-            priority = command.priority ?: 100,
-            isActive = command.isActive ?: true,
-            config = config,
-        )
+        val rule =
+            CategoryRule(
+                name = command.name,
+                description = command.description,
+                ruleType = command.ruleType,
+                themeId = command.themeId,
+                priority = command.priority ?: 100,
+                isActive = command.isActive ?: true,
+                config = config,
+            )
 
         return categoryRuleRepository.save(rule)
     }
@@ -126,9 +130,13 @@ class ManageCategoryRuleUseCase(
      * 규칙 수정
      */
     @Transactional
-    fun updateRule(id: Long, command: UpdateRuleCommand): CategoryRule {
-        val existing = categoryRuleRepository.findById(id)
-            ?: throw DomainException.CategoryRuleNotFound(id)
+    fun updateRule(
+        id: Long,
+        command: UpdateRuleCommand,
+    ): CategoryRule {
+        val existing =
+            categoryRuleRepository.findById(id)
+                ?: throw DomainException.CategoryRuleNotFound(id)
 
         // 테마 변경 시 존재 확인
         if (command.themeId != null && command.themeId != existing.themeId) {
@@ -136,22 +144,27 @@ class ManageCategoryRuleUseCase(
                 ?: throw DomainException.ThemeNotFound(command.themeId)
         }
 
-        val newConfig = if (command.keywords != null || command.matchField != null ||
-            command.matchMode != null || command.caseSensitive != null ||
-            command.sourceIds != null || command.aiPrompt != null
-        ) {
-            buildConfig(existing, command)
-        } else {
-            null
-        }
+        val newConfig =
+            if (command.keywords != null ||
+                command.matchField != null ||
+                command.matchMode != null ||
+                command.caseSensitive != null ||
+                command.sourceIds != null ||
+                command.aiPrompt != null
+            ) {
+                buildConfig(existing, command)
+            } else {
+                null
+            }
 
-        val updated = existing.update(
-            name = command.name,
-            description = command.description,
-            themeId = command.themeId,
-            priority = command.priority,
-            config = newConfig,
-        )
+        val updated =
+            existing.update(
+                name = command.name,
+                description = command.description,
+                themeId = command.themeId,
+                priority = command.priority,
+                config = newConfig,
+            )
 
         return categoryRuleRepository.save(updated)
     }
@@ -161,8 +174,9 @@ class ManageCategoryRuleUseCase(
      */
     @Transactional
     fun deleteRule(id: Long) {
-        val rule = categoryRuleRepository.findById(id)
-            ?: throw DomainException.CategoryRuleNotFound(id)
+        val rule =
+            categoryRuleRepository.findById(id)
+                ?: throw DomainException.CategoryRuleNotFound(id)
         // 운영 사고 방지 — 활성 규칙은 비활성화 후 삭제하도록 강제 (CLS-003 / handoff §4.1 followup-cls)
         if (rule.isActive) {
             throw DomainException.CategoryRuleStillActive(id)
@@ -175,17 +189,22 @@ class ManageCategoryRuleUseCase(
      */
     @Transactional
     fun toggleRule(id: Long): CategoryRule {
-        val rule = categoryRuleRepository.findById(id)
-            ?: throw DomainException.CategoryRuleNotFound(id)
+        val rule =
+            categoryRuleRepository.findById(id)
+                ?: throw DomainException.CategoryRuleNotFound(id)
         val toggled = rule.toggle()
         return categoryRuleRepository.save(toggled)
     }
 
-    private fun buildConfig(existing: CategoryRule, command: UpdateRuleCommand): RuleConfig {
-        return when (existing.ruleType) {
+    private fun buildConfig(
+        existing: CategoryRule,
+        command: UpdateRuleCommand,
+    ): RuleConfig =
+        when (existing.ruleType) {
             RuleType.KEYWORD -> {
-                val currentConfig = existing.config as? RuleConfig.KeywordConfig
-                    ?: RuleConfig.KeywordConfig(emptyList())
+                val currentConfig =
+                    existing.config as? RuleConfig.KeywordConfig
+                        ?: RuleConfig.KeywordConfig(emptyList())
                 RuleConfig.KeywordConfig(
                     keywords = command.keywords ?: currentConfig.keywords,
                     matchField = command.matchField ?: currentConfig.matchField,
@@ -194,15 +213,17 @@ class ManageCategoryRuleUseCase(
                 )
             }
             RuleType.SOURCE_BASED -> {
-                val currentConfig = existing.config as? RuleConfig.SourceBasedConfig
-                    ?: RuleConfig.SourceBasedConfig(emptyList())
+                val currentConfig =
+                    existing.config as? RuleConfig.SourceBasedConfig
+                        ?: RuleConfig.SourceBasedConfig(emptyList())
                 RuleConfig.SourceBasedConfig(
                     sourceIds = command.sourceIds ?: currentConfig.sourceIds,
                 )
             }
             RuleType.AI_PROMPT -> {
-                val currentConfig = existing.config as? RuleConfig.AiPromptConfig
-                    ?: RuleConfig.AiPromptConfig("")
+                val currentConfig =
+                    existing.config as? RuleConfig.AiPromptConfig
+                        ?: RuleConfig.AiPromptConfig("")
                 RuleConfig.AiPromptConfig(
                     prompt = command.aiPrompt ?: currentConfig.prompt,
                     model = command.aiModel ?: currentConfig.model,
@@ -210,5 +231,4 @@ class ManageCategoryRuleUseCase(
                 )
             }
         }
-    }
 }

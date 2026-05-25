@@ -13,15 +13,20 @@ data class ApiResponse<T>(
     val timestamp: Instant = Instant.now(),
 ) {
     companion object {
-        fun <T> success(data: T): ApiResponse<T> = ApiResponse(
-            success = true,
-            data = data,
-        )
+        fun <T> success(data: T): ApiResponse<T> =
+            ApiResponse(
+                success = true,
+                data = data,
+            )
 
-        fun <T> error(code: String, message: String): ApiResponse<T> = ApiResponse(
-            success = false,
-            error = ErrorDetail(code = code, message = message),
-        )
+        fun <T> error(
+            code: String,
+            message: String,
+        ): ApiResponse<T> =
+            ApiResponse(
+                success = false,
+                error = ErrorDetail(code = code, message = message),
+            )
     }
 }
 

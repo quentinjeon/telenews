@@ -31,16 +31,12 @@ class GetStocksUseCase(
     /**
      * 활성 종목 목록 조회
      */
-    fun getAllActiveStocks(): List<StockResponse> {
-        return stockRepository.findAllActive().map { StockResponse.from(it) }
-    }
+    fun getAllActiveStocks(): List<StockResponse> = stockRepository.findAllActive().map { StockResponse.from(it) }
 
     /**
      * 종목 검색 (종목명 포함 검색)
      */
-    fun searchStocks(query: String): List<StockResponse> {
-        return stockRepository.findByNameContaining(query).map { StockResponse.from(it) }
-    }
+    fun searchStocks(query: String): List<StockResponse> = stockRepository.findByNameContaining(query).map { StockResponse.from(it) }
 
     /**
      * Market 필터로 활성 종목 조회 (KOSPI / KOSDAQ / NYSE / NASDAQ / KONEX)
@@ -48,9 +44,11 @@ class GetStocksUseCase(
      */
     fun getStocksByMarket(market: String?): List<StockResponse> {
         if (market.isNullOrBlank()) return getAllActiveStocks()
-        val parsed = runCatching { Market.valueOf(market.uppercase()) }.getOrNull()
-            ?: return emptyList()
-        return stockRepository.findByMarket(parsed)
+        val parsed =
+            runCatching { Market.valueOf(market.uppercase()) }.getOrNull()
+                ?: return emptyList()
+        return stockRepository
+            .findByMarket(parsed)
             .filter { it.isActive }
             .map { StockResponse.from(it) }
     }
@@ -59,24 +57,31 @@ class GetStocksUseCase(
      * 종목 상세 조회
      */
     fun getStockByCode(code: String): StockDetailResponse {
-        val stock = stockRepository.findByCode(code.uppercase())
-            ?: throw DomainException.StockNotFound(code)
+        val stock =
+            stockRepository.findByCode(code.uppercase())
+                ?: throw DomainException.StockNotFound(code)
 
         // 종목에 태깅된 기사 조회
         val stockTags = stockTagRepository.findByStockId(stock.id!!)
         val articleIds = stockTags.map { it.articleId }.distinct()
 
         // 관련 기사 조회 (최근 50건)
-        val articles = articleIds.take(50).mapNotNull { articleId ->
-            articleRepository.findById(articleId)
-        }.filter { it.status != com.telenews.domain.article.ArticleStatus.DRAFT && it.status != com.telenews.domain.article.ArticleStatus.REJECTED }
-            .sortedByDescending { it.publishedAt ?: it.createdAt }
+        val articles =
+            articleIds
+                .take(50)
+                .mapNotNull { articleId ->
+                    articleRepository.findById(articleId)
+                }.filter {
+                    it.status != com.telenews.domain.article.ArticleStatus.DRAFT &&
+                        it.status != com.telenews.domain.article.ArticleStatus.REJECTED
+                }.sortedByDescending { it.publishedAt ?: it.createdAt }
 
         val channelMap = channelRepository.findAll().associateBy { it.id ?: 0 }
-        val articleResponses = articles.map { article ->
-            val relevance = stockTags.find { it.articleId == article.id }?.relevance ?: 0.5
-            ArticleResponse.from(article, channel = channelMap[article.channelId]) to relevance
-        }
+        val articleResponses =
+            articles.map { article ->
+                val relevance = stockTags.find { it.articleId == article.id }?.relevance ?: 0.5
+                ArticleResponse.from(article, channel = channelMap[article.channelId]) to relevance
+            }
 
         return StockDetailResponse.from(stock, articleResponses)
     }
@@ -85,17 +90,26 @@ class GetStocksUseCase(
      * 종목별 기사 타임라인 조회
      * - 뉴스, 공시, 리서치가 시간순으로 정렬
      */
-    fun getStockTimeline(code: String, page: Int = 0, size: Int = 20): StockTimelineResponse {
-        val stock = stockRepository.findByCode(code.uppercase())
-            ?: throw DomainException.StockNotFound(code)
+    fun getStockTimeline(
+        code: String,
+        page: Int = 0,
+        size: Int = 20,
+    ): StockTimelineResponse {
+        val stock =
+            stockRepository.findByCode(code.uppercase())
+                ?: throw DomainException.StockNotFound(code)
 
         val stockTags = stockTagRepository.findByStockId(stock.id!!)
         val articleIds = stockTags.map { it.articleId }.distinct()
 
-        val allArticles = articleIds.mapNotNull { articleId ->
-            articleRepository.findById(articleId)
-        }.filter { it.status != com.telenews.domain.article.ArticleStatus.DRAFT && it.status != com.telenews.domain.article.ArticleStatus.REJECTED }
-            .sortedByDescending { it.publishedAt ?: it.createdAt }
+        val allArticles =
+            articleIds
+                .mapNotNull { articleId ->
+                    articleRepository.findById(articleId)
+                }.filter {
+                    it.status != com.telenews.domain.article.ArticleStatus.DRAFT &&
+                        it.status != com.telenews.domain.article.ArticleStatus.REJECTED
+                }.sortedByDescending { it.publishedAt ?: it.createdAt }
 
         // 수동 페이지네이션
         val totalElements = allArticles.size
@@ -105,9 +119,10 @@ class GetStocksUseCase(
         val pagedArticles = allArticles.subList(start, end)
 
         val channelMap = channelRepository.findAll().associateBy { it.id ?: 0 }
-        val articleResponses = pagedArticles.map {
-            ArticleResponse.from(it, channel = channelMap[it.channelId])
-        }
+        val articleResponses =
+            pagedArticles.map {
+                ArticleResponse.from(it, channel = channelMap[it.channelId])
+            }
 
         return StockTimelineResponse(
             stock = StockResponse.from(stock),

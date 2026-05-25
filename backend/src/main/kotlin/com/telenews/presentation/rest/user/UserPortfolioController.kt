@@ -30,7 +30,6 @@ class UserPortfolioController(
     private val reducePositionUseCase: ReducePositionUseCase,
     private val removePortfolioUseCase: RemovePortfolioUseCase,
 ) {
-
     @Operation(summary = "포트폴리오 보유 종목 조회")
     @GetMapping
     fun list(

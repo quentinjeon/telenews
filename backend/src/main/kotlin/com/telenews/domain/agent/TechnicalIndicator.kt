@@ -12,30 +12,24 @@ data class TechnicalIndicator(
     val id: Long? = null,
     val stockCode: String,
     val tradeDate: LocalDate,
-
     // RSI
     val rsi14: BigDecimal? = null,
-
     // MACD
     val macdLine: BigDecimal? = null,
     val macdSignal: BigDecimal? = null,
     val macdHistogram: BigDecimal? = null,
-
     // 볼린저 밴드
     val bollingerUpper: Long? = null,
     val bollingerMiddle: Long? = null,
     val bollingerLower: Long? = null,
-
     // 이동평균선
     val ma5: Long? = null,
     val ma20: Long? = null,
     val ma60: Long? = null,
     val ma120: Long? = null,
-
     // 종합 판단
     val trendDirection: TrendDirection? = null,
     val maAlignment: MaAlignment? = null,
-
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
 ) {
@@ -57,25 +51,25 @@ data class TechnicalIndicator(
     /**
      * 볼린저 상단 돌파 여부 확인 (주가를 받아서)
      */
-    fun isBollingerUpperBreak(currentPrice: Long): Boolean =
-        bollingerUpper?.let { currentPrice > it } ?: false
+    fun isBollingerUpperBreak(currentPrice: Long): Boolean = bollingerUpper?.let { currentPrice > it } ?: false
 
     /**
      * 볼린저 하단 이탈 여부 확인
      */
-    fun isBollingerLowerBreak(currentPrice: Long): Boolean =
-        bollingerLower?.let { currentPrice < it } ?: false
+    fun isBollingerLowerBreak(currentPrice: Long): Boolean = bollingerLower?.let { currentPrice < it } ?: false
 }
 
 /**
  * 추세 방향
  */
 enum class TrendDirection {
-    UP, DOWN, SIDEWAYS;
+    UP,
+    DOWN,
+    SIDEWAYS,
+    ;
 
     companion object {
-        fun fromString(value: String?): TrendDirection? =
-            value?.let { entries.find { e -> e.name == it.uppercase() } }
+        fun fromString(value: String?): TrendDirection? = value?.let { entries.find { e -> e.name == it.uppercase() } }
     }
 }
 
@@ -83,13 +77,12 @@ enum class TrendDirection {
  * 이동평균 배열
  */
 enum class MaAlignment {
-    GOLDEN,  // 정배열 (단기 > 장기)
-    DEATH,   // 역배열 (단기 < 장기)
-    MIXED,   // 혼합
+    GOLDEN, // 정배열 (단기 > 장기)
+    DEATH, // 역배열 (단기 < 장기)
+    MIXED, // 혼합
     ;
 
     companion object {
-        fun fromString(value: String?): MaAlignment? =
-            value?.let { entries.find { e -> e.name == it.uppercase() } }
+        fun fromString(value: String?): MaAlignment? = value?.let { entries.find { e -> e.name == it.uppercase() } }
     }
 }

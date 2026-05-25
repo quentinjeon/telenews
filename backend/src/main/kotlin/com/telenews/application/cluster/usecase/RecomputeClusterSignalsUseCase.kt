@@ -39,7 +39,10 @@ class RecomputeClusterSignalsUseCase(
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Transactional
-    fun execute(lookbackHours: Long = DEFAULT_LOOKBACK_HOURS, batchSize: Int = DEFAULT_BATCH_SIZE): Result {
+    fun execute(
+        lookbackHours: Long = DEFAULT_LOOKBACK_HOURS,
+        batchSize: Int = DEFAULT_BATCH_SIZE,
+    ): Result {
         val since = Instant.now().minus(lookbackHours, ChronoUnit.HOURS)
         val clusters = clusterRepository.findActiveSince(since, batchSize)
         if (clusters.isEmpty()) return Result(scanned = 0, updated = 0)
@@ -63,53 +66,60 @@ class RecomputeClusterSignalsUseCase(
                 val articleIds = members.map { it.articleId }
                 val articles = articleRepository.findByIds(articleIds)
 
-                val recentArticles = articles.filter {
-                    val ts = it.publishedAt ?: it.createdAt
-                    ts.isAfter(viewWindow)
-                }
-                val avgView = if (recentArticles.isNotEmpty()) {
-                    recentArticles.map { it.viewCount }.average()
-                } else 0.0
+                val recentArticles =
+                    articles.filter {
+                        val ts = it.publishedAt ?: it.createdAt
+                        ts.isAfter(viewWindow)
+                    }
+                val avgView =
+                    if (recentArticles.isNotEmpty()) {
+                        recentArticles.map { it.viewCount }.average()
+                    } else {
+                        0.0
+                    }
 
                 val tags = stockTagRepository.findByArticleIds(articleIds)
                 val tagsByArticle = tags.groupBy { it.articleId }
-                val stockImpact = articles.sumOf { a ->
-                    val maxRel = tagsByArticle[a.id]?.maxOfOrNull { it.relevance } ?: 0.0
-                    maxRel * abs(a.importanceScore)
-                } * STOCK_IMPACT_SCALE
+                val stockImpact =
+                    articles.sumOf { a ->
+                        val maxRel = tagsByArticle[a.id]?.maxOfOrNull { it.relevance } ?: 0.0
+                        maxRel * abs(a.importanceScore)
+                    } * STOCK_IMPACT_SCALE
 
                 val hoursSince = Duration.between(cluster.lastUpdatedAt, now).toMinutes() / 60.0
 
                 // 분봉 임팩트 — fresh 재계산 (DB 캐시만 사용, 외부 API 없음)
-                val freshIntraday = intradayImpactUseCase.computeForCluster(
-                    cluster = cluster,
-                    priceWeight = weights.intradayPriceWeight,
-                    volumeWeight = weights.intradayVolumeWeight,
-                )
+                val freshIntraday =
+                    intradayImpactUseCase.computeForCluster(
+                        cluster = cluster,
+                        priceWeight = weights.intradayPriceWeight,
+                        volumeWeight = weights.intradayVolumeWeight,
+                    )
                 val effectiveIntraday = freshIntraday ?: cluster.intradayImpact
 
-                val signals = ClusterSignals(
-                    memberCount = cluster.memberCount,
-                    velocity1h = velocity1h,
-                    velocity30m = velocity30m,
-                    avgMemberView24h = avgView,
-                    stockImpact = stockImpact,
-                    hasTrustedSource = cluster.hasTrustedSource,
-                    sourceCount = cluster.sourceCount,
-                    hoursSinceUpdate = hoursSince,
-                    intradayImpactScore = effectiveIntraday?.impactScore,
-                )
-                val advanced = ClusterRankingService.computeAdvancedScore(signals, weights)
-
-                val updatedCluster = cluster
-                    .withSignals(
+                val signals =
+                    ClusterSignals(
+                        memberCount = cluster.memberCount,
                         velocity1h = velocity1h,
                         velocity30m = velocity30m,
                         avgMemberView24h = avgView,
-                        stockImpactScore = stockImpact,
-                        advancedScore = advanced,
+                        stockImpact = stockImpact,
+                        hasTrustedSource = cluster.hasTrustedSource,
+                        sourceCount = cluster.sourceCount,
+                        hoursSinceUpdate = hoursSince,
+                        intradayImpactScore = effectiveIntraday?.impactScore,
                     )
-                    .let { if (freshIntraday != null) it.withIntradayImpact(freshIntraday) else it }
+                val advanced = ClusterRankingService.computeAdvancedScore(signals, weights)
+
+                val updatedCluster =
+                    cluster
+                        .withSignals(
+                            velocity1h = velocity1h,
+                            velocity30m = velocity30m,
+                            avgMemberView24h = avgView,
+                            stockImpactScore = stockImpact,
+                            advancedScore = advanced,
+                        ).let { if (freshIntraday != null) it.withIntradayImpact(freshIntraday) else it }
 
                 clusterRepository.save(updatedCluster)
                 updated++
@@ -124,7 +134,10 @@ class RecomputeClusterSignalsUseCase(
         return Result(scanned = clusters.size, updated = updated)
     }
 
-    data class Result(val scanned: Int, val updated: Int)
+    data class Result(
+        val scanned: Int,
+        val updated: Int,
+    )
 
     companion object {
         const val DEFAULT_LOOKBACK_HOURS = 48L

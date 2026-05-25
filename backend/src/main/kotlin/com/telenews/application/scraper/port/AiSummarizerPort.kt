@@ -10,7 +10,6 @@ import com.telenews.domain.article.Sentiment
  * - content_type별 프롬프트 분기 지원
  */
 interface AiSummarizerPort {
-
     /**
      * 텍스트를 요약하고 메타데이터를 추출
      * - 기본 뉴스 프롬프트 사용
@@ -23,7 +22,10 @@ interface AiSummarizerPort {
      * - DISCLOSURE: 공시 전용 (법적 용어 변환, 종목 자동 추출)
      * - RESEARCH: 리서치 전용 (투자의견, 목표가 추출)
      */
-    suspend fun summarize(content: String, contentType: ContentType): SummarizationResult
+    suspend fun summarize(
+        content: String,
+        contentType: ContentType,
+    ): SummarizationResult
 
     /**
      * AI 서비스 상태 확인

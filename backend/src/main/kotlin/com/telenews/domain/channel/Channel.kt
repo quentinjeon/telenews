@@ -32,26 +32,29 @@ data class Channel(
     /**
      * 채널 활성화
      */
-    fun activate(): Channel = copy(
-        status = ChannelStatus.ACTIVE,
-        updatedAt = Instant.now(),
-    )
+    fun activate(): Channel =
+        copy(
+            status = ChannelStatus.ACTIVE,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 채널 비활성화
      */
-    fun deactivate(): Channel = copy(
-        status = ChannelStatus.INACTIVE,
-        updatedAt = Instant.now(),
-    )
+    fun deactivate(): Channel =
+        copy(
+            status = ChannelStatus.INACTIVE,
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 스크래핑 완료 시간 업데이트
      */
-    fun markScraped(): Channel = copy(
-        lastScrapedAt = Instant.now(),
-        updatedAt = Instant.now(),
-    )
+    fun markScraped(): Channel =
+        copy(
+            lastScrapedAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
 
     /**
      * 스크래핑이 필요한지 확인
@@ -76,7 +79,10 @@ data class Channel(
         /**
          * 텔레그램 URL로 채널 생성 팩토리 메서드
          */
-        fun createFromUrl(url: String, name: String): Channel {
+        fun createFromUrl(
+            url: String,
+            name: String,
+        ): Channel {
             val username = extractUsername(url)
             return Channel(
                 telegramId = username,
@@ -97,36 +103,39 @@ data class Channel(
             websiteUrl: String? = null,
             description: String? = null,
             logoUrl: String? = null,
-        ): Channel = Channel(
-            telegramId = null,
-            name = name,
-            username = null,
-            description = description,
-            status = ChannelStatus.ACTIVE,
-            sourceType = SourceType.NEWS_OUTLET,
-            rssUrl = rssUrl,
-            websiteUrl = websiteUrl,
-            logoUrl = logoUrl,
-        )
+        ): Channel =
+            Channel(
+                telegramId = null,
+                name = name,
+                username = null,
+                description = description,
+                status = ChannelStatus.ACTIVE,
+                sourceType = SourceType.NEWS_OUTLET,
+                rssUrl = rssUrl,
+                websiteUrl = websiteUrl,
+                logoUrl = logoUrl,
+            )
 
         /**
          * DART 전자공시 소스 생성 팩토리 메서드
          */
-        fun createDartSource(): Channel = Channel(
-            telegramId = null,
-            name = "DART 전자공시",
-            username = null,
-            description = "금융감독원 전자공시시스템 (DART OpenAPI)",
-            status = ChannelStatus.ACTIVE,
-            sourceType = SourceType.DART,
-            websiteUrl = "https://dart.fss.or.kr",
-            scrapeIntervalSeconds = 600,
-        )
+        fun createDartSource(): Channel =
+            Channel(
+                telegramId = null,
+                name = "DART 전자공시",
+                username = null,
+                description = "금융감독원 전자공시시스템 (DART OpenAPI)",
+                status = ChannelStatus.ACTIVE,
+                sourceType = SourceType.DART,
+                websiteUrl = "https://dart.fss.or.kr",
+                scrapeIntervalSeconds = 600,
+            )
 
         private fun extractUsername(url: String): String {
             val regex = Regex("(?:https?://)?(?:t\\.me|telegram\\.me)/([a-zA-Z0-9_]+)")
             return regex.find(url)?.groupValues?.get(1)
-                ?: throw com.telenews.domain.common.DomainException.InvalidChannelUrl(url)
+                ?: throw com.telenews.domain.common.DomainException
+                    .InvalidChannelUrl(url)
         }
     }
 }

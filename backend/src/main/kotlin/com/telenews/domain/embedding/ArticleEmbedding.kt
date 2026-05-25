@@ -28,12 +28,12 @@ enum class EmbeddingStatus {
     PENDING,
     COMPLETED,
     FAILED,
+
     /** 클러스터링 후보 윈도우 밖 — 의도적으로 클러스터링 제외 (임베딩 재시도 없음) */
     SKIPPED,
     ;
 
     companion object {
-        fun fromString(value: String): EmbeddingStatus =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: PENDING
+        fun fromString(value: String): EmbeddingStatus = entries.find { it.name.equals(value, ignoreCase = true) } ?: PENDING
     }
 }

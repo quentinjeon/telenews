@@ -31,9 +31,13 @@ class ResolveArticleInstrumentsUseCase(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun execute(articleId: Long, aiStockTags: List<StockTagResult>): ResolutionResult {
-        val article = articleRepository.findById(articleId)
-            ?: return ResolutionResult.NotFound
+    fun execute(
+        articleId: Long,
+        aiStockTags: List<StockTagResult>,
+    ): ResolutionResult {
+        val article =
+            articleRepository.findById(articleId)
+                ?: return ResolutionResult.NotFound
 
         return when (article.sourceType) {
             SourceType.NEWS_OUTLET -> resolveLane(article, aiStockTags, NEWS_SOURCE_PENALTY, LANE_NEWS)
@@ -55,40 +59,50 @@ class ResolveArticleInstrumentsUseCase(
         val base = MatchMethod.AI_EXTRACT.maxConfidence
 
         var skippedCount = 0
-        val validated = aiStockTags.mapNotNull { tag ->
-            try {
-                when (val v = instrumentValidator.validate(tag.stockCode, tag.stockName)) {
-                    is ValidationResult.Resolved -> {
-                        val confidence = (base * v.validationMultiplier * sourcePenalty)
-                            .coerceIn(0.0, MatchMethod.AI_EXTRACT.maxConfidence)
-                        ValidatedStockTag(
-                            stockId = v.stock.id!!,
-                            relevance = tag.relevanceScore.coerceIn(0.0, 1.0),
-                            confidence = confidence,
-                            matchMethod = MatchMethod.AI_EXTRACT,
-                        )
+        val validated =
+            aiStockTags.mapNotNull { tag ->
+                try {
+                    when (val v = instrumentValidator.validate(tag.stockCode, tag.stockName)) {
+                        is ValidationResult.Resolved -> {
+                            val confidence =
+                                (base * v.validationMultiplier * sourcePenalty)
+                                    .coerceIn(0.0, MatchMethod.AI_EXTRACT.maxConfidence)
+                            ValidatedStockTag(
+                                stockId = v.stock.id!!,
+                                relevance = tag.relevanceScore.coerceIn(0.0, 1.0),
+                                confidence = confidence,
+                                matchMethod = MatchMethod.AI_EXTRACT,
+                            )
+                        }
+                        is ValidationResult.Skipped -> {
+                            skippedCount++
+                            logOutcome(articleId, tag.stockCode, OUTCOME_SKIPPED, v.reason, laneName)
+                            null
+                        }
                     }
-                    is ValidationResult.Skipped -> {
-                        skippedCount++
-                        logOutcome(articleId, tag.stockCode, OUTCOME_SKIPPED, v.reason, laneName)
-                        null
-                    }
+                } catch (e: Exception) {
+                    skippedCount++
+                    log.error(
+                        "Lane {} 종목 검증 예외 [articleId={}, code={}]: {}",
+                        laneName,
+                        articleId,
+                        tag.stockCode,
+                        e.message,
+                        e,
+                    )
+                    logOutcome(articleId, tag.stockCode, OUTCOME_FAILED, e.message ?: "unknown", laneName)
+                    null
                 }
-            } catch (e: Exception) {
-                skippedCount++
-                log.error(
-                    "Lane {} 종목 검증 예외 [articleId={}, code={}]: {}",
-                    laneName, articleId, tag.stockCode, e.message, e,
-                )
-                logOutcome(articleId, tag.stockCode, OUTCOME_FAILED, e.message ?: "unknown", laneName)
-                null
             }
-        }
 
         val saved = persistService.saveAll(articleId, validated)
         log.debug(
             "Lane {} 처리 완료 [articleId={}]: 입력={}, 저장={}, 스킵={}",
-            laneName, articleId, aiStockTags.size, saved.size, skippedCount,
+            laneName,
+            articleId,
+            aiStockTags.size,
+            saved.size,
+            skippedCount,
         )
 
         // Lane D — 이 article이 클러스터에 속한다면 cluster aggregation 재계산
@@ -99,7 +113,10 @@ class ResolveArticleInstrumentsUseCase(
             } catch (e: Exception) {
                 log.error(
                     "Lane D 클러스터 집계 실패 [articleId={}, clusterId={}]: {}",
-                    articleId, clusterId, e.message, e,
+                    articleId,
+                    clusterId,
+                    e.message,
+                    e,
                 )
             }
         }
@@ -107,7 +124,13 @@ class ResolveArticleInstrumentsUseCase(
         return ResolutionResult.Success(saved = saved.size, skipped = skippedCount)
     }
 
-    private fun logOutcome(articleId: Long, stockCode: String?, outcome: String, message: String, laneName: String) {
+    private fun logOutcome(
+        articleId: Long,
+        stockCode: String?,
+        outcome: String,
+        message: String,
+        laneName: String,
+    ) {
         try {
             resolutionLogRepository.save(
                 InstrumentResolutionLog(
@@ -117,7 +140,7 @@ class ResolveArticleInstrumentsUseCase(
                     outcome = outcome,
                     matchMethod = MatchMethod.AI_EXTRACT.name,
                     message = message,
-                )
+                ),
             )
         } catch (e: Exception) {
             log.warn("instrument_resolution_logs 기록 실패: {}", e.message)
@@ -135,7 +158,14 @@ class ResolveArticleInstrumentsUseCase(
 }
 
 sealed class ResolutionResult {
-    data class Success(val saved: Int, val skipped: Int) : ResolutionResult()
-    data class Skipped(val reason: String) : ResolutionResult()
+    data class Success(
+        val saved: Int,
+        val skipped: Int,
+    ) : ResolutionResult()
+
+    data class Skipped(
+        val reason: String,
+    ) : ResolutionResult()
+
     object NotFound : ResolutionResult()
 }

@@ -11,9 +11,14 @@ import org.springframework.transaction.annotation.Transactional
 class UpdateWatchlistUseCase(
     private val watchlistRepository: UserWatchlistRepository,
 ) {
-    fun execute(userId: Long, stockCode: String, request: UpdateWatchlistRequest): WatchlistItemDto {
-        val current = watchlistRepository.findByUserIdAndStockCode(userId, stockCode.uppercase())
-            ?: throw IllegalArgumentException("관심종목에 없는 종목입니다: $stockCode")
+    fun execute(
+        userId: Long,
+        stockCode: String,
+        request: UpdateWatchlistRequest,
+    ): WatchlistItemDto {
+        val current =
+            watchlistRepository.findByUserIdAndStockCode(userId, stockCode.uppercase())
+                ?: throw IllegalArgumentException("관심종목에 없는 종목입니다: $stockCode")
 
         var updated = current
         if (request.alertEnabled != null && request.alertEnabled != current.alertEnabled) {

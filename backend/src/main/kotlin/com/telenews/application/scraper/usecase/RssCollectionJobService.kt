@@ -73,11 +73,12 @@ class RssCollectionJobService(
         if (job.status == RssJobStatus.RUNNING && job.startedAt != null) {
             val elapsed = Instant.now().epochSecond - job.startedAt.epochSecond
             if (elapsed >= MAX_RUNNING_SECONDS) {
-                val failed = job.copy(
-                    status = RssJobStatus.FAILED,
-                    completedAt = Instant.now(),
-                    errorMessage = "최대 실행 시간(30분) 초과 — 강제 종료",
-                )
+                val failed =
+                    job.copy(
+                        status = RssJobStatus.FAILED,
+                        completedAt = Instant.now(),
+                        errorMessage = "최대 실행 시간(30분) 초과 — 강제 종료",
+                    )
                 currentJob.compareAndSet(job, failed)
                 log.warn("RSS 수집 Job 강제 종료: ${job.jobId} (${elapsed}초 실행)")
                 return failed
@@ -90,10 +91,11 @@ class RssCollectionJobService(
         ) {
             val elapsed = Instant.now().epochSecond - job.completedAt.epochSecond
             if (elapsed >= RESULT_RETENTION_SECONDS) {
-                val idle = RssCollectionJob(
-                    status = RssJobStatus.IDLE,
-                    result = job.result,
-                )
+                val idle =
+                    RssCollectionJob(
+                        status = RssJobStatus.IDLE,
+                        result = job.result,
+                    )
                 currentJob.compareAndSet(job, idle)
                 return idle
             }
@@ -109,11 +111,12 @@ class RssCollectionJobService(
      */
     fun startCollection(forceCollect: Boolean = false): String? {
         val jobId = "rss-collect-${Instant.now().epochSecond}"
-        val newJob = RssCollectionJob(
-            jobId = jobId,
-            status = RssJobStatus.RUNNING,
-            startedAt = Instant.now(),
-        )
+        val newJob =
+            RssCollectionJob(
+                jobId = jobId,
+                status = RssJobStatus.RUNNING,
+                startedAt = Instant.now(),
+            )
 
         // CAS로 IDLE/COMPLETED/FAILED 상태에서만 RUNNING으로 전환
         // RUNNING이어도 30분 초과 시 강제 재시작 허용

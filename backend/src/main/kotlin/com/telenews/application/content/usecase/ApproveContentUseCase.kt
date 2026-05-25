@@ -23,24 +23,27 @@ class ApproveContentUseCase(
 ) {
     @Transactional
     fun approve(request: ApproveContentRequest): GeneratedContentResponse {
-        val content = contentRepository.findById(request.contentId)
-            ?: throw DomainException.GeneratedContentNotFound(request.contentId)
+        val content =
+            contentRepository.findById(request.contentId)
+                ?: throw DomainException.GeneratedContentNotFound(request.contentId)
         val approved = contentRepository.save(content.approve(request.approverId))
         return GeneratedContentResponse.from(approved)
     }
 
     @Transactional
     fun reject(request: RejectContentRequest): GeneratedContentResponse {
-        val content = contentRepository.findById(request.contentId)
-            ?: throw DomainException.GeneratedContentNotFound(request.contentId)
+        val content =
+            contentRepository.findById(request.contentId)
+                ?: throw DomainException.GeneratedContentNotFound(request.contentId)
         val rejected = contentRepository.save(content.reject(request.reason))
         return GeneratedContentResponse.from(rejected)
     }
 
     @Transactional
     fun editContent(request: EditContentRequest): GeneratedContentResponse {
-        val content = contentRepository.findById(request.contentId)
-            ?: throw DomainException.GeneratedContentNotFound(request.contentId)
+        val content =
+            contentRepository.findById(request.contentId)
+                ?: throw DomainException.GeneratedContentNotFound(request.contentId)
         val edited = contentRepository.save(content.edit(request.editedBody))
         return GeneratedContentResponse.from(edited)
     }
@@ -52,25 +55,34 @@ class ApproveContentUseCase(
      */
     @Transactional
     fun softDelete(contentId: Long): GeneratedContentResponse {
-        val content = contentRepository.findById(contentId)
-            ?: throw DomainException.GeneratedContentNotFound(contentId)
+        val content =
+            contentRepository.findById(contentId)
+                ?: throw DomainException.GeneratedContentNotFound(contentId)
         val deleted = contentRepository.save(content.softDelete())
         return GeneratedContentResponse.from(deleted)
     }
 
     @Transactional(readOnly = true)
-    fun getContents(page: Int, size: Int, statusFilter: String?): List<GeneratedContentResponse> {
-        val status = statusFilter?.let {
-            com.telenews.domain.content.ContentStatus.fromString(it)
-        }
-        return contentRepository.findAllActive(page, size, status)
+    fun getContents(
+        page: Int,
+        size: Int,
+        statusFilter: String?,
+    ): List<GeneratedContentResponse> {
+        val status =
+            statusFilter?.let {
+                com.telenews.domain.content.ContentStatus
+                    .fromString(it)
+            }
+        return contentRepository
+            .findAllActive(page, size, status)
             .map { GeneratedContentResponse.from(it) }
     }
 
     @Transactional(readOnly = true)
     fun getContentById(contentId: Long): GeneratedContentResponse {
-        val content = contentRepository.findById(contentId)
-            ?: throw DomainException.GeneratedContentNotFound(contentId)
+        val content =
+            contentRepository.findById(contentId)
+                ?: throw DomainException.GeneratedContentNotFound(contentId)
         return GeneratedContentResponse.from(content)
     }
 }

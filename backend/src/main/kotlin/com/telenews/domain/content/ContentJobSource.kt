@@ -10,7 +10,6 @@ data class ContentJobSource(
     val id: Long? = null,
     val jobId: Long,
     val articleId: Long,
-
     val articleTitle: String,
     val articleSummary: String,
     /** 선택 당시 원문 발췌 (originalContent 기반, Layer 1/2 증강용) */
@@ -20,9 +19,7 @@ data class ContentJobSource(
     val articleImportance: Double,
     val articleSentiment: String,
     val articlePublishedAt: Instant?,
-
     val priorityRank: Int = 1,
     val clusterId: String? = null,
-
     val createdAt: Instant = Instant.now(),
 )

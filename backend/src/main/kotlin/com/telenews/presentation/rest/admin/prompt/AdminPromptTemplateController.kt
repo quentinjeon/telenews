@@ -29,14 +29,18 @@ class AdminPromptTemplateController(
 
     @Operation(summary = "특정 키의 활성 버전 상세 조회")
     @GetMapping("/{key}")
-    fun getTemplate(@PathVariable key: String): ResponseEntity<ApiResponse<PromptTemplateDetailResponse>> {
+    fun getTemplate(
+        @PathVariable key: String,
+    ): ResponseEntity<ApiResponse<PromptTemplateDetailResponse>> {
         val result = getPromptTemplatesUseCase.getActiveByKey(key)
         return ResponseEntity.ok(ApiResponse.success(result))
     }
 
     @Operation(summary = "버전 이력 목록 조회")
     @GetMapping("/{key}/versions")
-    fun getVersions(@PathVariable key: String): ResponseEntity<ApiResponse<List<PromptTemplateDetailResponse>>> {
+    fun getVersions(
+        @PathVariable key: String,
+    ): ResponseEntity<ApiResponse<List<PromptTemplateDetailResponse>>> {
         val result = getPromptTemplatesUseCase.getVersionsByKey(key)
         return ResponseEntity.ok(ApiResponse.success(result))
     }

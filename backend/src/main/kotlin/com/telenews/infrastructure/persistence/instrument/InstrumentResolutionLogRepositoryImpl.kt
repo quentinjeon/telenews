@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component
 class InstrumentResolutionLogRepositoryImpl(
     private val jpaRepository: InstrumentResolutionLogJpaRepository,
 ) : InstrumentResolutionLogRepository {
-
     override fun save(log: InstrumentResolutionLog): InstrumentResolutionLog =
         jpaRepository.save(InstrumentResolutionLogEntity.fromDomain(log)).toDomain()
 }

@@ -53,24 +53,25 @@ class GetClusterIntradayUseCase(
         val articles = articleRepository.findByIds(articleIds).associateBy { it.id }
         val details = disclosureDetailRepository.findByArticleIds(articleIds).associateBy { it.articleId }
 
-        val memberResponses = articleIds.mapNotNull { aid ->
-            val article = articles[aid] ?: return@mapNotNull null
-            val detail = details[aid]
-            val stockCode = detail?.stockCode?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val memberResponses =
+            articleIds.mapNotNull { aid ->
+                val article = articles[aid] ?: return@mapNotNull null
+                val detail = details[aid]
+                val stockCode = detail?.stockCode?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
 
-            try {
-                buildMemberIntraday(
-                    articleId = aid,
-                    title = article.title,
-                    publishedAt = article.publishedAt ?: article.createdAt,
-                    detail = detail,
-                    stockCode = stockCode,
-                )
-            } catch (e: Exception) {
-                log.warn("멤버 분봉 응답 빌드 실패 [articleId={}]: {}", aid, e.message)
-                null
+                try {
+                    buildMemberIntraday(
+                        articleId = aid,
+                        title = article.title,
+                        publishedAt = article.publishedAt ?: article.createdAt,
+                        detail = detail,
+                        stockCode = stockCode,
+                    )
+                } catch (e: Exception) {
+                    log.warn("멤버 분봉 응답 빌드 실패 [articleId={}]: {}", aid, e.message)
+                    null
+                }
             }
-        }
 
         return ClusterIntradayResponse(
             clusterId = clusterId,
@@ -86,11 +87,12 @@ class GetClusterIntradayUseCase(
         detail: DisclosureDetail,
         stockCode: String,
     ): ClusterMemberIntradayResponse {
-        val publishedKstRaw = publishedAt
-            .atZone(SEOUL_ZONE)
-            .toLocalDateTime()
-            .withSecond(0)
-            .withNano(0)
+        val publishedKstRaw =
+            publishedAt
+                .atZone(SEOUL_ZONE)
+                .toLocalDateTime()
+                .withSecond(0)
+                .withNano(0)
 
         val publishedKst = effectiveMarketTime(publishedKstRaw)
 
@@ -100,37 +102,43 @@ class GetClusterIntradayUseCase(
         val from = publishedKst.minusMinutes(windowMinutes.toLong())
         val to = publishedKst.plusMinutes(windowMinutes.toLong())
 
-        val candles = intradayRepository.findByCodeAndIntervalAndTimeRange(
-            stockCode = stockCode,
-            interval = interval,
-            from = from,
-            to = to,
-        )
-
-        val candlePoints = candles.map {
-            IntradayCandlePoint(
-                time = it.tradeTime,
-                open = it.openPrice,
-                high = it.highPrice,
-                low = it.lowPrice,
-                close = it.closePrice,
-                volume = it.volume,
-                afterPublish = !it.tradeTime.isBefore(publishedKst),
+        val candles =
+            intradayRepository.findByCodeAndIntervalAndTimeRange(
+                stockCode = stockCode,
+                interval = interval,
+                from = from,
+                to = to,
             )
-        }
+
+        val candlePoints =
+            candles.map {
+                IntradayCandlePoint(
+                    time = it.tradeTime,
+                    open = it.openPrice,
+                    high = it.highPrice,
+                    low = it.lowPrice,
+                    close = it.closePrice,
+                    volume = it.volume,
+                    afterPublish = !it.tradeTime.isBefore(publishedKst),
+                )
+            }
 
         val before = candles.filter { it.tradeTime.isBefore(publishedKst) }
         val after = candles.filter { !it.tradeTime.isBefore(publishedKst) }
         val baseVol = if (before.isNotEmpty()) before.map { it.volume }.average() else 0.0
         val avgVolAfter = if (after.isNotEmpty()) after.map { it.volume }.average() else 0.0
         val volumeAmp = if (baseVol > 0) avgVolAfter / baseVol else 0.0
-        val priceChange = if (after.isNotEmpty() && after.first().openPrice > 0) {
-            (after.last().closePrice - after.first().openPrice).toDouble() / after.first().openPrice * 100
-        } else 0.0
+        val priceChange =
+            if (after.isNotEmpty() && after.first().openPrice > 0) {
+                (after.last().closePrice - after.first().openPrice).toDouble() / after.first().openPrice * 100
+            } else {
+                0.0
+            }
         val peakCandle = after.maxByOrNull { it.volume }
-        val peakMinute = peakCandle?.let {
-            Duration.between(publishedKst, it.tradeTime).toMinutes().toInt()
-        } ?: -1
+        val peakMinute =
+            peakCandle?.let {
+                Duration.between(publishedKst, it.tradeTime).toMinutes().toInt()
+            } ?: -1
 
         return ClusterMemberIntradayResponse(
             articleId = articleId,
@@ -155,19 +163,21 @@ class GetClusterIntradayUseCase(
         val isWeekday = publishedKst.dayOfWeek.value in 1..5
         if (isMarketHours && isWeekday) return publishedKst
 
-        val effectiveDate = when {
-            !isWeekday -> {
-                var d = publishedKst.toLocalDate()
-                while (d.dayOfWeek.value > 5) d = d.minusDays(1)
-                d
+        val effectiveDate =
+            when {
+                !isWeekday -> {
+                    var d = publishedKst.toLocalDate()
+                    while (d.dayOfWeek.value > 5) d = d.minusDays(1)
+                    d
+                }
+                totalMin > MARKET_CLOSE_MIN -> publishedKst.toLocalDate()
+                else -> publishedKst.toLocalDate().minusDays(1)
             }
-            totalMin > MARKET_CLOSE_MIN -> publishedKst.toLocalDate()
-            else -> publishedKst.toLocalDate().minusDays(1)
-        }
         return effectiveDate.atTime(15, 0)
     }
 
     private fun round2(v: Double): Double = (v * 100).let { kotlin.math.round(it) } / 100.0
+
     private fun round0(v: Double): Double = kotlin.math.round(v)
 
     companion object {

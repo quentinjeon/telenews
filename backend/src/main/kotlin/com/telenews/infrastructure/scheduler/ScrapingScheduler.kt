@@ -12,25 +12,25 @@ import com.telenews.application.cluster.usecase.RecomputeClusterIntradayImpactUs
 import com.telenews.application.cluster.usecase.RecomputeClusterSignalsUseCase
 import com.telenews.application.cluster.usecase.RecomputeClusterTrendingScoreUseCase
 import com.telenews.application.disclosure.usecase.DartCollectionJobService
-import com.telenews.application.instrument.AggregateClusterInstrumentsUseCase
-import com.telenews.domain.article.ContentType
-import com.telenews.domain.cluster.ArticleClusterRepository
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import com.telenews.application.embedding.usecase.GenerateEmbeddingUseCase
 import com.telenews.application.feed.usecase.AutoPublishUseCase
 import com.telenews.application.insight.usecase.TrackSignalAccuracyUseCase
+import com.telenews.application.instrument.AggregateClusterInstrumentsUseCase
 import com.telenews.application.scraper.usecase.RssCollectionJobService
 import com.telenews.application.scraper.usecase.ScrapeChannelsUseCase
 import com.telenews.application.stock.usecase.AggregateNewsDensityUseCase
 import com.telenews.application.stock.usecase.CollectStockPricesUseCase
 import com.telenews.domain.article.ArticleRepository
+import com.telenews.domain.article.ContentType
 import com.telenews.domain.article.DisclosureDetailRepository
+import com.telenews.domain.cluster.ArticleClusterRepository
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /**
  * 스크래핑 + AI 처리 + RSS 수집 + DART 공시 수집 + 주가 수집 + 자동 발행 스케줄러
@@ -176,7 +176,9 @@ class ScrapingScheduler(
             val result = aggregateNewsDensityUseCase.aggregateAll(daysBack = 7)
             log.info(
                 "뉴스 밀도 집계 완료: 종목={}개, 생성={}, 업데이트={}",
-                result.stockCount, result.created, result.updated,
+                result.stockCount,
+                result.created,
+                result.updated,
             )
         } catch (e: Exception) {
             log.error("뉴스 밀도 집계 스케줄러 에러: ${e.message}", e)
@@ -213,8 +215,13 @@ class ScrapingScheduler(
             val batchSize = embeddingBatchSize
             val result = generateEmbeddingUseCase.processPendingEmbeddings(batchSize)
             if (result.total > 0) {
-                log.info("임베딩 생성 완료: 총={}, 성공={}, 실패={} (batchSize={})",
-                    result.total, result.succeeded, result.failed, batchSize)
+                log.info(
+                    "임베딩 생성 완료: 총={}, 성공={}, 실패={} (batchSize={})",
+                    result.total,
+                    result.succeeded,
+                    result.failed,
+                    batchSize,
+                )
             }
         } catch (e: Exception) {
             log.error("임베딩 생성 스케줄러 에러: ${e.message}", e)
@@ -232,7 +239,10 @@ class ScrapingScheduler(
             if (result.total > 0) {
                 log.info(
                     "클러스터링 완료: 총={}, 흡수={}, 신규={}, 스킵={}",
-                    result.total, result.absorbed, result.createdNew, result.skipped,
+                    result.total,
+                    result.absorbed,
+                    result.createdNew,
+                    result.skipped,
                 )
             }
         } catch (e: Exception) {
@@ -331,8 +341,12 @@ class ScrapingScheduler(
             try {
                 val result = generateClusterHookUseCase.executeBatch(batchSize = 5)
                 if (result.total > 0) {
-                    log.info("클러스터 훅 생성: total={}, ok={}, fail={}",
-                        result.total, result.succeeded, result.failed)
+                    log.info(
+                        "클러스터 훅 생성: total={}, ok={}, fail={}",
+                        result.total,
+                        result.succeeded,
+                        result.failed,
+                    )
                 }
             } catch (e: Exception) {
                 log.error("클러스터 훅 생성 스케줄러 에러: ${e.message}", e)
@@ -363,8 +377,12 @@ class ScrapingScheduler(
         try {
             val result = embedCategoryAnchorsUseCase.execute(forceAll = false)
             if (result.total > 0) {
-                log.info("카테고리 anchor 임베딩 스케줄러: total={}, succeeded={}, failed={}",
-                    result.total, result.succeeded, result.failed)
+                log.info(
+                    "카테고리 anchor 임베딩 스케줄러: total={}, succeeded={}, failed={}",
+                    result.total,
+                    result.succeeded,
+                    result.failed,
+                )
             }
         } catch (e: Exception) {
             log.error("카테고리 anchor 임베딩 스케줄러 에러: ${e.message}", e)
@@ -382,8 +400,14 @@ class ScrapingScheduler(
             val candidateIds = articleRepository.findPendingHybridClassificationIds(hybridBatchSize)
             if (candidateIds.isEmpty()) return
             val result = hybridClassifyArticleUseCase.classifyBatch(candidateIds)
-            log.info("하이브리드 분류 스케줄러: total={}, classified={}, others={}, skipped={} (batchSize={})",
-                result.total, result.classified, result.lowConfidenceOrOthers, result.skipped, hybridBatchSize)
+            log.info(
+                "하이브리드 분류 스케줄러: total={}, classified={}, others={}, skipped={} (batchSize={})",
+                result.total,
+                result.classified,
+                result.lowConfidenceOrOthers,
+                result.skipped,
+                hybridBatchSize,
+            )
         } catch (e: Exception) {
             log.error("하이브리드 분류 스케줄러 에러: ${e.message}", e)
         }
@@ -431,7 +455,10 @@ class ScrapingScheduler(
             val result = collectStockPricesUseCase.collectAll(daysBack = 30)
             log.info(
                 "주가 수집 완료: 종목={}개, 저장={}건, 스킵={}건, 실패={}개",
-                result.stockCount, result.saved, result.skipped, result.failedStocks,
+                result.stockCount,
+                result.saved,
+                result.skipped,
+                result.failedStocks,
             )
         } catch (e: Exception) {
             log.error("주가 수집 스케줄러 에러: ${e.message}", e)
@@ -452,7 +479,9 @@ class ScrapingScheduler(
             if (result.updated > 0 || result.nullified > 0) {
                 log.info(
                     "클러스터 분봉 임팩트 재계산: scanned={}, updated={}, no-data={}",
-                    result.scanned, result.updated, result.nullified,
+                    result.scanned,
+                    result.updated,
+                    result.nullified,
                 )
             }
         } catch (e: Exception) {
@@ -484,7 +513,11 @@ class ScrapingScheduler(
             contaminated.forEach { c ->
                 log.error(
                     "[DISCLOSURE_STOCK_CONTAMINATION] clusterId={}, distinctStocks={}, members={}, stockCodes=[{}], stockNames=[{}]",
-                    c.clusterId, c.distinctStockCount, c.memberCount, c.stockCodes, c.stockNames,
+                    c.clusterId,
+                    c.distinctStockCount,
+                    c.memberCount,
+                    c.stockCodes,
+                    c.stockNames,
                 )
             }
         } catch (e: Exception) {

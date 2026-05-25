@@ -7,12 +7,15 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface ArticleViewHistoryJpaRepository : JpaRepository<ArticleViewHistoryEntity, Long> {
-
-    fun findByArticleIdAndViewerId(articleId: Long, viewerId: String): ArticleViewHistoryEntity?
+    fun findByArticleIdAndViewerId(
+        articleId: Long,
+        viewerId: String,
+    ): ArticleViewHistoryEntity?
 
     fun countByArticleId(articleId: Long): Long
 
-    @Query("""
+    @Query(
+        """
         SELECT h.articleId as articleId,
                SUM(h.viewCount) as totalViews,
                COUNT(DISTINCT h.viewerId) as uniqueViewers
@@ -20,10 +23,14 @@ interface ArticleViewHistoryJpaRepository : JpaRepository<ArticleViewHistoryEnti
         GROUP BY h.articleId
         ORDER BY totalViews DESC
         LIMIT :limit
-    """)
-    fun findTopArticlesByViewCount(@Param("limit") limit: Int): List<ArticleViewSummaryProjection>
+    """,
+    )
+    fun findTopArticlesByViewCount(
+        @Param("limit") limit: Int,
+    ): List<ArticleViewSummaryProjection>
 
-    @Query("""
+    @Query(
+        """
         SELECT a.category as category,
                SUM(h.viewCount) as totalViews,
                COUNT(DISTINCT h.articleId) as articleCount,
@@ -32,7 +39,8 @@ interface ArticleViewHistoryJpaRepository : JpaRepository<ArticleViewHistoryEnti
         JOIN com.telenews.infrastructure.persistence.article.ArticleEntity a ON h.articleId = a.id
         GROUP BY a.category
         ORDER BY totalViews DESC
-    """)
+    """,
+    )
     fun findViewStatsByCategory(): List<CategoryViewStatProjection>
 }
 

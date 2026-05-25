@@ -10,7 +10,6 @@ import org.springframework.stereotype.Repository
  */
 @Repository
 interface DisclosureDetailJpaRepository : JpaRepository<DisclosureDetailEntity, Long> {
-
     fun findByDartRceptNo(dartRceptNo: String): DisclosureDetailEntity?
 
     fun existsByDartRceptNo(dartRceptNo: String): Boolean
