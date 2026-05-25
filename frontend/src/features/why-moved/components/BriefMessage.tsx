@@ -5,11 +5,26 @@ import { ImpactChip } from "./ImpactChip";
 
 export type BriefChannel = "plain" | "tg" | "web";
 
+/**
+ * F1 Silent Move inline tail — 기존 Why Moved Brief 본문 끝에 점선 구분선 →
+ * "추가 관찰" 1줄 alert. 별개 메시지가 아니라 한 메시지에서 두 관점 전달.
+ * See: Docs/prd/20260525-f1-f2-wow-design-brief-for-claude-design.md §6.6
+ *      Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §3.2 (BriefMessage 확장)
+ */
+export interface SilentTailNote {
+  /** 1줄 alert 메시지 (예: "같은 종목에서 거래량만 +2.8σ 폭증, 가격 무반응이 동시 관측됐습니다.") */
+  note: string;
+  /** Web에서 클릭 시 이동 (silent detail page) */
+  href?: string;
+}
+
 export interface BriefMessageProps {
   data: BriefData;
   channel?: BriefChannel;
   compact?: boolean;
   scale?: number;
+  /** F1 inline 변종 — 본문 끝에 Silent Move "추가 관찰" 1줄 alert */
+  silentTail?: SilentTailNote;
 }
 
 export function BriefMessage({
@@ -17,6 +32,7 @@ export function BriefMessage({
   channel = "plain",
   compact = false,
   scale = 1,
+  silentTail,
 }: BriefMessageProps) {
   const sentDirColor = SENT_COLORS[data.sentDir];
   const bullets = compact ? data.bullets.slice(0, 3) : data.bullets;
@@ -178,6 +194,69 @@ export function BriefMessage({
               </button>
             );
           })}
+        </div>
+      ) : null}
+
+      {/* F1 Silent Move inline tail — 점선 구분선 + "추가 관찰" 1줄 */}
+      {silentTail ? (
+        <div
+          className="border-t border-dashed pt-2 flex flex-col"
+          style={{ gap: 4, borderColor: "var(--border)" }}
+        >
+          <div
+            className="font-semibold uppercase"
+            style={{
+              fontSize: fz(9.5),
+              letterSpacing: "0.12em",
+              color: "var(--muted-foreground)",
+            }}
+          >
+            ─ 추가 관찰 ─
+          </div>
+          <div
+            className="flex items-start"
+            style={{ gap: 6 * scale, fontSize: fz(12) }}
+          >
+            <span
+              className="inline-flex items-center font-semibold"
+              style={{
+                gap: 4,
+                fontSize: fz(10.5),
+                padding: "1px 6px",
+                borderRadius: 999,
+                border: "1px solid var(--border)",
+                background: "var(--chip-steel-bg)",
+                color: "var(--chip-steel)",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+              }}
+            >
+              <span aria-hidden="true">📡</span> Silent Move
+            </span>
+            <span
+              style={{
+                color: "var(--foreground)",
+                lineHeight: 1.5,
+              }}
+            >
+              {silentTail.note}
+              {silentTail.href && channel === "web" ? (
+                <>
+                  {" "}
+                  <a
+                    href={silentTail.href}
+                    style={{
+                      color: "var(--chip-steel)",
+                      textDecoration: "underline",
+                      textUnderlineOffset: 2,
+                    }}
+                  >
+                    [자세히]
+                  </a>
+                </>
+              ) : null}
+            </span>
+          </div>
         </div>
       ) : null}
 

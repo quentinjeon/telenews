@@ -59,12 +59,15 @@ function TopNav({ isMobile }: { isMobile: boolean }) {
         backdropFilter: "blur(8px)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <Link
+        href="/"
+        style={{ display: "flex", alignItems: "center", gap: 8 }}
+      >
         <span style={{ fontSize: 18 }} aria-hidden="true">
           📡
         </span>
         <strong style={{ fontSize: 15, letterSpacing: "-0.01em" }}>
-          OpenClaw
+          TeleNews
         </strong>
         <span
           style={{
@@ -79,21 +82,108 @@ function TopNav({ isMobile }: { isMobile: boolean }) {
         >
           Why Moved?
         </span>
-      </div>
-      <Link
-        href="/login"
+      </Link>
+
+      {/*
+        중앙 메인 네비 — AI 분석 리포트 (블로그 승격).
+        Marketing surface의 LandingHero TopNav는 PublicHeader를 *대신* 그리는
+        곳이라서, 여기서도 동일 진입점을 노출해야 사용자가 헤더에서 찾을 수 있다.
+        See: Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §4 (Part B)
+      */}
+      {!isMobile ? (
+        <nav
+          style={{
+            marginLeft: 24,
+            display: "flex",
+            alignItems: "center",
+            gap: 4,
+          }}
+        >
+          <Link
+            href="/blog"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              fontSize: 13,
+              fontWeight: 500,
+              padding: "6px 12px",
+              borderRadius: 6,
+              color: "var(--muted-foreground)",
+            }}
+          >
+            <span>AI 분석 리포트</span>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                background: "oklch(0.95 0.05 155)",
+                color: "oklch(0.40 0.10 155)",
+                fontSize: 9,
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+                padding: "2px 6px",
+                borderRadius: 999,
+                textTransform: "uppercase",
+              }}
+              title="에이전트가 자동으로 분석글을 발행합니다"
+            >
+              <span
+                style={{
+                  display: "inline-block",
+                  width: 4,
+                  height: 4,
+                  borderRadius: "50%",
+                  background: "oklch(0.55 0.16 155)",
+                }}
+                className="animate-pulse"
+              />
+              LIVE
+            </span>
+          </Link>
+        </nav>
+      ) : null}
+
+      <div
         style={{
           marginLeft: "auto",
-          fontSize: 13,
-          padding: "0 12px",
-          height: 36,
-          display: "inline-flex",
+          display: "flex",
           alignItems: "center",
-          color: "var(--foreground)",
+          gap: 4,
         }}
       >
-        로그인
-      </Link>
+        {isMobile ? (
+          <Link
+            href="/blog"
+            style={{
+              fontSize: 13,
+              padding: "0 10px",
+              height: 36,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              color: "var(--foreground)",
+            }}
+            aria-label="AI 분석 리포트"
+          >
+            🤖 리포트
+          </Link>
+        ) : null}
+        <Link
+          href="/login"
+          style={{
+            fontSize: 13,
+            padding: "0 12px",
+            height: 36,
+            display: "inline-flex",
+            alignItems: "center",
+            color: "var(--foreground)",
+          }}
+        >
+          로그인
+        </Link>
+      </div>
     </header>
   );
 }
@@ -662,7 +752,7 @@ function FooterStrip({ isMobile }: { isMobile: boolean }) {
       }}
     >
       <span>
-        © 2026 OpenClaw · 공개 데이터의 AI 해석. 본 서비스는 투자 권유가
+        © 2026 TeleNews · 공개 데이터의 AI 해석. 본 서비스는 투자 권유가
         아닌 정보 제공입니다.
       </span>
       <span style={{ display: "flex", gap: 12 }}>

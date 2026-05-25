@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: 'OpenClaw — Why Moved?',
+  title: 'TeleNews — Why Moved?',
   robots: {
     index: false,
     follow: false,

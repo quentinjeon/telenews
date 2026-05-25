@@ -28,7 +28,7 @@ export default function WhyMovedPreviewPage() {
     <div className="mx-auto max-w-5xl px-4 py-10 md:px-6">
       <header className="mb-8 flex flex-col gap-2">
         <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          <span aria-hidden="true">📡</span> OpenClaw · Why Moved? Preview
+          <span aria-hidden="true">📡</span> TeleNews · Why Moved? Preview
         </span>
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
           Brief 4 variants × 3 channels

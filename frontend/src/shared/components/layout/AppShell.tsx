@@ -14,9 +14,15 @@
  *       (clustering UI is admin-only now). /me has its own left rail layout.
  *
  *  3. Admin: everything under (admin) — /dashboard/*, plus legacy moved
- *     pages /feed, /articles, /analysis, /stocks, /blog.
+ *     pages /feed, /articles, /analysis, /stocks.
  *     - (admin)/layout.tsx already supplies the operator chrome. We just
  *       skip the public header here.
+ *
+ *  Note: /blog used to live in (admin), but was promoted to the public
+ *  surface as "AI 분석 리포트" — the agent-wallet autonomous publishing
+ *  channel. It now uses the standard PublicHeader + Footer chrome (the
+ *  default bucket below).
+ *  See: Docs/prd/20260526-f1-f2-blog-agent-integration-prd.md §4 (Part B).
  *
  * Keep this list in sync with src/app/ — adding a new top-level route
  * means deciding which bucket it falls into.
@@ -37,7 +43,6 @@ const ADMIN_PREFIXES = [
   "/articles",
   "/analysis",
   "/stocks",
-  "/blog",
 ];
 
 function isMarketing(path: string): boolean {

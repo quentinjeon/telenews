@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import { ComingSoon } from "@/features/why-moved/components/ComingSoon";
 
 export const metadata: Metadata = {
-  title: "일일 다이제스트 — OpenClaw",
+  title: "일일 다이제스트 — TeleNews",
 };
 
 export default function DailyDigestPage() {

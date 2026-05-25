@@ -87,14 +87,14 @@ export default function AnalysisPage() {
   }, [selectedStockCode, selectedDate, latestPrice?.date, latestDensityDate, setSelectedDate]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      {/* 페이지 헤더 */}
-      <div className="mb-6">
-        <div className="flex items-center gap-2 mb-1">
-          <BarChart3 className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">종목 분석</h1>
+    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-4 sm:py-6">
+      {/* 페이지 헤더 — 모바일 압축 */}
+      <div className="mb-4 sm:mb-6">
+        <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+          <BarChart3 className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
+          <h1 className="text-xl font-bold sm:text-2xl">종목 분석</h1>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground sm:text-sm">
           종목별 차트 위에서 뉴스·공시·리서치를 한눈에 확인하세요
         </p>
       </div>
@@ -120,21 +120,25 @@ export default function AnalysisPage() {
       {/* 종목 선택 상태 */}
       {selectedStockCode && (
         <div className="space-y-4">
-          {/* 종목 정보 + 기간 선택 */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* 종목 정보 */}
-            <div className="flex items-center gap-3">
+          {/* 종목 정보 + 기간 선택 — 모바일 압축 (한 줄 fit), 데스크톱 양 끝 spread */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+            {/* 종목 정보 — 모바일 한 줄 (name·code 좌측, 가격·등락률 우측) */}
+            <div className="flex items-center gap-2 sm:gap-3">
               {stockInfo && (
                 <>
-                  <h2 className="text-xl font-bold">{stockInfo.name}</h2>
-                  <span className="text-sm text-muted-foreground">{stockInfo.code}</span>
+                  <h2 className="text-lg font-bold sm:text-xl">{stockInfo.name}</h2>
+                  <span className="text-xs tabular-nums text-muted-foreground sm:text-sm">
+                    {stockInfo.code}
+                  </span>
                   {latestPrice && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg font-bold">{latestPrice.close.toLocaleString()}</span>
+                    <div className="ml-auto flex items-baseline gap-1.5 sm:ml-0 sm:items-center sm:gap-2">
+                      <span className="text-base font-bold tabular-nums sm:text-lg">
+                        {latestPrice.close.toLocaleString()}
+                      </span>
                       {latestPrice.changePct != null && (
                         <span
                           className={cn(
-                            'flex items-center gap-0.5 text-sm font-medium',
+                            'inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums sm:text-sm',
                             latestPrice.changePct > 0
                               ? 'text-red-500'
                               : latestPrice.changePct < 0
@@ -143,9 +147,9 @@ export default function AnalysisPage() {
                           )}
                         >
                           {latestPrice.changePct > 0 ? (
-                            <TrendingUp className="h-4 w-4" />
+                            <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4" />
                           ) : latestPrice.changePct < 0 ? (
-                            <TrendingDown className="h-4 w-4" />
+                            <TrendingDown className="h-3 w-3 sm:h-4 sm:w-4" />
                           ) : null}
                           {latestPrice.changePct > 0 ? '+' : ''}
                           {latestPrice.changePct}%
@@ -158,7 +162,7 @@ export default function AnalysisPage() {
               {priceLoading && <div className="h-6 w-40 animate-pulse rounded bg-muted" />}
             </div>
 
-            {/* 기간 선택 */}
+            {/* 기간 선택 — 모바일 풀폭 segmented, 데스크톱 inline */}
             <PeriodSelector selected={chartPeriod} onChange={setChartPeriod} />
           </div>
 

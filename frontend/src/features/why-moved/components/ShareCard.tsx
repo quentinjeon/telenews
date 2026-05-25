@@ -123,7 +123,7 @@ export function ShareCard({ data, size = "1080x1350" }: ShareCardProps) {
         >
           📡
         </span>
-        <span>OpenClaw · Why Moved · {data.timeISO}</span>
+        <span>TeleNews · Why Moved · {data.timeISO}</span>
       </div>
 
       {/* Headline */}
@@ -250,7 +250,7 @@ export function ShareCard({ data, size = "1080x1350" }: ShareCardProps) {
           style={{ fontSize: dims.bulletPx * 0.75, opacity: 0.75 }}
           className="tabular-nums"
         >
-          openclaw.app
+          telenews.app
         </span>
       </div>
 

@@ -17,9 +17,6 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useBlogPost } from '@/features/blog/hooks/useBlog';
 import { SimpleMarkdown } from '@/features/blog/components/SimpleMarkdown';
-import { CoupangSlot } from '@/features/ads/CoupangSlot';
-import { AdSenseScript, AdSenseSlot } from '@/features/ads/AdSenseSlot';
-import { AdDisclosure } from '@/features/ads/AdSlot';
 import {
   IMPACT_COLOR,
   IMPACT_LABEL,
@@ -88,16 +85,12 @@ export default function BlogPostDetailClient({ params }: Props) {
 
   return (
     <article className="space-y-6">
-      <AdSenseScript />
-
       <Link
         href="/blog"
         className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="mr-1 h-3 w-3" /> 목록으로
       </Link>
-
-      <AdSenseSlot position="top" />
 
       <header className="space-y-3 border-b pb-4">
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -136,11 +129,7 @@ export default function BlogPostDetailClient({ params }: Props) {
         )}
       </header>
 
-      <CoupangSlot position="mid" template="banner" />
-
       <SimpleMarkdown content={post.content} />
-
-      <AdSenseSlot position="bottom" />
 
       <Separator />
 
@@ -198,7 +187,11 @@ export default function BlogPostDetailClient({ params }: Props) {
         )}
       </footer>
 
-      <AdDisclosure />
+      {/* Why Moved? canon — 면책 고지 */}
+      <p className="border-t pt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
+        ※ 본 분석은 공개 데이터의 AI 해석이며, 투자 권유가 아닙니다.
+        <span className="ml-1">🤖 AI 자동 생성</span>
+      </p>
     </article>
   );
 }

@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { ComingSoon } from "@/features/why-moved/components/ComingSoon";
 
 export const metadata: Metadata = {
-  title: "알림 설정 — OpenClaw",
+  title: "알림 설정 — TeleNews",
 };
 
 export default function SettingsPage() {
