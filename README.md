@@ -6,6 +6,31 @@
 
 ---
 
+## 🏗️ 데이터 파이프라인 한눈에 보기
+
+**RSS·텔레그램·DART** 수집 → **Ollama 요약+분류** → **bge-m3 임베딩** → **클러스터링 + intraday impact** → **publish_rules 자동 발행** → REST 노출.
+모두 `ScrapingScheduler`의 **21개 cron job**으로 돌아가며, 최종 산출물은 `MySQL` (Flyway V1~V48, 40+ 테이블) 에 적재됩니다.
+
+```mermaid
+flowchart LR
+    I["수집<br/>Telegram / RSS / DART"] --> S["요약 + 분류<br/>OpenAI / Ollama"]
+    S --> E["임베딩 bge-m3<br/>1024d"]
+    E --> C["클러스터링<br/>+ velocity / intraday / Lane D"]
+    C --> P["자동 발행<br/>publish_rules"]
+    P --> R["REST /api/v1/..."]
+    DB[("MySQL<br/>Flyway V1~V48<br/>40+ tables")] -.-> R
+    SCH["ScrapingScheduler<br/>21개 cron job"] --> I
+    SCH --> S
+    SCH --> E
+    SCH --> C
+    SCH --> P
+    AG["외부 agent (Python)"] -->|"GET /clusters/trending"| R
+```
+
+> 시스템 전체 흐름 · ER · 스케줄러 · agent tick 시퀀스 등 **5장 상세 다이어그램**은 별도 `Docs/diagrams/` 문서로 분리.
+
+---
+
 ## 📸 주요 화면
 
 전체 21장 (사용자 화면 7장 + 어드민 화면 14장)으로 전체 기능을 보여드립니다.
