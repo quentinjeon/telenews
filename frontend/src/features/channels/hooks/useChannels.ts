@@ -2,7 +2,11 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { channelApi } from '../api/channelApi';
-import type { CreateChannelRequest, UpdateChannelRequest } from '@/entities/channel';
+import type {
+  CreateChannelRequest,
+  UpdateChannelRequest,
+  UpdateLicensePolicyRequest,
+} from '@/entities/channel';
 import { toast } from 'sonner';
 
 export const channelKeys = {
@@ -101,6 +105,22 @@ export const useDeleteChannel = () => {
     },
     onError: () => {
       toast.error('채널 삭제에 실패했습니다.');
+    },
+  });
+};
+
+/** 채널 저작권 라이선스 정책 변경 */
+export const useUpdateLicensePolicy = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateLicensePolicyRequest }) =>
+      channelApi.updateLicensePolicy(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: channelKeys.all });
+      toast.success('저작권 정책이 변경되었습니다.');
+    },
+    onError: () => {
+      toast.error('정책 변경에 실패했습니다.');
     },
   });
 };

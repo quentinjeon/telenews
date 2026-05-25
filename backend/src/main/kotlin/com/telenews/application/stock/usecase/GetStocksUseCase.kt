@@ -5,6 +5,7 @@ import com.telenews.application.stock.dto.StockDetailResponse
 import com.telenews.application.stock.dto.StockResponse
 import com.telenews.application.stock.dto.StockTimelineResponse
 import com.telenews.domain.article.ArticleRepository
+import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.common.DomainException
 import com.telenews.domain.stock.Market
 import com.telenews.domain.stock.StockRepository
@@ -23,6 +24,7 @@ class GetStocksUseCase(
     private val stockRepository: StockRepository,
     private val stockTagRepository: StockTagRepository,
     private val articleRepository: ArticleRepository,
+    private val channelRepository: ChannelRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -70,9 +72,10 @@ class GetStocksUseCase(
         }.filter { it.status != com.telenews.domain.article.ArticleStatus.DRAFT && it.status != com.telenews.domain.article.ArticleStatus.REJECTED }
             .sortedByDescending { it.publishedAt ?: it.createdAt }
 
+        val channelMap = channelRepository.findAll().associateBy { it.id ?: 0 }
         val articleResponses = articles.map { article ->
             val relevance = stockTags.find { it.articleId == article.id }?.relevance ?: 0.5
-            ArticleResponse.from(article) to relevance
+            ArticleResponse.from(article, channel = channelMap[article.channelId]) to relevance
         }
 
         return StockDetailResponse.from(stock, articleResponses)
@@ -101,7 +104,10 @@ class GetStocksUseCase(
         val end = ((page + 1) * size).coerceAtMost(totalElements)
         val pagedArticles = allArticles.subList(start, end)
 
-        val articleResponses = pagedArticles.map { ArticleResponse.from(it) }
+        val channelMap = channelRepository.findAll().associateBy { it.id ?: 0 }
+        val articleResponses = pagedArticles.map {
+            ArticleResponse.from(it, channel = channelMap[it.channelId])
+        }
 
         return StockTimelineResponse(
             stock = StockResponse.from(stock),

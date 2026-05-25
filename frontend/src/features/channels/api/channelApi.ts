@@ -5,6 +5,7 @@ import type {
   CreateChannelRequest,
   CreateNewsOutletRequest,
   UpdateChannelRequest,
+  UpdateLicensePolicyRequest,
 } from '@/entities/channel';
 
 /**
@@ -59,5 +60,11 @@ export const channelApi = {
   delete: (id: number) =>
     apiClient
       .delete<ApiResponse<void>>(`/api/v1/channels/${id}`)
+      .then((res) => res.data),
+
+  /** 채널 저작권 라이선스 정책 변경 */
+  updateLicensePolicy: (id: number, data: UpdateLicensePolicyRequest) =>
+    apiClient
+      .put<ApiResponse<Channel>>(`/api/v1/channels/${id}/license-policy`, data)
       .then((res) => res.data),
 };

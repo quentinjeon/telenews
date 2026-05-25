@@ -5,6 +5,8 @@ import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.article.DisclosureDetail
 import com.telenews.domain.article.ResearchDetail
+import com.telenews.domain.channel.Channel
+import com.telenews.domain.channel.LicenseTier
 import java.time.Instant
 
 /**
@@ -37,12 +39,17 @@ data class ArticleResponse(
     val feedScore: Double = 0.0,
     val disclosureDetail: DisclosureDetailResponse? = null,
     val researchDetail: ResearchDetailResponse? = null,
+    /** 소스 매체명 (라이선스 표기 + UI 출처 표시용) */
+    val sourceName: String? = null,
+    /** 소스 채널의 저작권 라이선스 등급 — UI는 이 값으로 카드 노출 방식을 분기한다. */
+    val sourceLicenseTier: String = LicenseTier.STANDARD.name,
 ) {
     companion object {
         fun from(
             article: Article,
             disclosureDetail: DisclosureDetail? = null,
             researchDetail: ResearchDetail? = null,
+            channel: Channel? = null,
         ): ArticleResponse = ArticleResponse(
             id = article.id ?: 0,
             title = article.title,
@@ -70,6 +77,8 @@ data class ArticleResponse(
             feedScore = article.feedScore,
             disclosureDetail = disclosureDetail?.let { DisclosureDetailResponse.from(it) },
             researchDetail = researchDetail?.let { ResearchDetailResponse.from(it) },
+            sourceName = channel?.name,
+            sourceLicenseTier = (channel?.licensePolicy?.tier ?: LicenseTier.STANDARD).name,
         )
     }
 }

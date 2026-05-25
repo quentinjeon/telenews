@@ -1,5 +1,7 @@
 package com.telenews.domain.article
 
+import com.telenews.domain.channel.ChannelLicensePolicy
+import com.telenews.domain.channel.LicenseTier
 import com.telenews.domain.channel.SourceType
 import com.telenews.domain.common.DomainException
 import com.telenews.domain.embedding.EmbeddingStatus
@@ -328,11 +330,12 @@ data class Article(
         )
 
         /**
-         * RSS 뉴스로부터 초안 아티클 생성
+         * RSS 뉴스로부터 초안 아티클 생성. [policy]에 따라 본문/이미지를 마스킹한다.
          *
-         * @param rssDescription RSS 피드 원본 요약 (항상 보존)
+         * @param rssDescription RSS 피드 원본 요약
          * @param fullContent 웹 스크래핑 또는 content:encoded 전문 (없으면 null)
          * @param contentSource 콘텐츠 수집 출처
+         * @param policy 채널 저작권 정책 (필수)
          */
         fun createFromRss(
             channelId: Long,
@@ -343,20 +346,43 @@ data class Article(
             originalUrl: String,
             author: String? = null,
             thumbnailUrl: String? = null,
+            policy: ChannelLicensePolicy = ChannelLicensePolicy.DEFAULT,
         ): Article {
-            val bestContent = fullContent?.takeIf { it.isNotBlank() } ?: rssDescription
+            require(policy.allowsCollection()) {
+                "Channel licensePolicy=BLOCKED: 수집 불가 (channelId=$channelId)"
+            }
+
+            // 1) 본문 결정 — tier별 마스킹
+            val effectiveFullContent = if (policy.storesFullContent()) fullContent else null
+            val storedQuote = when {
+                policy.tier == LicenseTier.HEADLINE_ONLY -> ""
+                rssDescription.length <= policy.maxQuoteChars -> rssDescription
+                else -> rssDescription.take(policy.maxQuoteChars)
+            }
+            val bestContent = effectiveFullContent?.takeIf { it.isNotBlank() }
+                ?: storedQuote.ifBlank { title }
+
+            // 2) 이미지 마스킹
+            val effectiveThumbnail = if (policy.allowImageStorage) thumbnailUrl else null
+
+            // 3) ContentSource 강등 (저장한 내용이 본문 전문이 아니라면 RSS_FEED로 표기)
+            val effectiveSource = when {
+                effectiveFullContent != null -> contentSource
+                else -> ContentSource.RSS_FEED
+            }
+
             return Article(
                 channelId = channelId,
                 title = title,
                 summary = "",
                 originalContent = bestContent,
-                rssDescription = rssDescription,
-                fullContent = fullContent,
-                contentSource = contentSource,
+                rssDescription = if (policy.tier == LicenseTier.HEADLINE_ONLY) null else storedQuote,
+                fullContent = effectiveFullContent,
+                contentSource = effectiveSource,
                 contentLength = bestContent.length,
                 originalUrl = originalUrl,
                 author = author,
-                thumbnailUrl = thumbnailUrl,
+                thumbnailUrl = effectiveThumbnail,
                 sourceType = SourceType.NEWS_OUTLET,
                 contentType = ContentType.NEWS,
                 status = ArticleStatus.DRAFT,

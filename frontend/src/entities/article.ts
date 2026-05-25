@@ -28,6 +28,10 @@ export interface Article {
   feedScore: number;
   disclosureDetail?: DisclosureDetail | null;
   researchDetail?: ResearchDetail | null;
+  /** 소스 매체명 (라이선스 출처 표기용) */
+  sourceName?: string | null;
+  /** 소스 채널의 저작권 라이선스 등급 */
+  sourceLicenseTier?: 'OPEN' | 'STANDARD' | 'AI_RESTRICTED' | 'HEADLINE_ONLY' | 'BLOCKED';
 }
 
 /** 정렬 옵션 */

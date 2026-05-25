@@ -2,11 +2,14 @@ package com.telenews.application.article.usecase
 
 import com.telenews.application.article.service.ArticleInputPreprocessor
 import com.telenews.application.instrument.ResolveArticleInstrumentsUseCase
+import com.telenews.application.policy.AiUsageGuard
 import com.telenews.application.scraper.port.AiSummarizerPort
 import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ArticleStatus
 import com.telenews.domain.article.ContentType
+import com.telenews.domain.channel.ChannelLicensePolicy
+import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.channel.SourceType
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -28,6 +31,7 @@ class SummarizeRssArticlesUseCase(
     private val articleRepository: ArticleRepository,
     private val aiSummarizer: AiSummarizerPort,
     private val resolveArticleInstrumentsUseCase: ResolveArticleInstrumentsUseCase,
+    private val channelRepository: ChannelRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -71,7 +75,21 @@ class SummarizeRssArticlesUseCase(
     private suspend fun summarizeArticle(article: Article) {
         val articleId = article.id ?: return
 
-        val inputText = buildAiInput(article)
+        val channel = channelRepository.findById(article.channelId)
+        val policy = channel?.licensePolicy ?: ChannelLicensePolicy.DEFAULT
+
+        val guard = AiUsageGuard.evaluate(article, policy, AiUsageGuard.AiUsageKind.SUMMARY)
+        AiUsageGuard.logDecision(article, channel, guard, AiUsageGuard.AiUsageKind.SUMMARY)
+        if (guard.decision == AiUsageGuard.Decision.DENY) {
+            log.info("저작권 정책으로 LLM 요약 차단 [id={}, channel={}]", articleId, channel?.name)
+            return
+        }
+
+        val inputText = ArticleInputPreprocessor.preprocess(
+            title = "",
+            originalContent = guard.inputText,
+            maxChars = MAX_INPUT_CHARS,
+        )
         if (inputText.isBlank()) {
             log.warn("AI 입력 텍스트 없음, 기사 스킵 [id={}]", articleId)
             return
@@ -105,20 +123,6 @@ class SummarizeRssArticlesUseCase(
             summarized.sentiment,
         )
     }
-
-    /**
-     * AI에 전달할 입력 텍스트 구성
-     *
-     * - ArticleInputPreprocessor 위임 (HTML 제거 + 보일러플레이트 제거 + 스마트 트림)
-     * - 최대 4,000자 한도 유지
-     * - 영문 기사는 한국어 번역을 프롬프트에서 지시하므로 별도 처리 불필요
-     */
-    private fun buildAiInput(article: Article): String =
-        ArticleInputPreprocessor.preprocess(
-            title = article.title,
-            originalContent = article.originalContent,
-            maxChars = MAX_INPUT_CHARS,
-        )
 
     companion object {
         private const val MAX_INPUT_CHARS = 4_000

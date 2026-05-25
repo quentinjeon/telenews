@@ -2,6 +2,7 @@ package com.telenews.presentation.rest.admin
 
 import com.telenews.application.channel.dto.ChannelResponse
 import com.telenews.application.channel.dto.CreateNewsOutletCommand
+import com.telenews.application.channel.dto.UpdateLicensePolicyCommand
 import com.telenews.application.channel.usecase.ManageChannelUseCase
 import com.telenews.domain.channel.SourceType
 import com.telenews.presentation.common.ApiResponse
@@ -54,5 +55,19 @@ class AdminSourceController(
     ): ResponseEntity<ApiResponse<ChannelResponse>> {
         val source = manageChannelUseCase.createNewsOutlet(command)
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(source))
+    }
+
+    @Operation(
+        summary = "채널 저작권 정책 변경",
+        description = "tier만 지정하면 권장 옵션이 자동 적용되고, 세부 옵션을 함께 보내면 덮어쓴다. " +
+            "tier 값: OPEN | STANDARD | AI_RESTRICTED | HEADLINE_ONLY | BLOCKED",
+    )
+    @PutMapping("/{id}/license-policy")
+    fun updateLicensePolicy(
+        @PathVariable id: Long,
+        @RequestBody command: UpdateLicensePolicyCommand,
+    ): ResponseEntity<ApiResponse<ChannelResponse>> {
+        val updated = manageChannelUseCase.updateLicensePolicy(id, command)
+        return ResponseEntity.ok(ApiResponse.success(updated))
     }
 }

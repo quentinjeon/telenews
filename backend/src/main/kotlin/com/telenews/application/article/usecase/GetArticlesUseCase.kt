@@ -3,11 +3,14 @@ package com.telenews.application.article.usecase
 import com.telenews.application.article.dto.ArticleListResponse
 import com.telenews.application.article.dto.ArticleResponse
 import com.telenews.application.article.dto.ArticleSearchQuery
+import com.telenews.domain.article.Article
 import com.telenews.domain.article.ArticleCategory
 import com.telenews.domain.article.ArticleRepository
 import com.telenews.domain.article.ContentType
 import com.telenews.domain.article.DisclosureDetailRepository
 import com.telenews.domain.article.ResearchDetailRepository
+import com.telenews.domain.channel.Channel
+import com.telenews.domain.channel.ChannelRepository
 import com.telenews.domain.common.DomainException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -25,7 +28,17 @@ class GetArticlesUseCase(
     private val articleRepository: ArticleRepository,
     private val disclosureDetailRepository: DisclosureDetailRepository,
     private val researchDetailRepository: ResearchDetailRepository,
+    private val channelRepository: ChannelRepository,
 ) {
+    /**
+     * 채널 ID → Channel 매핑 (라이선스 tier 결정용). 채널 수는 ~20개로 적어 매 요청마다
+     * findAll()을 호출해도 비용이 미미하다.
+     */
+    private fun loadChannelMap(): Map<Long, Channel> =
+        channelRepository.findAll().associateBy { it.id ?: 0 }
+
+    private fun List<Article>.toResponses(channelMap: Map<Long, Channel>): List<ArticleResponse> =
+        map { ArticleResponse.from(it, channel = channelMap[it.channelId]) }
     /**
      * 발행된 아티클 목록 조회 (페이지네이션 + contentType 필터 + 정렬)
      * @param sort 정렬 기준: latest(기본), ranked(피드점수순), popular(조회수순), important(중요도순)
@@ -42,8 +55,9 @@ class GetArticlesUseCase(
         } else {
             articleRepository.findAllPublished(pageable)
         }
+        val channelMap = loadChannelMap()
         return ArticleListResponse(
-            articles = result.content.map { ArticleResponse.from(it) },
+            articles = result.content.toResponses(channelMap),
             totalElements = result.totalElements,
             totalPages = result.totalPages,
             currentPage = result.number,
@@ -67,8 +81,9 @@ class GetArticlesUseCase(
         } else {
             articleRepository.findByCategory(category, pageable)
         }
+        val channelMap = loadChannelMap()
         return ArticleListResponse(
-            articles = result.content.map { ArticleResponse.from(it) },
+            articles = result.content.toResponses(channelMap),
             totalElements = result.totalElements,
             totalPages = result.totalPages,
             currentPage = result.number,
@@ -105,8 +120,9 @@ class GetArticlesUseCase(
             else -> articleRepository.findAllPublished(pageable)
         }
 
+        val channelMap = loadChannelMap()
         return ArticleListResponse(
-            articles = result.content.map { ArticleResponse.from(it) },
+            articles = result.content.toResponses(channelMap),
             totalElements = result.totalElements,
             totalPages = result.totalPages,
             currentPage = result.number,
@@ -135,6 +151,7 @@ class GetArticlesUseCase(
             null
         }
 
-        return ArticleResponse.from(article, disclosureDetail, researchDetail)
+        val channel = channelRepository.findById(article.channelId)
+        return ArticleResponse.from(article, disclosureDetail, researchDetail, channel)
     }
 }

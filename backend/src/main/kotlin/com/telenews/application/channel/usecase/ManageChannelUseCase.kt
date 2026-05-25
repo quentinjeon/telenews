@@ -4,6 +4,7 @@ import com.telenews.application.channel.dto.ChannelResponse
 import com.telenews.application.channel.dto.CreateChannelCommand
 import com.telenews.application.channel.dto.CreateNewsOutletCommand
 import com.telenews.application.channel.dto.UpdateChannelCommand
+import com.telenews.application.channel.dto.UpdateLicensePolicyCommand
 import com.telenews.application.theme.dto.RssSampleItem
 import com.telenews.application.theme.dto.RssValidationResult
 import com.telenews.domain.channel.Channel
@@ -139,6 +140,24 @@ class ManageChannelUseCase(
             ?: throw DomainException.ChannelNotFound(id)
         val deactivated = channel.deactivate()
         return ChannelResponse.from(channelRepository.save(deactivated))
+    }
+
+    /**
+     * 채널 라이선스 정책 변경.
+     * tier만 바뀌면 [ChannelLicensePolicy.forTier]가 권장값을 채우고,
+     * 옵션이 함께 오면 그 값으로 덮어쓴다.
+     */
+    @Transactional
+    fun updateLicensePolicy(id: Long, command: UpdateLicensePolicyCommand): ChannelResponse {
+        val channel = channelRepository.findById(id)
+            ?: throw DomainException.ChannelNotFound(id)
+        val newPolicy = command.applyTo(channel.licensePolicy)
+        val saved = channelRepository.save(channel.copy(licensePolicy = newPolicy))
+        log.info(
+            "채널 라이선스 정책 변경: ${saved.name} ({} → {})",
+            channel.licensePolicy.tier, newPolicy.tier,
+        )
+        return ChannelResponse.from(saved)
     }
 
     /**
