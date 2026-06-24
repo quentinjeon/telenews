@@ -78,10 +78,10 @@ dependencies {
     testImplementation("io.kotest.extensions:kotest-extensions-spring:1.3.0")
 
     // Testcontainers
-    testImplementation("org.testcontainers:testcontainers:1.20.4")
-    testImplementation("org.testcontainers:mysql:1.20.4")
-    testImplementation("org.testcontainers:kafka:1.20.4")
-    testImplementation("org.testcontainers:junit-jupiter:1.20.4")
+    testImplementation("org.testcontainers:testcontainers:2.0.5")
+    testImplementation("org.testcontainers:mysql:2.0.5")
+    testImplementation("org.testcontainers:kafka:2.0.5")
+    testImplementation("org.testcontainers:junit-jupiter:2.0.5")
 
     // ArchUnit (아키텍처 테스트)
     testImplementation("com.tngtech.archunit:archunit-junit5:1.3.0")
